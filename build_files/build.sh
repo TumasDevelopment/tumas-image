@@ -2,22 +2,32 @@
 # Costruzione di Tumas OS sopra Fedora Kinoite.
 # Gira durante la build del container. In /ctx ci sono build_files, system_files
 # e la grafica (/ctx/artwork, con i file generati in /ctx/artwork/generata).
+# VERSIONE_TUMAS e DATA_BUILD arrivano dal Containerfile (argomenti di build).
 
 set -ouex pipefail
 
 ARTWORK=/ctx/artwork
-VERSIONE_TUMAS="0.1"
-DATA_BUILD="$(date -u +%Y%m%d)"
+VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.1}"
+DATA_BUILD="${DATA_BUILD:-sviluppo}"
 
-### 1. File di sistema del repository
-cp -avf /ctx/system_files/. /
-
-### 2. Pacchetti
+### 1. Pacchetti
 # Loghi generici al posto di quelli Fedora, come chiedono le linee guida sui
 # marchi Fedora per i sistemi derivati. Entrambi forniscono "system-logos".
 dnf5 -y swap fedora-logos generic-logos
 # Font del terminale (Public Sans, font dell'interfaccia, arriva da tumas-artwork).
 dnf5 -y install jetbrains-mono-fonts-all
+# Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
+# quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
+install -d /usr/share/tumas/flatpak
+grep -v '^Filter=' /usr/lib/fedora-third-party/conf.d/fedora-flathub.flatpakrepo \
+    > /usr/share/tumas/flatpak/flathub.flatpakrepo
+grep -q '^GPGKey=' /usr/share/tumas/flatpak/flathub.flatpakrepo
+# Pagine di Fedora nel Centro di benvenuto ("Benvenuti in Fedora!" e repository
+# di terze parti): al loro posto c'è la pagina di Tumas OS in system_files.
+dnf5 -y remove plasma-welcome-fedora
+
+### 2. File di sistema del repository (dopo i pacchetti, così nessuna rimozione li cancella)
+cp -avf /ctx/system_files/. /
 
 ### 3. Identità del sistema (os-release)
 # ID e VERSION_ID restano "fedora" e "45": li usano dnf, bootc-image-builder e
@@ -58,9 +68,13 @@ fc-cache -f
 LNF=/usr/share/plasma/look-and-feel/org.tumas.tumasit.desktop
 cp -a /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop "$LNF"
 rm -rf "$LNF/contents/previews"
-# Icona del menu Start: il logo della palette.
 grep -rlE 'start-here-kde-fedora|fedora-logo-icon' "$LNF" \
     | xargs -r sed -i -E 's/start-here-kde-fedora|fedora-logo-icon/tumas-os/g'
+# Icona del menu Start: gli script di Fedora mettono l'icona generica
+# "start-here", che con generic-logos è un hot dog segnaposto. Usiamo il logo.
+sed -i 's/writeConfig("icon", "start-here")/writeConfig("icon", "tumas-os")/' \
+    "$LNF"/contents/plasmoidsetupscripts/*.js
+grep -q 'writeConfig("icon", "tumas-os")' "$LNF/contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js"
 cat > "$LNF/metadata.json" << 'EOF'
 {
     "KPackageStructure": "Plasma/LookAndFeel",
@@ -129,6 +143,7 @@ sed -i \
 
 ### 7. Servizi
 systemctl enable podman.socket
+systemctl enable tumas-flathub.service
 
 ### 8. Pulizia
 dnf5 clean all

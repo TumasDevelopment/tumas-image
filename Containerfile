@@ -2,6 +2,12 @@
 # Base: Fedora Kinoite (KDE Plasma) con bootc. La grafica arriva da tumas-artwork,
 # copiata in ./artwork da scripts/prepara-grafica.sh (sul Mac) o dal workflow (in CI).
 
+# Versione di Tumas OS e data della costruzione: le passano il Justfile (CI) e
+# scripts/costruisci-vm.sh, leggendo VERSIONE_TUMAS da image-template.env.
+# I valori qui sotto valgono solo per un "podman build" lanciato a mano.
+ARG VERSIONE_TUMAS=0.1
+ARG DATA_BUILD=sviluppo
+
 # Fase 1: genera schemi colore e sfondi dalle palette, controllando il contrasto.
 FROM registry.fedoraproject.org/fedora:45 AS grafica
 RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools \
@@ -24,12 +30,17 @@ COPY --from=grafica /out /artwork/generata
 
 # Fase 3: il sistema.
 FROM quay.io/fedora-ostree-desktops/kinoite:45
+ARG VERSIONE_TUMAS
+ARG DATA_BUILD
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/build.sh
+
+# Versione mostrata da "bootc status" (altrimenti resterebbe quella di Kinoite).
+LABEL org.opencontainers.image.version="${VERSIONE_TUMAS}.${DATA_BUILD}"
 
 # Verifica che l'immagine sia un sistema bootc valido.
 RUN bootc container lint

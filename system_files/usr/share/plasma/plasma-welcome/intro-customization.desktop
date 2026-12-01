@@ -1,0 +1,16 @@
+[Desktop Entry]
+# Prima pagina del Centro di benvenuto di Plasma (plasma-welcome).
+# Sostituisce quella di Fedora (pacchetto plasma-welcome-fedora, rimosso).
+Type=Application
+
+# Primo paragrafo della pagina.
+Name=Welcome to Tumas OS!
+Name[it]=Ti diamo il benvenuto in Tumas OS!
+
+# Immagine e didascalia sotto l'immagine.
+Icon=tumas-os
+Comment=Built on Fedora and KDE Plasma.
+Comment[it]=Costruito su Fedora e KDE Plasma.
+
+# Indirizzo aperto cliccando sull'immagine.
+URL=https://tumas.net

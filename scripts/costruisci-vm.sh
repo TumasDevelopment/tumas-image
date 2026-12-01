@@ -15,7 +15,10 @@ source image-template.env
 immagine="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
 
 scripts/prepara-grafica.sh
-podman build --pull=newer --tag "$immagine" .
+podman build --pull=newer \
+    --build-arg VERSIONE_TUMAS="$VERSIONE_TUMAS" \
+    --build-arg DATA_BUILD="$(date -u +%Y%m%d)" \
+    --tag "$immagine" .
 
 # Configurazione del disco con l'utente di prova. Resta fuori dal repository.
 install -d -m 700 "$HOME/.tumasos"

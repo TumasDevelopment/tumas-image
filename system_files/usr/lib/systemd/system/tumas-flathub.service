@@ -1,0 +1,18 @@
+# Aggiunge Flathub (senza filtri) alle sorgenti di applicazioni di sistema.
+# Gira una volta sola: se poi l'utente toglie Flathub, non viene riaggiunto.
+# Il file del remoto contiene già la chiave GPG: non serve la rete.
+[Unit]
+Description=Aggiunge Flathub alle sorgenti di applicazioni
+ConditionPathExists=!/var/lib/flatpak/.tumas-flathub
+After=flatpak-add-fedora-repos.service
+Before=flatpak-system-helper.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/flatpak remote-add --system --if-not-exists --from flathub /usr/share/tumas/flatpak/flathub.flatpakrepo
+ExecStart=/usr/bin/flatpak remote-modify --system --enable --no-filter flathub
+ExecStartPost=/usr/bin/touch /var/lib/flatpak/.tumas-flathub
+
+[Install]
+WantedBy=multi-user.target
