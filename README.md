@@ -31,7 +31,8 @@ basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 | `image-template.env` | Nome dell'immagine e parametri della costruzione |
 | `disk_config/` | Configurazione di dischi e ISO per bootc-image-builder |
 | `scripts/prepara-grafica.sh` | Copia `../tumas-artwork` in `./artwork` (solo i file salvati nel repository) |
-| `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 per UTM |
+| `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
+| `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
 
 ## Provare Tumas OS sul Mac

@@ -132,3 +132,5 @@ systemctl enable podman.socket
 
 ### 8. Pulizia
 dnf5 clean all
+# Stato di dnf che non deve finire nell'immagine (segnalato da bootc container lint).
+rm -rf /run/dnf /var/lib/dnf/repos

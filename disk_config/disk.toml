@@ -1,3 +1,6 @@
+# Disco delle macchine virtuali di prova (qcow2/raw): 25 GiB in tutto.
+# La radice è 23,5 GiB; con la partizione EFI (501 MiB) e /boot (1 GiB)
+# il disco arriva a 25 GiB. Il qcow2 occupa sul Mac solo lo spazio usato.
 [[customizations.filesystem]]
 mountpoint = "/"
-minsize = "20 GiB"
+minsize = "24064 MiB"

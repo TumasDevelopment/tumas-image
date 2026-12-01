@@ -21,7 +21,10 @@ podman build --pull=newer --tag "$immagine" .
 install -d -m 700 "$HOME/.tumasos"
 password_file="$HOME/.tumasos/vm-password.txt"
 if [[ ! -s "$password_file" ]]; then
-    (umask 077; LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' < /dev/urandom | head -c 16 > "$password_file")
+    # "|| true": tr esce per SIGPIPE quando head ha letto abbastanza, e con
+    # pipefail questo fermerebbe lo script.
+    nuova_password="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' < /dev/urandom | head -c 16 || true)"
+    (umask 077; printf '%s\n' "$nuova_password" > "$password_file")
 fi
 configurazione="$(mktemp "$HOME/.tumasos/disco-XXXXXX.toml")"
 trap 'rm -f "$configurazione"' EXIT
