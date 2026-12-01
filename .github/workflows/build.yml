@@ -1,16 +1,26 @@
 ---
+# Costruisce l'immagine di Tumas OS (x86_64) a ogni modifica, per verificarla.
+#
+# Finché i repository sono privati (fino alla 1.0) l'immagine NON viene
+# pubblicata: lo spazio gratuito per i pacchetti privati di GitHub è troppo
+# piccolo. Rechunk, pubblicazione su GHCR e firma con cosign partono solo se
+# la variabile del repository PUBBLICA_IMMAGINE vale "true".
+# La costruzione quotidiana del modello originale è disattivata.
+#
+# Segreti usati:
+#   ARTWORK_DEPLOY_KEY  chiave SSH in sola lettura per TumasDevelopment/tumas-artwork
+#   SIGNING_SECRET      chiave privata cosign (solo quando si pubblica)
 name: Build container image
 on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '05 10 * * *'  # 10:05am UTC everyday
   push:
     branches:
       - main
     paths-ignore:
       - '**/README.md'
+      - '**/*.md'
   workflow_dispatch:
 
 env:
@@ -34,6 +44,16 @@ jobs:
       # These stage versions are pinned by https://github.com/renovatebot/renovate
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # La grafica sta in un repository privato separato: la legge con una
+      # deploy key in sola lettura e la mette in ./artwork per il Containerfile.
+      - name: Checkout tumas-artwork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: TumasDevelopment/tumas-artwork
+          path: artwork
+          ssh-key: ${{ secrets.ARTWORK_DEPLOY_KEY }}
+          persist-credentials: false
 
       - name: Maximize build space
         uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
@@ -77,6 +97,7 @@ jobs:
       # This is optional, this provides smaller delta updates
       - name: Rechunk with rpm-ostree
         id: rechunk
+        if: vars.PUBBLICA_IMMAGINE == 'true'
         run: |
           just ostree-rechunk \
             ${IMAGE_NAME} \
@@ -117,14 +138,14 @@ jobs:
       # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push To GHCR
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         id: push-image
         env:
           ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
@@ -144,14 +165,14 @@ jobs:
       # to consume. For more details, review the image signing section of the README.
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           # be careful when upgrading major versions
           cosign-release: 'v3.1.5'
 
       - name: Sign container image
         id: sign-image
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
