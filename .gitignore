@@ -4,3 +4,8 @@ output
 _build-*/**
 *_chunkah_*
 *_rpm-ostree_*
+
+# Tumas OS
+artwork/
+output/
+_build-bib.*

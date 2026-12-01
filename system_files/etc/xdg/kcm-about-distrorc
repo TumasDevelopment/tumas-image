@@ -1,0 +1,5 @@
+[General]
+LogoPath=/usr/share/pixmaps/tumas-os.png
+Website=https://tumas.net
+Variant=Standard
+UseOSReleaseVersion=true

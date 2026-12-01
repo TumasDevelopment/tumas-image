@@ -1,0 +1,4 @@
+output/
+_build-bib.*
+.git/
+artwork/.git/
