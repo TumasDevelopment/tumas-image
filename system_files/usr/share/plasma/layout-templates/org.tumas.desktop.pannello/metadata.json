@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [{ "Name": "Tumas Development" }],
+        "Category": "",
+        "Description": "Panel with the Start menu and apps in the center, system tray and clock on the right",
+        "Description[it]": "Pannello con menu Start e applicazioni al centro, area di notifica e orologio a destra",
+        "EnabledByDefault": true,
+        "Id": "org.tumas.desktop.pannello",
+        "License": "LGPL-2.0-or-later",
+        "Name": "Tumas OS Panel",
+        "Name[it]": "Pannello di Tumas OS"
+    },
+    "X-Plasma-ContainmentCategories": ["panel"],
+    "X-Plasma-Shell": "plasmashell"
+}

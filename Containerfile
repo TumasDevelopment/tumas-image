@@ -15,6 +15,7 @@ RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools \
 COPY artwork/palettes /artwork/palettes
 COPY artwork/logos /artwork/logos
 COPY artwork/scripts /artwork/scripts
+COPY artwork/icons /artwork/icons
 RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && python3 -I /artwork/scripts/genera.py /artwork /out \
     && bash /artwork/scripts/genera-png.sh /out

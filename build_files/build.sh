@@ -57,63 +57,136 @@ install -m644 "$ARTWORK/generata/palettes.json" /usr/share/tumas/palettes.json
 cp -a "$ARTWORK/generata/color-schemes/." /usr/share/color-schemes/
 cp -a "$ARTWORK/generata/wallpapers/." /usr/share/wallpapers/
 cp -a "$ARTWORK/icons/." /usr/share/icons/
+# Temi di icone delle palette (Breeze con il logo della palette come "tumas-os").
+cp -a "$ARTWORK/generata/icons/." /usr/share/icons/
+# Schemi colore di Konsole, uno per palette e variante.
+install -d /usr/share/konsole
+cp -a "$ARTWORK/generata/konsole/." /usr/share/konsole/
 install -Dm644 "$ARTWORK/icons/hicolor/256x256/apps/tumas-os.png" /usr/share/pixmaps/tumas-os.png
 install -d /usr/share/fonts/public-sans
 install -m644 "$ARTWORK/fonts/public-sans/"*.ttf /usr/share/fonts/public-sans/
 install -Dm644 "$ARTWORK/fonts/public-sans/OFL.txt" /usr/share/licenses/tumas-public-sans/OFL.txt
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+for tema in "$ARTWORK"/generata/icons/*/; do
+    gtk-update-icon-cache -f "/usr/share/icons/$(basename "$tema")"
+done
 fc-cache -f
 
-### 5. Aspetto di Plasma: look-and-feel "Tumas IT", copiato da quello di Fedora
-LNF=/usr/share/plasma/look-and-feel/org.tumas.tumasit.desktop
-cp -a /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop "$LNF"
-rm -rf "$LNF/contents/previews"
-grep -rlE 'start-here-kde-fedora|fedora-logo-icon' "$LNF" \
-    | xargs -r sed -i -E 's/start-here-kde-fedora|fedora-logo-icon/tumas-os/g'
-# Icona del menu Start: gli script di Fedora mettono l'icona generica
-# "start-here", che con generic-logos è un hot dog segnaposto. Usiamo il logo.
-sed -i 's/writeConfig("icon", "start-here")/writeConfig("icon", "tumas-os")/' \
-    "$LNF"/contents/plasmoidsetupscripts/*.js
-grep -q 'writeConfig("icon", "tumas-os")' "$LNF/contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js"
-cat > "$LNF/metadata.json" << 'EOF'
-{
-    "KPackageStructure": "Plasma/LookAndFeel",
-    "KPlugin": {
-        "Authors": [{ "Name": "Tumas Development" }],
-        "Description": "Tema Tumas IT di Tumas OS",
-        "Id": "org.tumas.tumasit.desktop",
-        "License": "GPLv2+",
-        "Name": "Tumas IT",
-        "Website": "https://tumas.net"
-    }
-}
-EOF
-cat > "$LNF/contents/defaults" << 'EOF'
-[kdeglobals][KDE]
-widgetStyle=Breeze
+### 5. Aspetto di Plasma: un tema globale (look-and-feel) per palette e variante
+# Ognuno parte da quello di Fedora (pannello, menu, script dei widget) e prende
+# da tumas-artwork le parti legate alla palette: colori, icone col logo della
+# palette, sfondo e schermata di avvio. Cambiando tema globale cambia tutto
+# insieme, compreso il logo del pulsante Start.
+BASE_LNF=/usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop
+for generato in "$ARTWORK"/generata/look-and-feel/org.tumas.*.desktop; do
+    LNF="/usr/share/plasma/look-and-feel/$(basename "$generato")"
+    cp -a "$BASE_LNF" "$LNF"
+    rm -rf "$LNF/contents/previews"
+    grep -rlE 'start-here-kde-fedora|fedora-logo-icon' "$LNF" \
+        | xargs -r sed -i -E 's/start-here-kde-fedora|fedora-logo-icon/tumas-os/g'
+    # Icona del menu Start: gli script di Fedora mettono l'icona generica
+    # "start-here", che con generic-logos è un hot dog segnaposto. Usiamo il logo.
+    sed -i 's/writeConfig("icon", "start-here")/writeConfig("icon", "tumas-os")/' \
+        "$LNF"/contents/plasmoidsetupscripts/*.js
+    grep -q 'writeConfig("icon", "tumas-os")' "$LNF/contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js"
+    # Pannello di Tumas OS (system_files/usr/share/plasma/layout-templates).
+    sed -i 's/loadTemplate("org.kde.plasma.desktop.defaultPanel")/loadTemplate("org.tumas.desktop.pannello")/' \
+        "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"
+    grep -q 'org.tumas.desktop.pannello' "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"
+    # metadata.json, contents/defaults e contents/splash della palette.
+    rm -rf "$LNF/contents/splash"
+    cp -a "$generato/." "$LNF/"
+done
+test -d /usr/share/plasma/look-and-feel/org.tumas.tumasitscuro.desktop
 
-[kdeglobals][General]
+### 5b. Terminale: profilo Konsole "Tumas", predefinito per tutti gli utenti
+cat > /usr/share/konsole/Tumas.profile << 'EOF'
+[Appearance]
 ColorScheme=TumasITScuro
 
-[kdeglobals][Icons]
-Theme=breeze-dark
-
-[plasmarc][Theme]
-name=default
-
-[Wallpaper]
-Image=TumasIT
-
-[kcminputrc][Mouse]
-cursorTheme=breeze_cursors
-
-[kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
-
-[ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+[General]
+Name=Tumas
+Parent=FALLBACK/
 EOF
+install -d /etc/xdg
+cat > /etc/xdg/konsolerc << 'EOF'
+[Desktop Entry]
+DefaultProfile=Tumas.profile
+EOF
+
+### 5c. Schermata di accesso (Plasma Login) e procedura del primo avvio
+# Lo sfondo predefinito di Fedora ("Default", "Fedora") diventa quello di Tumas IT:
+# lo usano la schermata di accesso (/usr/lib/plasmalogin/defaults.conf punta a
+# /usr/share/wallpapers/Fedora/) e le sessioni senza un tema Tumas.
+ln -sfn TumasIT /usr/share/wallpapers/Default
+sed -i 's|/usr/share/wallpapers/Fedora/|/usr/share/wallpapers/TumasIT/|g' /usr/lib/plasmalogin/defaults.conf
+grep -q 'wallpapers/TumasIT/' /usr/lib/plasmalogin/defaults.conf
+# La schermata di accesso legge le impostazioni di KDE solo da /etc/xdg, non dal
+# profilo di kde-settings: le stesse impostazioni predefinite (tema globale,
+# colori, font) arrivano anche lì.
+install -d /etc/xdg
+ln -sfn /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals /etc/xdg/kdeglobals
+
+### 5d. Avvio grafico (Plymouth) con il logo di Tumas OS
+# Tema "tumas" sul modulo two-step di Plymouth: logo al centro e indicatore di
+# attesa sotto, sullo sfondo della palette predefinita. Le immagini dell'indicatore
+# e dei campi password (dischi cifrati) vengono dal tema "spinner" di Plymouth.
+# Il tema sta nell'initramfs, quindi è uno solo per tutto il sistema.
+PLY=/usr/share/plymouth/themes/tumas
+install -d "$PLY"
+cp -a /usr/share/plymouth/themes/spinner/throbber-*.png "$PLY/"
+for immagine in bullet capslock entry keyboard keymap-render lock; do
+    cp -a "/usr/share/plymouth/themes/spinner/$immagine.png" "$PLY/"
+done
+install -m644 "$ARTWORK/icons/hicolor/128x128/apps/tumas-os.png" "$PLY/watermark.png"
+cat > "$PLY/tumas.plymouth" << 'EOF'
+[Plymouth Theme]
+Name=Tumas OS
+Description=Avvio di Tumas OS: logo e indicatore di attesa
+ModuleName=two-step
+
+[two-step]
+Font=Public Sans 12
+TitleFont=Public Sans Light 30
+ImageDir=/usr/share/plymouth/themes/tumas
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.382
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.75
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.5
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x07000E
+BackgroundEndColor=0x07000E
+ProgressBarBackgroundColor=0x12021F
+ProgressBarForegroundColor=0x3FBFD6
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+EOF
+plymouth-set-default-theme tumas
+# Argomenti del kernel per l'avvio grafico, applicati da bootc a installazioni
+# e aggiornamenti.
+install -d /usr/lib/bootc/kargs.d
+cat > /usr/lib/bootc/kargs.d/10-tumas-avvio.toml << 'EOF'
+kargs = ["rhgb", "quiet"]
+EOF
+# Nuovo initramfs con il tema di avvio (come fanno le immagini di Universal Blue).
+KVER="$(ls /usr/lib/modules)"
+test "$(echo "$KVER" | wc -l)" -eq 1
+dracut --no-hostonly --kver "$KVER" --reproducible --zstd --add ostree \
+    -f "/usr/lib/modules/$KVER/initramfs.img"
+chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 
 ### 6. Impostazioni predefinite di KDE (i file di kde-settings di Fedora)
 cat > /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals << 'EOF'
@@ -126,10 +199,12 @@ smallestReadableFont=Public Sans,8,-1,5,50,0,0,0,0,0
 toolBarFont=Public Sans,9,-1,5,50,0,0,0,0,0
 
 [Icons]
-Theme=breeze-dark
+Theme=TumasITScuro
 
 [KDE]
-LookAndFeelPackage=org.tumas.tumasit.desktop
+DefaultDarkLookAndFeel=org.tumas.tumasitscuro.desktop
+DefaultLightLookAndFeel=org.tumas.tumasitchiaro.desktop
+LookAndFeelPackage=org.tumas.tumasitscuro.desktop
 SingleClick=false
 widgetStyle=Breeze
 
