@@ -113,6 +113,12 @@ for (var k = 0; k < desktopsArray.length; k++) {
 EOF
 done
 test -d /usr/share/plasma/look-and-feel/org.tumas.tumasitscuro.desktop
+# I temi globali di Fedora (Fedora, Fedora Dark, Fedora Light) servivano solo come
+# base. Il pacchetto resta, perché plasma-workspace lo richiede, ma i temi si tolgono:
+# su Tumas OS mostrerebbero lo sfondo di Fedora e l'icona segnaposto di generic-logos
+# sul pulsante Start. In Impostazioni → Tema globale restano Breeze e i temi Tumas.
+# Nessun file di configurazione li nomina (kde-settings, /etc/xdg, Plasma Login).
+rm -rf /usr/share/plasma/look-and-feel/org.fedoraproject.fedora*.desktop
 
 ### 5b. Terminale: profilo Konsole "Tumas", predefinito per tutti gli utenti
 cat > /usr/share/konsole/Tumas.profile << 'EOF'
