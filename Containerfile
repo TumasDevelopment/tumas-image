@@ -8,7 +8,8 @@
 ARG VERSIONE_TUMAS=0.1
 ARG DATA_BUILD=sviluppo
 
-# Fase 1: genera schemi colore e sfondi dalle palette, controllando il contrasto.
+# Fase 1: genera dalle palette schemi colore, sfondi e grafica di sistema (avvio,
+# splash, Plasma Setup, avatar, installatore), controllando il contrasto.
 FROM registry.fedoraproject.org/fedora:45 AS grafica
 RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools \
     && dnf5 clean all
@@ -17,7 +18,8 @@ COPY artwork/logos /artwork/logos
 COPY artwork/scripts /artwork/scripts
 RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && python3 -I /artwork/scripts/genera.py /artwork /out \
-    && bash /artwork/scripts/genera-png.sh /out
+    && bash /artwork/scripts/genera-png.sh /out \
+    && python3 -I /artwork/scripts/genera-sistema.py /artwork /out
 
 # Fase 2: contesto per build.sh. Non finisce nell'immagine finale.
 FROM scratch AS ctx

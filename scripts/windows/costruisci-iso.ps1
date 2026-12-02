@@ -9,7 +9,10 @@
          dai repository di Windows, sul ramo chiesto;
       2. genera la grafica e costruisce l'immagine con "just build";
       3. crea la ISO con bootc-image-builder e disk_config/iso.toml;
-      4. copia la ISO nella cartella di uscita, con la somma SHA256 e un file .txt
+      4. la ritocca con scripts/windows/ritocca-iso.sh: etichetta
+         Tumas-S-dvd-x86_64-<versione>, versione di Tumas OS nel menu di avvio e
+         nell'installatore, grafica di Anaconda;
+      5. copia la ISO nella cartella di uscita, con la somma SHA256 e un file .txt
          che dice da quali commit viene.
     Si costruiscono solo i commit salvati: le modifiche non salvate restano fuori.
     La prima volta scarica qualche GB di immagini (kinoite:45 e

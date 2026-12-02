@@ -10,6 +10,8 @@
 # Si costruisce su copie Linux dei repository, in /root/TumasOS: sui file di
 # Windows si perderebbero i permessi Unix e i fine riga. Si usano solo i commit
 # salvati: le modifiche non salvate nei repository di Windows restano fuori.
+# Dopo bootc-image-builder la ISO passa da scripts/windows/ritocca-iso.sh, che
+# le dà etichetta, versione e grafica di Tumas OS.
 set -euo pipefail
 
 repo_immagine="${1:?indica il repository tumas-image}"
@@ -97,6 +99,33 @@ if [[ ! -s $iso ]]; then
     exit 1
 fi
 
+fase "Ritocco della ISO (scripts/windows/ritocca-iso.sh)"
+# bootc-image-builder prende nome e versione da os-release (ID=fedora,
+# VERSION_ID=45). Il ritocco mette l'etichetta Tumas-S-dvd-x86_64-<versione>,
+# la versione di Tumas OS nel menu e nell'installatore e la grafica di Anaconda.
+# Script e grafica vengono dal commit costruito: la grafica la genera
+# tumas-artwork e build.sh la mette in /usr/share/tumas/installatore. Con un
+# commit che non li ha, la ISO resta com'è e lo si scrive nel .txt.
+rm -rf output/grafica-anaconda
+mkdir -p output/grafica-anaconda
+grafica_ok=0
+contenitore="$(podman create "$immagine" /usr/bin/true)"
+podman cp "$contenitore:/usr/share/tumas/installatore/." output/grafica-anaconda/ && grafica_ok=1
+podman rm "$contenitore" > /dev/null
+if (( grafica_ok )) && [[ -f scripts/windows/ritocca-iso.sh ]]; then
+    if ! bash scripts/windows/ritocca-iso.sh "$iso" output/bootiso/tumas.iso \
+        "$VERSIONE_TUMAS" output/grafica-anaconda; then
+        echo "Il ritocco della ISO non è riuscito (vedi sopra). La ISO di bootc-image-builder è in $PWD/$iso." >&2
+        exit 1
+    fi
+    iso=output/bootiso/tumas.iso
+    ritocco="fatto (etichetta, menu e installatore con la versione ${VERSIONE_TUMAS}, grafica di Anaconda, somma MD5)"
+else
+    echo "ATTENZIONE: nel commit mancano la grafica dell'installatore o scripts/windows/ritocca-iso.sh." >&2
+    echo "La ISO resta come la fa bootc-image-builder, con l'etichetta e la versione di Fedora." >&2
+    ritocco="non fatto (commit senza grafica dell'installatore o senza scripts/windows/ritocca-iso.sh)"
+fi
+
 fase "Copia su Windows"
 # L'etichetta vale per esempio "0.1.20261202": versione e data della costruzione.
 versione="$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.version" }}' "$immagine")"
@@ -118,6 +147,8 @@ printf '%s  %s\n' "$somma" "$nome" > "$uscita/$nome.sha256"
     echo "ISO: $nome"
     echo "SHA256: $somma"
     echo "Dimensione: $(stat -c %s "$iso") byte"
+    echo "Etichetta del volume: $(xorriso -indev "$iso" -pvd_info 2> /dev/null | sed -n 's/^Volume Id *: //p')"
+    echo "Ritocco: $ritocco"
     echo "Costruita: $(date -u '+%d/%m/%Y %H:%M') UTC"
     echo "tumas-image: $rif_immagine @ $(git log -1 --format='%H %s')"
     echo "tumas-artwork: $rif_grafica @ $(git -C "$lavoro/tumas-artwork" log -1 --format='%H %s')"

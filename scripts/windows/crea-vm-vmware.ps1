@@ -3,15 +3,20 @@
     Crea in VMware Workstation una macchina virtuale per provare la ISO di Tumas OS.
 
 .DESCRIPTION
-    La VM imita un PC x86_64 recente: firmware UEFI con Secure Boot, disco NVMe
+    La VM imita un PC x86_64 recente: firmware UEFI con Secure Boot, disco SATA
     vuoto, lettore SATA con la ISO, rete NAT (vmxnet3), USB 3, audio e
     accelerazione 3D. Il file .vmx è scritto per intero da questo script, quindi
     si può leggere e confrontare.
 
+    Il disco è SATA e non NVMe: con VMware Workstation sopra Hyper-V il
+    controller NVMe virtuale perde gli interrupt durante l'installazione
+    ("I/O timeout, completion polled" ogni 30 secondi) e l'installatore resta
+    quasi fermo.
+
     Prima di usarla, la ISO viene verificata con il suo file .sha256, se c'è.
     Con -Avvia la VM si accende in VMware Workstation e parte l'installatore
-    (Anaconda): si sceglie il disco, si crea l'utente amministratore e si
-    installa.
+    (Anaconda): si sceglie il disco e si installa. Nome utente e password li
+    chiede Plasma Setup al primo avvio del sistema installato.
 
 .PARAMETER Iso
     ISO da provare. Predefinita: la più recente nella cartella "output" accanto ai
@@ -31,7 +36,7 @@
     Memoria in MB, multiplo di 4. Predefinita: 8192.
 
 .PARAMETER DiscoGB
-    Dimensione del disco NVMe in GB. Il file cresce solo con l'uso. Predefinita: 64.
+    Dimensione del disco in GB. Il file cresce solo con l'uso. Predefinita: 64.
 
 .PARAMETER SenzaSecureBoot
     Firmware UEFI senza Secure Boot, per capire se un problema di avvio dipende
@@ -153,8 +158,8 @@ if ($daSostituire) {
 }
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
-# --- Disco NVMe -------------------------------------------------------------
-# vmware-vdiskmanager non ha un tipo "nvme": per i dischi NVMe e SATA si usa
+# --- Disco SATA -------------------------------------------------------------
+# vmware-vdiskmanager non ha un tipo "sata": per i dischi SATA e NVMe si usa
 # lsilogic, come fa VMware stesso. Tipo 0: un solo file, che cresce con l'uso.
 $disco = "$Nome.vmdk"
 & $vdiskmanager -c -s "${DiscoGB}GB" -a lsilogic -t 0 (Join-Path $dir $disco)
@@ -179,7 +184,7 @@ $righe = @(
     "numvcpus = `"$Cpu`""
     "cpuid.coresPerSocket = `"$Cpu`""
     "memsize = `"$MemoriaMB`""
-    # Bus PCI Express per rete, disco NVMe e USB 3, come nelle VM create da Workstation.
+    # Bus PCI Express per rete e USB 3, come nelle VM create da Workstation.
     'pciBridge0.present = "TRUE"'
     foreach ($n in 4..7) {
         "pciBridge$n.present = `"TRUE`""
@@ -191,11 +196,10 @@ $righe = @(
     # Grafica con accelerazione 3D (driver vmwgfx di Linux).
     'svga.present = "TRUE"'
     'mks.enable3d = "TRUE"'
-    # Disco NVMe vuoto e lettore SATA con la ISO.
-    'nvme0.present = "TRUE"'
-    'nvme0:0.present = "TRUE"'
-    "nvme0:0.fileName = `"$disco`""
+    # Disco SATA vuoto e lettore SATA con la ISO, sullo stesso controller.
     'sata0.present = "TRUE"'
+    'sata0:0.present = "TRUE"'
+    "sata0:0.fileName = `"$disco`""
     'sata0:1.present = "TRUE"'
     'sata0:1.deviceType = "cdrom-image"'
     "sata0:1.fileName = `"$Iso`""
@@ -222,7 +226,7 @@ $righe = @(
 $firmware = if ($SenzaSecureBoot) { 'UEFI senza Secure Boot' } else { 'UEFI con Secure Boot' }
 Write-Host ''
 Write-Host "VM creata: $vmx"
-Write-Host "  hardware virtuale $hardware, $firmware, $Cpu vCPU, $MemoriaMB MB, NVMe da $DiscoGB GB, rete NAT"
+Write-Host "  hardware virtuale $hardware, $firmware, $Cpu vCPU, $MemoriaMB MB, disco SATA da $DiscoGB GB, rete NAT"
 Write-Host "  ISO: $Iso"
 
 $vmwareExe = Join-Path $vmware 'vmware.exe'
@@ -244,4 +248,4 @@ if ($Avvia) {
     Write-Host "  & `"$vmwareExe`" -x `"$vmx`""
 }
 Write-Host ''
-Write-Host "Nell'installatore: scegli il disco NVMe, crea un utente amministratore e installa."
+Write-Host "Nell'installatore scegli il disco e installa. Nome utente e password li chiede Plasma Setup al primo avvio."

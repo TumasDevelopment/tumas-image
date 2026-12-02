@@ -22,9 +22,15 @@ install -d /usr/share/tumas/flatpak
 grep -v '^Filter=' /usr/lib/fedora-third-party/conf.d/fedora-flathub.flatpakrepo \
     > /usr/share/tumas/flatpak/flathub.flatpakrepo
 grep -q '^GPGKey=' /usr/share/tumas/flatpak/flathub.flatpakrepo
-# Pagine di Fedora nel Centro di benvenuto ("Benvenuti in Fedora!" e repository
-# di terze parti): al loro posto c'è la pagina di Tumas OS in system_files.
-dnf5 -y remove plasma-welcome-fedora
+# Pacchetti con le mascotte e la grafica di KDE o di Fedora, che Tumas OS non usa:
+# - plasma-welcome e plasma-welcome-fedora: Centro di benvenuto (pagine con
+#   Konqi e con i riferimenti a KDE e a Fedora);
+# - plasma-drkonqi: segnalatore di crash di KDE (immagini di Konqi);
+# - plasma-workspace-wallpapers: raccolta di sfondi di KDE;
+# - fedora-workstation-backgrounds: sfondi di Fedora Workstation.
+# Nessuno trascina via altri pacchetti (provato con "dnf5 remove --assumeno").
+dnf5 -y remove plasma-welcome plasma-welcome-fedora plasma-drkonqi \
+    plasma-workspace-wallpapers fedora-workstation-backgrounds
 
 ### 2. File di sistema del repository (dopo i pacchetti, così nessuna rimozione li cancella)
 cp -avf /ctx/system_files/. /
@@ -64,10 +70,33 @@ install -Dm644 "$ARTWORK/fonts/public-sans/OFL.txt" /usr/share/licenses/tumas-pu
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 fc-cache -f
 
+# Grafica di sistema generata da tumas-artwork (scripts/genera-sistema.py), una
+# cartella per palette. Tumas OS usa quella di Tumas IT, la palette predefinita.
+SISTEMA="$ARTWORK/generata/sistema/tumas-it"
+test -f "$SISTEMA/plymouth/tumas-it.plymouth"
+
 ### 5. Aspetto di Plasma: look-and-feel "Tumas IT", copiato da quello di Fedora
 LNF=/usr/share/plasma/look-and-feel/org.tumas.tumasit.desktop
 cp -a /usr/share/plasma/look-and-feel/org.fedoraproject.fedora.desktop "$LNF"
 rm -rf "$LNF/contents/previews"
+# Gli originali di Fedora non servono più. Il pacchetto plasma-lookandfeel-fedora
+# resta, perché lo richiede plasma-workspace: si tolgono solo i file.
+rm -rf /usr/share/plasma/look-and-feel/org.fedoraproject.fedora*.desktop
+rm -f /usr/share/metainfo/org.fedoraproject.fedora.metainfo.xml
+# Splash dopo l'accesso: logo e anello di tumas.it al posto del logo KDE. Va
+# anche nel look-and-feel Breeze, che Plasma usa come ripiego.
+for d in "$LNF" /usr/share/plasma/look-and-feel/org.kde.breeze.desktop; do
+    rm -rf "$d/contents/splash"
+    cp -a "$SISTEMA/splash" "$d/contents/splash"
+done
+# Look-and-feel Breeze: sfondo e splash di Tumas al posto di quelli di KDE
+# (lo sfondo "Next" viene tolto più sotto).
+for f in /usr/share/plasma/look-and-feel/org.kde.breeze*.desktop/contents/defaults; do
+    sed -i -e 's/^Image=Next$/Image=TumasIT/' \
+        -e '/^\[ksplashrc\]\[KSplash\]/,/^\[/ s/^Theme=.*/Theme=org.tumas.tumasit.desktop/' "$f"
+    grep -q '^Image=TumasIT$' "$f"
+    grep -q '^Theme=org.tumas.tumasit.desktop$' "$f"
+done
 grep -rlE 'start-here-kde-fedora|fedora-logo-icon' "$LNF" \
     | xargs -r sed -i -E 's/start-here-kde-fedora|fedora-logo-icon/tumas-os/g'
 # Icona del menu Start: gli script di Fedora mettono l'icona generica
@@ -112,7 +141,7 @@ library=org.kde.breeze
 theme=Breeze
 
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Theme=org.tumas.tumasit.desktop
 EOF
 
 ### 6. Impostazioni predefinite di KDE (i file di kde-settings di Fedora)
@@ -140,12 +169,100 @@ sed -i \
     -e 's/^\(font\|menuFont\|toolBarFont\|smallestReadableFont\)=Noto Sans,/\1=Public Sans,/' \
     -e 's/^fixed=Noto Sans Mono,/fixed=JetBrains Mono,/' \
     /usr/share/kde-settings/kde-profile/default/share/config/kdeglobals
+# Splash anche nel profilo predefinito, oltre che nei defaults del look-and-feel.
+cat > /usr/share/kde-settings/kde-profile/default/xdg/ksplashrc << 'EOF'
+[KSplash]
+Engine=KSplashQML
+Theme=org.tumas.tumasit.desktop
+EOF
+# Sfondo della schermata di accesso (plasma-login-manager, che lo mostra anche
+# dietro Plasma Setup al primo avvio) e del blocco schermo: erano quelli di
+# Fedora. Diventa l'immagine scura di Tumas IT.
+SFONDO=/usr/share/wallpapers/TumasIT/contents/images_dark/3840x2160.png
+test -f "$SFONDO"
+for f in /usr/lib/plasmalogin/defaults.conf \
+         /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc; do
+    sed -i -E "s#^(Image|PreviewImage)=.*#\1=file://${SFONDO}#" "$f"
+    grep -q "^Image=file://${SFONDO}$" "$f"
+done
+# Sfondo di ripiego dei temi di Plasma ("Next", di KDE).
+for f in $(grep -l '^defaultWallpaperTheme=' /usr/share/plasma/desktoptheme/*/plasmarc); do
+    sed -i 's/^defaultWallpaperTheme=.*/defaultWallpaperTheme=TumasIT/' "$f"
+done
+grep -q '^defaultWallpaperTheme=TumasIT$' /usr/share/plasma/desktoptheme/default/plasmarc
+# Sfondi di Fedora e di KDE i cui pacchetti non si possono togliere senza togliere
+# Plasma (f45-backgrounds-*, desktop-backgrounds-kde, kde-settings-plasma,
+# plasma-breeze-common): si tolgono i file. Restano solo gli sfondi Tumas.
+rm -rf /usr/share/wallpapers/{F45,Default,Fedora,Next} /usr/share/backgrounds/f45
+ls /usr/share/wallpapers
 
-### 7. Servizi
+### 7. Avvio grafico: tema Plymouth di Tumas al posto di "bgrt" (logo del firmware)
+TEMA_AVVIO=/usr/share/plymouth/themes/tumas-it
+install -d "$TEMA_AVVIO"
+cp -a "$SISTEMA/plymouth/." "$TEMA_AVVIO/"
+# Immagini del dialogo della password (dischi cifrati): quelle neutre di spinner.
+for f in entry bullet lock capslock keyboard keymap-render; do
+    install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$TEMA_AVVIO/$f.png"
+done
+sed -i 's/^Theme=.*/Theme=tumas-it/' /usr/share/plymouth/plymouthd.defaults
+grep -q '^Theme=tumas-it$' /usr/share/plymouth/plymouthd.defaults
+# Il tema sta nell'initramfs: si rigenera con gli stessi argomenti di Kinoite.
+KVER=$(ls /usr/lib/modules)
+test "$(echo "$KVER" | wc -l)" -eq 1
+DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER" \
+    -f "/usr/lib/modules/$KVER/initramfs.img"
+lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt
+grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
+
+### 8. Primo avvio, account e installatore
+PAGINE=/usr/share/plasma/packages
+# Plasma Setup, pagina finale: la nostra immagine al posto di Konqi e Katie.
+install -m644 "$SISTEMA/plasma-setup/tumas-benvenuto.png" \
+    "$PAGINE/org.kde.plasmasetup.finished/contents/ui/tumas-benvenuto.png"
+sed -i 's/source: "konqi-calling.png"/source: "tumas-benvenuto.png"/' \
+    "$PAGINE/org.kde.plasmasetup.finished/contents/ui/main.qml"
+grep -q 'source: "tumas-benvenuto.png"' "$PAGINE/org.kde.plasmasetup.finished/contents/ui/main.qml"
+rm -f "$PAGINE/org.kde.plasmasetup.finished/contents/ui/konqi-calling.png"{,.license}
+# Nome del computer proposto: "<utente>-pc", oppure "tumas-pc" al posto di "plasma-pc".
+sed -i 's/username : "plasma";/username : "tumas";/' \
+    "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
+grep -q 'username : "tumas";' "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
+# Avvio automatico di Plasma Setup: icona e nome di Tumas OS, senza "KDE".
+PS_DESKTOP=/usr/share/plasma-setup/plasma-setup.desktop
+sed -i -e '/^Name/d' -e '/^Comment/d' -e 's/^Icon=.*/Icon=tumas-os/' -e '$a\' "$PS_DESKTOP"
+cat >> "$PS_DESKTOP" << 'EOF'
+Name=Tumas OS Setup
+Name[it]=Configurazione di Tumas OS
+Comment=Initial setup of Tumas OS
+Comment[it]=Configurazione iniziale di Tumas OS
+EOF
+grep -q '^Icon=tumas-os$' "$PS_DESKTOP"
+# Immagini per gli account (Impostazioni di sistema, Utenti): le nostre al posto
+# di Konqi e Katie. Le foto generiche in photos/ restano.
+find /usr/share/plasma/avatars -maxdepth 1 -type f \( -name '*.png' -o -name '*.png.license' \) -delete
+install -m644 "$SISTEMA/avatar/"*.png /usr/share/plasma/avatars/
+# Grafica dell'installatore: scripts/windows/costruisci-iso.sh la prende da qui
+# per il product.img della ISO.
+install -d /usr/share/tumas/installatore
+cp -a "$SISTEMA/anaconda/." /usr/share/tumas/installatore/
+# Nome del sistema per chi legge /etc/system-release (per esempio l'etichetta
+# della voce di avvio EFI). /etc/fedora-release resta com'è.
+echo "Tumas OS release ${VERSIONE_TUMAS} (Alpha)" > /usr/lib/tumas-release
+ln -sf ../usr/lib/tumas-release /etc/system-release
+
+### 9. Servizi
 systemctl enable podman.socket
 systemctl enable tumas-flathub.service
 
-### 8. Pulizia
+### 10. Controlli: nessuna mascotte di KDE rimasta
+RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)
+if [ -n "$RESTI" ]; then
+    echo "File con Konqi o Katie ancora presenti:" >&2
+    echo "$RESTI" >&2
+    exit 1
+fi
+
+### 11. Pulizia
 dnf5 clean all
 # Stato di dnf che non deve finire nell'immagine (segnalato da bootc container lint).
 rm -rf /run/dnf /var/lib/dnf/repos

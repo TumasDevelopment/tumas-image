@@ -58,9 +58,11 @@ EOF
     fi
 
     # podman e just per "just build" e bootc-image-builder, git per le copie dei
-    # repository, jq per il Justfile, gli altri per gli script e per ispezionare
-    # la ISO.
-    local pacchetti=(podman just git-core jq xorriso tar gawk findutils which)
+    # repository, jq per il Justfile; xorriso, mtools, cpio, gzip, squashfs-tools,
+    # isomd5sum, util-linux (blkid) e diffutils (cmp) per ritoccare e controllare
+    # la ISO (ritocca-iso.sh); gli altri per gli script.
+    local pacchetti=(podman just git-core jq xorriso mtools cpio gzip squashfs-tools
+                     isomd5sum util-linux diffutils tar gawk findutils which)
     if rpm -q "${pacchetti[@]}" > /dev/null 2>&1; then
         echo "Strumenti già installati."
     else
@@ -91,7 +93,8 @@ verifica() {
     path_senza_windows() { [[ ":$PATH:" != *:/mnt/* ]]; }
     strumenti_presenti() {
         local s mancanti=()
-        for s in podman just git jq xorriso tar awk find which; do
+        for s in podman just git jq xorriso mtype mcopy mdir mdel cpio gzip unsquashfs \
+                 implantisomd5 checkisomd5 blkid cmp tar awk find which; do
             command -v "$s" > /dev/null || mancanti+=("$s")
         done
         (( ${#mancanti[@]} == 0 )) || { echo "      mancano: ${mancanti[*]}"; return 1; }

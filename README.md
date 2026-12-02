@@ -75,13 +75,15 @@ Da PowerShell, nella cartella di `tumas-image`:
   - controlla VMware Workstation;
   - si può rilanciare.
 - **`costruisci-iso.ps1`**:
-  - costruisce `main`; con `-Ramo` un altro ramo;
+  - costruisce `main`; con `-Ramo` un altro ramo di `tumas-image`, con `-RamoGrafica` uno di `tumas-artwork`;
   - prende solo i commit salvati, non le modifiche in corso;
+  - ritocca la ISO di bootc-image-builder con `ritocca-iso.sh`: etichetta `Tumas-S-dvd-x86_64-<versione>`, versione di Tumas OS nel menu di avvio e nell'installatore, grafica di Anaconda;
   - mette la ISO in `output\`, accanto ai repository, con la somma SHA256 e un `.txt` che dice da quali commit viene;
   - la prima volta scarica qualche GB e dura circa un quarto d'ora.
 - **`crea-vm-vmware.ps1`**:
-  - crea in `vm\` una VM simile a un PC recente: UEFI con Secure Boot, disco NVMe, rete NAT;
-  - con `-Avvia` la accende, e l'installatore chiede il disco e l'utente da creare.
+  - crea in `vm\` una VM simile a un PC recente: UEFI con Secure Boot, disco SATA, rete NAT;
+  - il disco è SATA perché, con VMware sopra Hyper-V, il controller NVMe virtuale perde gli interrupt e l'installazione resta quasi ferma;
+  - con `-Avvia` la accende: l'installatore chiede solo il disco, nome utente e password li chiede Plasma Setup al primo avvio.
 
 Spazio su disco:
 - la distro occupa circa 20 GB dopo la prima costruzione, e cresce con le successive;
