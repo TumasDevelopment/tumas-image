@@ -34,6 +34,7 @@ basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 | `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
 | `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL) e VM di prova in VMware Workstation |
+| `docs/windows/` | Riassunto del lavoro su Windows (`RIASSUNTO.md`) e cose rimaste da correggere (`DA-CORREGGERE.md`) |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
 
