@@ -96,6 +96,21 @@ for generato in "$ARTWORK"/generata/look-and-feel/org.tumas.*.desktop; do
     # metadata.json, contents/defaults e contents/splash della palette.
     rm -rf "$LNF/contents/splash"
     cp -a "$generato/." "$LNF/"
+    # Sfondo della palette. Plasma 6.8 non applica [Wallpaper] di contents/defaults
+    # (KLookAndFeelManager::save: "Currently managed together within the DesktopLayout
+    # content"), quindi lo imposta il layout: vale per il primo accesso e per chi
+    # applica il tema con il layout. Senza #light o #dark Plasma sceglie da solo
+    # le immagini chiare o scure in base allo schema di colori.
+    SFONDO="$(sed -n 's/^Image=//p' "$generato/contents/defaults")"
+    test -f "/usr/share/wallpapers/$SFONDO/metadata.json"
+    cat >> "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js" << EOF
+
+// Tumas OS: sfondo della palette su tutti i desktop.
+for (var k = 0; k < desktopsArray.length; k++) {
+    desktopsArray[k].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desktopsArray[k].writeConfig("Image", "file:///usr/share/wallpapers/$SFONDO/");
+}
+EOF
 done
 test -d /usr/share/plasma/look-and-feel/org.tumas.tumasitscuro.desktop
 
@@ -182,10 +197,15 @@ cat > /usr/lib/bootc/kargs.d/10-tumas-avvio.toml << 'EOF'
 kargs = ["rhgb", "quiet"]
 EOF
 # Nuovo initramfs con il tema di avvio (come fanno le immagini di Universal Blue).
+# /root è un link a var/roothome, che nel container non esiste: senza la cartella
+# dracut non riesce a copiare /root ("installing '/root' to '/root'"). Sul sistema
+# installato /var/roothome la crea tmpfiles, quindi dopo dracut si toglie.
 KVER="$(ls /usr/lib/modules)"
 test "$(echo "$KVER" | wc -l)" -eq 1
+install -d -m 0700 /var/roothome
 dracut --no-hostonly --kver "$KVER" --reproducible --zstd --add ostree \
     -f "/usr/lib/modules/$KVER/initramfs.img"
+rmdir /var/roothome
 chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
 
 ### 6. Impostazioni predefinite di KDE (i file di kde-settings di Fedora)

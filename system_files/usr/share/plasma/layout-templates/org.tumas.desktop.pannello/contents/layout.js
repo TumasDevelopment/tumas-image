@@ -30,8 +30,17 @@ function spaziatore() {
 }
 
 spaziatore();
+
+// Menu Start (Meta e Alt+F1 lo aprono già, come nel pannello predefinito).
 panel.addWidget("org.kde.plasma.kickoff");
-panel.addWidget("org.kde.plasma.icontasks");
+
+// Le applicazioni non devono occupare tutto lo spazio libero (fill è true di
+// default): così lo lasciano agli spaziatori e il gruppo resta al centro anche
+// quando si aprono altre finestre.
+var applicazioni = panel.addWidget("org.kde.plasma.icontasks");
+applicazioni.currentConfigGroup = ["General"];
+applicazioni.writeConfig("fill", false);
+
 spaziatore();
 
 // Metodo di inserimento (kimpanel) per le lingue che di solito ne usano uno,

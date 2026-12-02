@@ -1,5 +1,7 @@
 [General]
-LogoPath=/usr/share/pixmaps/tumas-os.png
+# Niente LogoPath: senza, «Informazioni sul sistema» usa LOGO=tumas-os di os-release
+# come nome di icona, e l'icona arriva dal tema della palette attiva (kinfocenter,
+# kcms/about-distro/src/main.cpp). Così il logo cambia insieme alla palette.
 Website=https://tumas.net
 Variant=Standard
 UseOSReleaseVersion=true

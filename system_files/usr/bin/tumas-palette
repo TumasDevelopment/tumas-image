@@ -1,0 +1,94 @@
+#!/usr/bin/bash
+# tumas-palette: cambia la palette di Tumas OS per l'utente corrente.
+#
+# PROTOTIPO della Fase 2. Nella Fase 3 diventerà "tumas theme set", e lo userà
+# anche Tumas Center.
+#
+# Uso: tumas-palette <it|foundation|development> [chiaro|scuro]
+#      tumas-palette            (mostra la palette in uso)
+#
+# Cosa cambia, tutto nella sessione Plasma dell'utente (senza permessi di root):
+#  1. tema globale della palette: colori, icone (logo del pulsante Start e di
+#     «Informazioni sul sistema»), schermata di caricamento;
+#  2. sfondo del desktop. Plasma 6.8 non lo cambia insieme al tema globale se non
+#     si reimposta anche il layout (KLookAndFeelManager::save, plasma-workspace);
+#  3. sfondo del blocco schermo;
+#  4. colori del profilo Tumas di Konsole (dalla prossima apertura di Konsole).
+# Restano uguali per tutto il sistema la schermata di accesso e l'avvio (Plymouth).
+set -euo pipefail
+
+uso() {
+    cat << 'FINE'
+Uso: tumas-palette <palette> [variante]
+
+Palette:   it           Tumas IT (predefinita: scura)
+           foundation   Tumas Foundation (predefinita: chiara)
+           development  Tumas Development (predefinita: scura)
+Variante:  chiaro | scuro
+
+Senza argomenti mostra la palette in uso.
+FINE
+}
+
+errore() {
+    echo "tumas-palette: $*" >&2
+    exit 1
+}
+
+if [ $# -eq 0 ]; then
+    nome="$(kreadconfig6 --file tumasrc --group Palette --key Nome --default it)"
+    variante="$(kreadconfig6 --file tumasrc --group Palette --key Variante --default scuro)"
+    echo "Palette in uso: $nome ($variante)"
+    exit 0
+fi
+
+case "$1" in
+    -h | --help | aiuto) uso; exit 0 ;;
+esac
+[ $# -le 2 ] || { uso >&2; exit 2; }
+
+case "$1" in
+    it | tumas-it) nome=it; cartella=TumasIT; predefinita=scuro ;;
+    foundation | tumas-foundation) nome=foundation; cartella=TumasFoundation; predefinita=chiaro ;;
+    development | tumas-development) nome=development; cartella=TumasDevelopment; predefinita=scuro ;;
+    *) uso >&2; exit 2 ;;
+esac
+
+variante="${2:-$predefinita}"
+case "$variante" in
+    chiaro) schema="${cartella}Chiaro" ;;
+    scuro) schema="${cartella}Scuro" ;;
+    *) uso >&2; exit 2 ;;
+esac
+
+tema="org.tumas.${schema,,}.desktop"
+sfondo="/usr/share/wallpapers/$cartella"
+
+[ -d "/usr/share/plasma/look-and-feel/$tema" ] || errore "tema globale $tema non trovato"
+[ -f "$sfondo/metadata.json" ] || errore "sfondo $sfondo non trovato"
+[ -f "/usr/share/konsole/$schema.colorscheme" ] || errore "schema di Konsole $schema non trovato"
+[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || errore "va avviato dentro la sessione Plasma dell'utente"
+
+# 1. Tema globale (solo l'aspetto: pannelli e widget dell'utente restano com'erano).
+plasma-apply-lookandfeel --apply "$tema"
+
+# 2. Sfondo del desktop. È un pacchetto con le immagini chiare e scure: Plasma
+#    sceglie da solo quelle adatte allo schema di colori in uso.
+plasma-apply-wallpaperimage "$sfondo"
+
+# 3. Sfondo del blocco schermo (kscreenlocker: [Greeter][Wallpaper][org.kde.image]).
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+    --group org.kde.image --group General --key Image "file://$sfondo/"
+
+# 4. Konsole: una copia utente del profilo Tumas, con i colori della palette.
+profilo="${XDG_DATA_HOME:-$HOME/.local/share}/konsole/Tumas.profile"
+if [ ! -f "$profilo" ]; then
+    install -D -m 0644 /usr/share/konsole/Tumas.profile "$profilo"
+fi
+kwriteconfig6 --file "$profilo" --group Appearance --key ColorScheme "$schema"
+
+# Scelta ricordata per i prossimi strumenti Tumas (e per "tumas-palette" senza argomenti).
+kwriteconfig6 --file tumasrc --group Palette --key Nome "$nome"
+kwriteconfig6 --file tumasrc --group Palette --key Variante "$variante"
+
+echo "Palette $nome ($variante) applicata. Konsole userà i nuovi colori quando lo riapri."
