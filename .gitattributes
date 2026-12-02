@@ -1,0 +1,5 @@
+# Fine riga LF per tutti i file di testo, anche nei cloni su Windows (dove spesso
+# core.autocrlf è true). Script, Containerfile e file di sistema finiscono in
+# un'immagine Linux, e scripts/windows/*.sh è eseguito da WSL direttamente dal
+# clone di Windows: con CRLF bash si fermerebbe.
+* text=auto eol=lf

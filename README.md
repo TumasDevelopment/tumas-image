@@ -33,6 +33,8 @@ basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 | `scripts/prepara-grafica.sh` | Copia `../tumas-artwork` in `./artwork` (solo i file salvati nel repository) |
 | `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
+| `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL) e VM di prova in VMware Workstation |
+| `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
 
 ## Provare Tumas OS sul Mac
@@ -47,6 +49,54 @@ scripts/costruisci-vm.sh
 Il risultato è `output/qcow2/disk.qcow2`, da avviare in UTM (virtualizzazione
 ARM64). Il disco contiene l'utente di prova `tumas`, amministratore; la sua
 password è in `~/.tumasos/vm-password.txt`.
+
+## Costruire la ISO su Windows e provarla in VMware
+
+Su Windows si costruisce la ISO x86_64, cioè l'installatore Anaconda.
+
+**Requisiti:**
+- WSL 2.4.4 o successivo;
+- VMware Workstation 17 o successivo, gratuito;
+- `tumas-image` e `tumas-artwork` nella stessa cartella, per esempio `D:\TumasOS`.
+
+È stato provato su Windows 11 con WSL 3.0.5 e VMware Workstation 26.0.1.
+
+Da PowerShell, nella cartella di `tumas-image`:
+
+```powershell
+.\scripts\windows\prepara-ambiente.ps1        # una volta
+.\scripts\windows\costruisci-iso.ps1
+.\scripts\windows\crea-vm-vmware.ps1 -Avvia
+```
+
+- **`prepara-ambiente.ps1`**:
+  - installa Fedora 45 in WSL come distro dedicata, `TumasOS-build`;
+  - la configura (systemd, Podman da root, just) e la verifica;
+  - controlla VMware Workstation;
+  - si può rilanciare.
+- **`costruisci-iso.ps1`**:
+  - costruisce `main`; con `-Ramo` un altro ramo;
+  - prende solo i commit salvati, non le modifiche in corso;
+  - mette la ISO in `output\`, accanto ai repository, con la somma SHA256 e un `.txt` che dice da quali commit viene;
+  - la prima volta scarica qualche GB e dura circa un quarto d'ora.
+- **`crea-vm-vmware.ps1`**:
+  - crea in `vm\` una VM simile a un PC recente: UEFI con Secure Boot, disco NVMe, rete NAT;
+  - con `-Avvia` la accende, e l'installatore chiede il disco e l'utente da creare.
+
+Spazio su disco:
+- la distro occupa circa 20 GB dopo la prima costruzione, e cresce con le successive;
+- ogni ISO occupa circa 4,5 GB;
+- il disco della VM cresce con l'uso, fino a 64 GB.
+
+VMware accende le VM solo a due tipi di utente:
+- i membri del gruppo locale `__vmware__`;
+- chi esegue Workstation come amministratore.
+
+`prepara-ambiente.ps1` controlla il gruppo e spiega come aggiungersi. Dopo l'aggiunta bisogna uscire da Windows e rientrare.
+
+Opzioni e dettagli di ogni script: `Get-Help .\scripts\windows\<script>.ps1 -Detailed`.
+
+Se il criterio di esecuzione di PowerShell blocca gli script, lanciali così: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\<script>.ps1`.
 
 ## GitHub Actions
 
