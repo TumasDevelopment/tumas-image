@@ -211,9 +211,12 @@ action/help_donate=false
 [WM]
 activeFont=Public Sans,10,-1,5,57,0,0,0,0,0
 EOF
-# Le due righe di [KDE Action Restrictions] tolgono dal menu "Aiuto" di tutte le
-# applicazioni "Informazioni su KDE" e "Fai una donazione" (pagine di KDE, con
-# Konqi). Restano "Informazioni su <applicazione>" e "Segnala un bug".
+# Le due righe di [KDE Action Restrictions] tolgono "Informazioni su KDE" e
+# "Fai una donazione" (pagine di KDE, con Konqi) dal menu "Aiuto" delle
+# applicazioni di sistema fatte con KXmlGui, come Konsole e Dolphin. Non valgono
+# per le applicazioni Flatpak, che non leggono questo file, né per le pagine
+# "Informazioni" delle applicazioni Kirigami. Restano "Informazioni su
+# <applicazione>" e "Segnala un bug".
 #
 # Terminale Konsole: profilo "Tumas", con lo schema colori Tumas IT scuro,
 # come profilo predefinito. Il font è quello a spaziatura fissa di kdeglobals
@@ -233,6 +236,9 @@ printf '\n[Desktop Entry]\nDefaultProfile=Tumas.profile\n' >> /etc/xdg/konsolerc
 # "Aiuto" e mostrava la guida di KDE. Resta installato: lo aprono il tasto F1 e
 # i collegamenti help:/ delle applicazioni.
 AIUTO=/usr/share/applications/org.kde.khelpcenter.desktop
+# Il file deve avere il solo gruppo [Desktop Entry]: un NoDisplay in un altro
+# gruppo (per esempio un [Desktop Action]) non toglierebbe la voce dal menu.
+test "$(grep -c '^\[' "$AIUTO")" -eq 1
 grep -q '^NoDisplay=' "$AIUTO" || sed -i '/^\[Desktop Entry\]$/a NoDisplay=true' "$AIUTO"
 grep -q '^NoDisplay=true$' "$AIUTO"
 sed -i \
@@ -272,6 +278,31 @@ ln -s TumasIT /usr/share/wallpapers/Default
 for f in images/5120x2880.jxl images/1440x2960.jxl images_dark/5120x2880.jxl images_dark/1440x2960.jxl; do
     test -f "/usr/share/wallpapers/Default/contents/$f"
 done
+# Plasma Setup però prende le immagini scure solo se lo schema colori si chiama
+# "BreezeDark" (confronto letterale in libplasmasetup_prepareutil.so): con
+# TumasITScuro prenderebbe contents/images/, la variante chiara. Per la sola
+# sessione dell'utente plasma-setup, /etc/xdg/plasma-workspace/env/tumas-plasma-setup.sh
+# mette /usr/share/tumas/plasma-setup davanti alle altre cartelle dei dati: lì
+# "Default" ha le immagini scure sia in images/ sia in images_dark/.
+SETUP_SFONDO=/usr/share/tumas/plasma-setup/wallpapers/Default
+mkdir -p "$SETUP_SFONDO/contents"
+ln -sfn /usr/share/wallpapers/TumasIT/metadata.json "$SETUP_SFONDO/metadata.json"
+ln -sfn /usr/share/wallpapers/TumasIT/contents/images_dark "$SETUP_SFONDO/contents/images"
+ln -sfn /usr/share/wallpapers/TumasIT/contents/images_dark "$SETUP_SFONDO/contents/images_dark"
+for f in images/5120x2880.jxl images/1440x2960.jxl images_dark/5120x2880.jxl images_dark/1440x2960.jxl; do
+    test -f "$SETUP_SFONDO/contents/$f"
+done
+test -f /etc/xdg/plasma-workspace/env/tumas-plasma-setup.sh
+# Se una nuova versione di Plasma Setup cambia i nomi che cerca o il confronto,
+# la costruzione si ferma qui: questa parte va rivista. Le stringhe vanno in un
+# file e non in una variabile, che set -x scriverebbe tutta nel log.
+strings -el /usr/libexec/plasma-setup > /tmp/stringhe-setup.txt
+for s in wallpapers/Default/contents/images/ wallpapers/Default/contents/images_dark/ 5120x2880.jxl 1440x2960.jxl; do
+    grep -qxF "$s" /tmp/stringhe-setup.txt
+done
+STRINGHE_PREPARA=/usr/lib64/qt6/qml/org/kde/plasmasetup/prepareutil/libplasmasetup_prepareutil.so
+{ strings -a "$STRINGHE_PREPARA"; strings -a -el "$STRINGHE_PREPARA"; } > /tmp/stringhe-prepara.txt
+grep -qxF BreezeDark /tmp/stringhe-prepara.txt
 ls /usr/share/wallpapers
 
 ### 7. Avvio grafico: tema Plymouth di Tumas al posto di "bgrt" (logo del firmware)
@@ -348,8 +379,15 @@ test -f "$AVATAR"
 install -m644 "$AVATAR" /etc/skel/.face
 ln -s .face /etc/skel/.face.icon
 PAGINA_ACCOUNT="$PAGINE/org.kde.plasmasetup.account/contents/ui/main.qml"
+# "source:" si aggiunge una volta sola, dopo l'unico "name: fullNameField.text".
+# Se Plasma Setup ne avesse già uno nello stesso oggetto QML, due "source:"
+# impedirebbero alla pagina di caricarsi: se il file cambia, la costruzione si
+# ferma qui.
+test "$(grep -c '^                    name: fullNameField.text$' "$PAGINA_ACCOUNT")" -eq 1
+test "$(grep -c 'source:' "$PAGINA_ACCOUNT")" -eq 0
 sed -i 's|^                    name: fullNameField.text$|&\n                    source: "file:///usr/share/plasma/avatars/Tumas%20Logo.png"|' \
     "$PAGINA_ACCOUNT"
+test "$(grep -c 'source:' "$PAGINA_ACCOUNT")" -eq 1
 grep -q '^                    source: "file:///usr/share/plasma/avatars/Tumas%20Logo.png"$' \
     "$PAGINA_ACCOUNT"
 # Grafica dell'installatore: scripts/windows/costruisci-iso.sh la prende da qui

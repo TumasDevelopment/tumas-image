@@ -5,6 +5,10 @@
 Description=Lingua della schermata di accesso uguale a quella del sistema
 ConditionPathExists=/etc/locale.conf
 Before=plasmalogin.service
+# Nessun limite di avvii: tumas-lingua-accesso.path lo fa partire a ogni cambio
+# di /etc/locale.conf, e più di 5 cambi in 10 secondi lascerebbero il path
+# fallito fino al riavvio.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

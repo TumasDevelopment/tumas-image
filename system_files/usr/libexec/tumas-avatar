@@ -16,17 +16,37 @@
 # stanno fuori da /usr/share, e per quelli di /usr/share registra il percorso
 # senza creare icons/<utente>, che è proprio il file che legge il greeter.
 #
-# Lo fa una volta sola per utente (segno in /var/lib/tumas/avatar/): se poi
-# l'utente toglie l'immagine dalle Impostazioni, resta tolta.
+# Non tocca gli account che hanno già un'immagine: un file in icons/ diverso dal
+# logo, oppure un'immagine registrata altrove (riga Icon= di
+# /var/lib/AccountsService/users/<utente>, diversa da ~/.face, che è il valore
+# predefinito di AccountsService). Un file in icons/ uguale al logo ma senza
+# segno è la copia di un giro interrotto prima di SetIconFile: lo script la
+# registra di nuovo.
+#
+# Lo fa una volta sola per account: il segno è /var/lib/tumas/avatar/<utente>,
+# che contiene l'UID. Se poi l'utente cambia o toglie l'immagine, lo script non
+# la rimette (le sue applicazioni mostrano comunque ~/.face.icon, il logo
+# copiato da /etc/skel). Un segno con un altro UID è di un account cancellato e
+# ricreato con lo stesso nome, e non vale; un segno vuoto, delle versioni
+# precedenti dello script, vale per qualsiasi UID.
 #
 # Lo lanciano, come root:
 # - tumas-avatar.service, a ogni avvio prima del greeter;
 # - tumas-avatar.path, quando /etc/passwd cambia (per esempio quando Plasma
-#   Setup crea l'utente).
+#   Setup crea l'utente). Un cambio che arriva mentre lo script gira non lo fa
+#   ripartire: per questo, se /etc/passwd cambia durante un giro, lo script lo
+#   rilegge, al massimo tre volte.
+#
+# Esce con errore se AccountsService non è pronto o per un errore imprevisto
+# (set -e). Se AccountsService non trova un account o rifiuta l'immagine, lo
+# scrive nel journal ed esce senza errore: riprova al prossimo avvio o al
+# prossimo cambio di /etc/passwd.
 set -euo pipefail
+export LC_ALL=C
 
 avatar="/usr/share/plasma/avatars/Tumas Logo.png"
 icone=/var/lib/AccountsService/icons
+utenti=/var/lib/AccountsService/users
 segni=/var/lib/tumas/avatar
 
 # Valore numerico di una chiave di /etc/login.defs, altrimenti quello indicato.
@@ -36,8 +56,8 @@ valore_login_defs() {
         /etc/login.defs 2>/dev/null | tail -n 1)
     echo "${valore:-$2}"
 }
-uid_min=$(valore_login_defs UID_MIN 1000)
-uid_max=$(valore_login_defs UID_MAX 60000)
+uid_min=$((10#$(valore_login_defs UID_MIN 1000)))
+uid_max=$((10#$(valore_login_defs UID_MAX 60000)))
 
 if [[ ! -f $avatar ]]; then
     echo "Manca $avatar: nessuna immagine da assegnare"
@@ -49,57 +69,129 @@ if [[ ! -d $icone ]]; then
 fi
 mkdir -p "$segni"
 
-errori=0
-# Elenco letto dal descrittore 3: busctl e gli altri comandi non devono
-# consumare le righe di /etc/passwd.
-while IFS=: read -r -u 3 nome _ uid _ _ _ shell; do
-    [[ $uid =~ ^[0-9]+$ ]] || continue
-    (( uid >= uid_min && uid <= uid_max )) || continue
-    case "$shell" in
-        "" | */nologin | */false) continue ;;
-    esac
-    # Il nome diventa un percorso: niente "/", niente nomi che iniziano con
-    # un punto o un trattino.
-    if [[ ! $nome =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*[$]?$ ]]; then
-        echo "Nome utente con caratteri non previsti, saltato (UID $uid)" >&2
-        continue
+# Copia in corso: se lo script si ferma a metà, il file temporaneo si toglie.
+temporaneo=""
+pulisci() {
+    if [[ -n $temporaneo ]]; then
+        rm -f -- "$temporaneo"
     fi
-    [[ -e $segni/$nome ]] && continue
+}
+trap pulisci EXIT
+
+# Segna l'account (nome, UID) come sistemato.
+segna() {
+    printf '%s\n' "$2" > "$segni/$1"
+}
+
+# Vero se l'account (nome, UID) ha un segno valido.
+segnato() {
+    local contenuto
+    [[ -f $segni/$1 ]] || return 1
+    contenuto=$(< "$segni/$1")
+    [[ -z $contenuto || $contenuto == "$2" ]]
+}
+
+# Firma di /etc/passwd: cambia quando il file viene riscritto.
+firma_passwd() {
+    stat -L -c '%i %y %s' /etc/passwd
+}
+
+# Logo per un account (nome, UID, cartella home), se non ha già un'immagine.
+sistema_utente() {
+    local nome=$1 uid=$2 casa=$3 risposta percorso icona creato=0
+
+    if segnato "$nome" "$uid"; then
+        return 0
+    fi
     if [[ -e $icone/$nome ]]; then
-        # Ha già un'immagine, per esempio scelta dall'utente: non si tocca.
-        touch "$segni/$nome"
-        continue
+        if ! cmp -s -- "$avatar" "$icone/$nome"; then
+            # Immagine scelta dall'utente o da un amministratore: non si tocca.
+            segna "$nome" "$uid"
+            return 0
+        fi
+        # Uguale al logo ma senza segno: si registra di nuovo.
+    elif [[ -f $utenti/$nome ]]; then
+        icona=$(sed -n 's/^Icon=//p' -- "$utenti/$nome" 2>/dev/null | tail -n 1) || icona=""
+        if [[ -n $icona && $icona != "$casa/.face" && -f $icona ]]; then
+            # Immagine registrata fuori da icons/, per esempio una di quelle di
+            # /usr/share/plasma/avatars: non si tocca.
+            segna "$nome" "$uid"
+            return 0
+        fi
     fi
 
-    if ! risposta=$(busctl call org.freedesktop.Accounts /org/freedesktop/Accounts \
+    if ! risposta=$(busctl --timeout=10 call org.freedesktop.Accounts /org/freedesktop/Accounts \
             org.freedesktop.Accounts FindUserByName s "$nome" < /dev/null); then
-        echo "AccountsService non trova l'utente $nome" >&2
-        errori=1
-        continue
+        echo "AccountsService non trova l'utente $nome: riproverò" >&2
+        return 0
     fi
     percorso=$(sed -n 's/^o "\(.*\)"$/\1/p' <<< "$risposta")
-    if [[ ! $percorso =~ ^/org/freedesktop/Accounts/User[0-9]+$ ]]; then
-        echo "Risposta inattesa di AccountsService per l'utente $nome" >&2
-        errori=1
-        continue
+    if [[ $percorso != "/org/freedesktop/Accounts/User$uid" ]]; then
+        echo "Risposta inattesa di AccountsService per l'utente $nome (UID $uid): riproverò" >&2
+        return 0
     fi
 
-    install -m 0644 "$avatar" "$icone/$nome"
-    # Di solito l'etichetta SELinux giusta c'è già, ereditata dalla cartella. Un
-    # errore qui non deve fermare lo script prima di SetIconFile: al giro dopo il
-    # file sembrerebbe scelto dall'utente e non verrebbe più registrato.
-    if selinuxenabled 2>/dev/null; then
-        restorecon "$icone/$nome" || echo "restorecon non riuscito su $icone/$nome" >&2
+    if [[ ! -e $icone/$nome ]]; then
+        # Copia in un file temporaneo nella stessa cartella e poi rinomina: il
+        # greeter non trova mai un file a metà.
+        temporaneo=$(mktemp "$icone/.tumas-avatar.XXXXXX")
+        install -m 0644 -- "$avatar" "$temporaneo"
+        mv -fT -- "$temporaneo" "$icone/$nome"
+        temporaneo=""
+        creato=1
+        # Di solito l'etichetta SELinux giusta c'è già, ereditata dalla
+        # cartella. Un errore qui non deve fermare lo script prima di
+        # SetIconFile.
+        if selinuxenabled 2>/dev/null; then
+            restorecon -- "$icone/$nome" || echo "restorecon non riuscito su $icone/$nome" >&2
+        fi
     fi
-    if busctl call org.freedesktop.Accounts "$percorso" org.freedesktop.Accounts.User \
+    if busctl --timeout=10 call org.freedesktop.Accounts "$percorso" org.freedesktop.Accounts.User \
             SetIconFile s "$icone/$nome" < /dev/null; then
-        touch "$segni/$nome"
+        segna "$nome" "$uid"
         echo "Immagine Tumas assegnata all'utente $nome"
     else
-        rm -f "$icone/$nome"
-        echo "AccountsService non ha accettato l'immagine per l'utente $nome" >&2
-        errori=1
+        if (( creato )); then
+            rm -f -- "$icone/$nome"
+        fi
+        echo "AccountsService non ha accettato l'immagine per l'utente $nome: riproverò" >&2
     fi
-done 3< /etc/passwd
+}
 
-exit "$errori"
+# Un giro su /etc/passwd. Le righe si leggono dal descrittore 3: busctl e gli
+# altri comandi non devono consumarle. "|| [[ -n $nome ]]" tiene anche
+# un'ultima riga senza a capo.
+elabora_passwd() {
+    local nome _password uid _gid _gecos casa shell
+    while IFS=: read -r -u 3 nome _password uid _gid _gecos casa shell || [[ -n $nome ]]; do
+        [[ $uid =~ ^[0-9]{1,10}$ ]] || continue
+        uid=$((10#$uid))
+        (( uid >= uid_min && uid <= uid_max )) || continue
+        case "$shell" in
+            "" | */nologin | */false) continue ;;
+        esac
+        # Il nome diventa un percorso: niente "/", niente nomi che iniziano con
+        # un punto o un trattino.
+        if [[ ! $nome =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*[$]?$ ]]; then
+            echo "Nome utente con caratteri non previsti, saltato (UID $uid)" >&2
+            continue
+        fi
+        sistema_utente "$nome" "$uid" "$casa"
+    done 3< /etc/passwd
+}
+
+giro=1
+while true; do
+    prima=$(firma_passwd)
+    elabora_passwd
+    if [[ $(firma_passwd) == "$prima" ]]; then
+        break
+    fi
+    if (( giro == 3 )); then
+        echo "/etc/passwd cambia ancora: lo rileggerà il prossimo avvio dello script"
+        break
+    fi
+    echo "/etc/passwd è cambiato durante il giro $giro: lo rileggo"
+    giro=$((giro + 1))
+done
+exit 0

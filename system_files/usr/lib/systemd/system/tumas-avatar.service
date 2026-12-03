@@ -6,6 +6,11 @@ Description=Immagine Tumas per gli account che non ne hanno una
 Wants=accounts-daemon.service
 After=accounts-daemon.service
 Before=plasmalogin.service
+# Nessun limite di avvii: tumas-avatar.path lo fa partire a ogni cambio di
+# /etc/passwd, e più di 5 cambi in 10 secondi (per esempio il nome dell'account
+# cambiato più volte dalle Impostazioni) lascerebbero il path fallito fino al
+# riavvio.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
