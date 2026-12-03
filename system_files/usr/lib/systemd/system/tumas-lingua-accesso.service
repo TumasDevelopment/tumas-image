@@ -1,0 +1,19 @@
+# La schermata di accesso (Plasma Login Manager) parla la lingua del sistema.
+# Parte a ogni avvio, prima del greeter, e quando /etc/locale.conf cambia
+# (tumas-lingua-accesso.path). Cosa fa e perché: /usr/libexec/tumas-lingua-accesso.
+[Unit]
+Description=Lingua della schermata di accesso uguale a quella del sistema
+ConditionPathExists=/etc/locale.conf
+Before=plasmalogin.service
+
+[Service]
+Type=oneshot
+User=plasmalogin
+Group=plasmalogin
+ExecStart=/usr/libexec/tumas-lingua-accesso
+# Etichetta SELinux dei file del greeter (xdm_var_lib_t), da root.
+ExecStartPost=+/usr/sbin/restorecon -R /var/lib/plasmalogin/.config
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=graphical.target

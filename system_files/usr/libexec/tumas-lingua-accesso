@@ -1,0 +1,30 @@
+#!/bin/bash
+# Tumas OS: la schermata di accesso parla la lingua del sistema.
+#
+# Il greeter di Plasma Login Manager gira come utente plasmalogin e prende la
+# lingua da ~plasmalogin/.config/plasma-localerc ([Formats] LANG). Se il file
+# manca lo crea lui, con la lingua che il servizio aveva all'accensione del PC
+# (C.UTF-8 al primo avvio), e da quel momento non la cambia più. Senza questo
+# script la schermata di accesso resterebbe in inglese anche dopo aver scelto
+# l'italiano in Plasma Setup.
+#
+# Qui si copia nel file la LANG di /etc/locale.conf. Lo lanciano, come utente
+# plasmalogin:
+# - tumas-lingua-accesso.service, a ogni avvio prima del greeter;
+# - tumas-lingua-accesso.path, quando locale.conf cambia (per esempio quando
+#   Plasma Setup salva la lingua scelta, prima del primo greeter).
+set -euo pipefail
+
+cartella=/var/lib/plasmalogin/.config
+mkdir -p "$cartella"
+
+# L'ultima riga LANG= del file, letta senza eseguirlo, senza virgolette.
+lingua=$(sed -n 's/^[[:space:]]*LANG=//p' /etc/locale.conf | tail -n 1 | tr -d "\"'")
+
+if [[ ! $lingua =~ ^[A-Za-z0-9_.@-]+$ ]]; then
+    echo "Nessuna LANG valida in /etc/locale.conf: la schermata di accesso resta com'è"
+    exit 0
+fi
+
+kwriteconfig6 --file "$cartella/plasma-localerc" --group Formats --key LANG "$lingua"
+echo "Lingua della schermata di accesso: $lingua"

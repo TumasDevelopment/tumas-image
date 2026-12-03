@@ -1,0 +1,11 @@
+# Quando la lingua del sistema cambia (/etc/locale.conf, scritto per esempio da
+# Plasma Setup o da localectl), la copia anche nella schermata di accesso.
+[Unit]
+Description=Lingua della schermata di accesso: segue i cambi di /etc/locale.conf
+
+[Path]
+PathChanged=/etc/locale.conf
+Unit=tumas-lingua-accesso.service
+
+[Install]
+WantedBy=paths.target

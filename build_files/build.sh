@@ -227,6 +227,25 @@ rm -f "$PAGINE/org.kde.plasmasetup.finished/contents/ui/konqi-calling.png"{,.lic
 sed -i 's/username : "plasma";/username : "tumas";/' \
     "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
 grep -q 'username : "tumas";' "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
+# La proposta compare solo se il nome attuale è "localhost": con
+# DEFAULT_HOSTNAME="tumas" (sezione 3) la pagina mostrerebbe "tumas" e, se
+# l'utente lo lascia, tutti i PC si chiamerebbero così. Si propone quindi
+# "<utente>-pc" ogni volta che il nome è quello predefinito: hostnameIsDefault()
+# lo confronta con "localhost" e con il DefaultHostname di hostnamed, cioè
+# DEFAULT_HOSTNAME di os-release. È la stessa funzione che decide se la pagina
+# compare. La pagina scrive il nome statico con Invio o quando il campo perde il
+# fuoco (pulsante "Avanti").
+sed -i 's/if (HostnameUtil.hostname === "localhost" || HostnameUtil.hostname === "localhost.localdomain") {/if (HostnameUtil.hostnameIsDefault()) {/' \
+    "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
+grep -q 'if (HostnameUtil.hostnameIsDefault()) {' "$PAGINE/org.kde.plasmasetup.hostname/contents/ui/main.qml"
+# Pagina "prepare" di Plasma Setup: contiene solo l'interruttore "Dark Theme".
+# L'interruttore conosce solo BreezeDark e BreezeLight, e per cambiare tema
+# applica il look-and-feel di Fedora, che nell'immagine non c'è: con il tema
+# Tumas, scuro, si vedrebbe spento. La pagina si salta con "available: false",
+# come fa Plasma Setup con le pagine che non servono.
+sed -i '/^    id: root$/a\    available: false' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml"
+test "$(grep -c '^    available:' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml")" -eq 1
+grep -q '^    available: false$' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml"
 # Avvio automatico di Plasma Setup: icona e nome di Tumas OS, senza "KDE".
 PS_DESKTOP=/usr/share/plasma-setup/plasma-setup.desktop
 sed -i -e '/^Name/d' -e '/^Comment/d' -e 's/^Icon=.*/Icon=tumas-os/' -e '$a\' "$PS_DESKTOP"
@@ -253,6 +272,9 @@ ln -sf ../usr/lib/tumas-release /etc/system-release
 ### 9. Servizi
 systemctl enable podman.socket
 systemctl enable tumas-flathub.service
+# Lingua della schermata di accesso uguale a quella del sistema (vedi lo script).
+chmod 0755 /usr/libexec/tumas-lingua-accesso
+systemctl enable tumas-lingua-accesso.service tumas-lingua-accesso.path
 
 ### 10. Controlli: nessuna mascotte di KDE rimasta
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)

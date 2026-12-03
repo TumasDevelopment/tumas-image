@@ -1,5 +1,9 @@
 [customizations.installer.kickstart]
 contents = """
+# Fuso orario predefinito, con l'orologio hardware in UTC: l'installatore non lo
+# chiede più (prima partiva da America/New_York e scriveva LOCAL in /etc/adjtime).
+# Si può sempre cambiare in Plasma Setup o nelle Impostazioni di sistema.
+timezone Europe/Rome --utc
 %post
 bootc switch --mutate-in-place --transport registry ghcr.io/tumasdevelopment/tumas-os:latest
 # La radice è composefs e la monta l'initramfs: la riga "/" che Anaconda scrive in
