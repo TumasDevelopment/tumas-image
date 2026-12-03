@@ -1,6 +1,6 @@
 # Tumas OS su Windows: riassunto del lavoro
 
-Ultimo aggiornamento: 03/12/2026
+Ultimo aggiornamento: 04/12/2026
 
 Questo file riassume il lavoro fatto su un PC Windows per costruire la ISO
 x86_64 di Tumas OS e provarla in VMware Workstation. Quello che resta da
@@ -11,17 +11,24 @@ sistemare è in [DA-CORREGGERE.md](DA-CORREGGERE.md).
 - La ISO x86_64, cioè l'installatore Anaconda, si costruisce su Windows in
   una distro WSL dedicata, con gli script di `scripts/windows/`.
 - La prova si fa in una VM di VMware Workstation creata da
-  `crea-vm-vmware.ps1`. Per ora le ISO 0.1 sono state provate solo in QEMU
-  (vedi "Prove").
-- Il lavoro sta su tre rami, **non ancora uniti a `main`**:
+  `crea-vm-vmware.ps1`. Per ora le ISO dei rami di lavoro, compresi i due
+  giri di correzioni, sono state provate solo in QEMU (vedi "Prove").
+- Il lavoro sta su cinque rami, **non ancora uniti a `main`**:
   - `windows/iso-vmware` di tumas-image: script, personalizzazione e ISO
     0.1;
   - `windows/correzioni-1` di tumas-image: parte dal ramo precedente e
     aggiunge il primo giro di correzioni (commit `c4f0e08`, 03/12/2026);
-  - `grafica/sistema-tumas-it` di tumas-artwork.
-- `windows/correzioni-1` contiene anche `windows/iso-vmware`, quindi per
-  unire tutto basta unire lui. Va unito insieme a `grafica/sistema-tumas-it`,
-  prima tumas-artwork: la CI di tumas-image prende la grafica da `main` di
+  - `windows/correzioni-2` di tumas-image: parte da `windows/correzioni-1`
+    e aggiunge il secondo giro (commit `881904f` e `23889e0`, 03/12/2026);
+  - `grafica/sistema-tumas-it` di tumas-artwork: grafica di sistema dalle
+    palette;
+  - `grafica/correzioni-1` di tumas-artwork: parte dal ramo precedente e
+    aggiunge gli schemi colore di Konsole e gli sfondi in JPEG XL per
+    Plasma Setup (commit `af610fc`).
+- `windows/correzioni-2` contiene anche `windows/correzioni-1` e
+  `windows/iso-vmware`, e `grafica/correzioni-1` contiene
+  `grafica/sistema-tumas-it`: per unire tutto basta unire questi due, prima
+  tumas-artwork, perché la CI di tumas-image prende la grafica da `main` di
   tumas-artwork.
 
 ## PC e ambiente
@@ -48,12 +55,17 @@ Uso, da PowerShell nella cartella di tumas-image:
 
 ```powershell
 .\scripts\windows\prepara-ambiente.ps1    # una volta
-.\scripts\windows\costruisci-iso.ps1 -Ramo windows/correzioni-1 -RamoGrafica grafica/sistema-tumas-it
+.\scripts\windows\costruisci-iso.ps1 -Ramo windows/correzioni-2 -RamoGrafica grafica/correzioni-1
 .\scripts\windows\crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci -Avvia
 ```
 
-Senza `-Ramo` e `-RamoGrafica` si costruisce `main`. Con `-Ramo
-windows/iso-vmware` si costruisce la ISO 0.1 senza le correzioni.
+Senza `-Ramo` e `-RamoGrafica` si costruisce `main`. La ISO del solo primo
+giro di correzioni si costruisce con `-Ramo windows/correzioni-1
+-RamoGrafica grafica/sistema-tumas-it`, la ISO 0.1 senza correzioni con
+`-Ramo windows/iso-vmware` e la stessa grafica. `windows/correzioni-2` va
+costruito con la grafica di `grafica/correzioni-1`: con quella precedente
+la costruzione si ferma, perché mancano gli schemi colore di Konsole e gli
+sfondi in JPEG XL.
 
 Si costruiscono solo i commit, presi dal clone su Windows. Le modifiche non
 salvate restano fuori, mentre un ramo non ancora pubblicato si costruisce
@@ -96,6 +108,20 @@ lo stesso.
     solo Breeze;
   - il fuso orario predefinito è Europe/Rome, con l'orologio hardware in
     UTC.
+- **Con `windows/correzioni-2`** e la grafica di `grafica/correzioni-1`:
+  - Konsole usa i colori della palette, con il profilo "Tumas";
+  - i nuovi utenti hanno l'avatar Tumas: nella pagina dell'account di
+    Plasma Setup, nella schermata di accesso, nel menu e nella schermata di
+    blocco. Lo assegna il servizio `tumas-avatar`; un'immagine scelta poi
+    nelle Impostazioni resta;
+  - Plasma Setup ha lo sfondo scuro di Tumas IT;
+  - il menu delle applicazioni non mostra più la guida di KDE (F1 continua
+    a funzionare), e i menu "Aiuto" dei programmi di sistema non hanno più
+    "Informazioni su KDE" e "Dona";
+  - le icone col logo KDE, come `start-here-kde` e `kde`, mostrano il logo
+    Tumas, con il tema di icone `tumas`, che eredita da breeze-dark;
+  - il timer utente `grub-boot-success` non parte più su bootc, dove
+    falliva.
 
 ## Prove
 
@@ -151,12 +177,13 @@ lo stesso.
     italiana;
   - riavvio e spegnimento funzionano.
 - Problemi trovati, descritti in DA-CORREGGERE. I primi quattro sono
-  corretti in `windows/correzioni-1` (vedi la prova seguente):
+  corretti in `windows/correzioni-1`, i dettagli grafici quasi tutti in
+  `windows/correzioni-2` (vedi le prove seguenti):
   - la schermata di accesso in inglese;
   - l'interruttore "Dark Theme";
   - il nome host;
   - fuso orario e orologio;
-  - la scritta "Welcome to Plasma Desktop";
+  - la scritta "Welcome to Plasma Desktop", ancora da correggere;
   - alcuni dettagli grafici di Breeze.
 
 ### ISO 0.1 con le prime correzioni (03/12/2026)
@@ -181,7 +208,47 @@ lo stesso.
   - la console di Ctrl+Alt+F3 ha la tastiera italiana.
 - Trovato: l'unità utente `grub-boot-success.service` fallisce due minuti
   dopo ogni accesso, perché su bootc `/boot` è in sola lettura. Non dipende
-  dalle correzioni.
+  dalle correzioni, ed è corretto in `windows/correzioni-2`.
+
+### ISO 0.1 col secondo giro di correzioni (03-04/12/2026)
+
+- Prima ISO: `tumas-os-0.1-20261203-881904f-x86_64.iso`, dal commit
+  `881904f` di `windows/correzioni-2`, con la grafica di
+  `grafica/correzioni-1`. Provata in QEMU come le precedenti:
+  installazione, Plasma Setup, controlli e un riavvio.
+  - Konsole, avatar, guida e menu "Aiuto", icone e `grub-boot-success`
+    erano come previsto.
+  - Plasma Setup però aveva lo sfondo Tumas IT chiaro: prende quello scuro
+    solo se lo schema colori si chiama `BreezeDark`.
+  - Un'immagine scelta nelle Impostazioni resta, anche dopo il riavvio: la
+    mostrano il menu, la schermata di blocco e quella di accesso.
+  - Sei cambi del nome in 0,2 secondi mandavano in errore
+    `tumas-avatar.path` fino al riavvio.
+- Due revisioni del codice, una generale e una di sicurezza, non hanno
+  trovato problemi gravi. Le loro correzioni, con quelle dei due problemi
+  qui sopra, sono nel commit `23889e0`. Prima della nuova ISO sono state
+  provate:
+  - `tumas-avatar` in 17 casi, con un `busctl` finto in un container;
+  - i frammenti nuovi di `build.sh` in un container dell'immagine;
+  - `tumas-avatar` e lo script dello sfondo di Plasma Setup nella VM della
+    prova precedente, col vero AccountsService: un utente nuovo e 8 cambi
+    del nome in 4 secondi, senza errori.
+- ISO `tumas-os-0.1-20261203-23889e0-x86_64.iso`, installata da zero in
+  QEMU. Verificato:
+  - Plasma Setup ha lo sfondo scuro di Tumas IT e l'avatar Tumas nella
+    pagina dell'account;
+  - propone il nome host `<utente>-pc` e il fuso Europe/Rome, e alla fine
+    mostra "Completato!" con l'immagine Tumas;
+  - la schermata di accesso è in italiano, con l'avatar Tumas;
+  - Konsole ha i colori Tumas;
+  - l'avatar è in `/var/lib/AccountsService/icons/<utente>` ed è
+    registrato in AccountsService;
+  - `tumas-avatar` e `tumas-lingua-accesso` non hanno più il limite di
+    avvii (`StartLimitIntervalUSec=0`);
+  - il timer `grub-boot-success` resta fermo;
+  - la lingua di sistema è `it_IT.UTF-8`;
+  - nessuna unità fallita, né di sistema né dell'utente. Nel journal ci
+    sono solo errori già noti (vedi DA-CORREGGERE).
 - Il resto è in DA-CORREGGERE, sezione "Ancora da correggere".
 
 ## Decisioni
@@ -206,6 +273,24 @@ lo stesso.
   gli schemi Tumas.
 - Il fuso orario predefinito è Europe/Rome, con l'orologio hardware in UTC
   come di norma su Linux. Si può cambiare in Plasma Setup.
+- Il timer utente `grub-boot-success` si ferma sui sistemi bootc con un
+  drop-in (`ConditionPathExists=!/run/ostree-booted`). Su bootc `/boot` è
+  in sola lettura, e il `grub.cfg` statico di bootupd non legge
+  `boot_success`.
+- L'avatar dei nuovi utenti lo assegna il servizio `tumas-avatar`, una sola
+  volta per utente, tramite AccountsService. Serve un servizio perché
+  AccountsService non copia le immagini che stanno sotto `/usr/share`, e la
+  schermata di accesso legge solo `/var/lib/AccountsService/icons/`.
+  Un'immagine scelta dall'utente non viene toccata.
+- I resti di KDE si tolgono con configurazione, temi e restrizioni kiosk,
+  senza modificare o ricompilare i programmi: così non ci sono modifiche da
+  mantenere a ogni aggiornamento.
+- Lo sfondo scuro di Plasma Setup vale solo per l'utente `plasma-setup`.
+  Uno script in `/etc/xdg/plasma-workspace/env/` mette davanti alle
+  cartelle dei dati `/usr/share/tumas/plasma-setup`, dove lo sfondo
+  "Default" è scuro in tutte e due le varianti. Plasma Setup sceglie la
+  variante scura solo con lo schema `BreezeDark`; così gli altri utenti non
+  vedono differenze.
 
 ## Trappole di Windows
 

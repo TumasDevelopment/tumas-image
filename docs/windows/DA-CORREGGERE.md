@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 03/12/2026
+Ultimo aggiornamento: 04/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -69,6 +69,112 @@ costruita da quel commit è stata provata in QEMU con due avvii (vedi
   locale. Oggi l'installatore usa tutto il disco, quindi il caso non si
   presenta.
 
+## Corretto nel ramo `windows/correzioni-2`
+
+Il secondo giro di correzioni è del 03/12/2026: commit `881904f` e `23889e0`
+in tumas-image, `af610fc` nel ramo `grafica/correzioni-1` di tumas-artwork.
+`23889e0` raccoglie le correzioni venute dalla revisione del codice e da
+quella di sicurezza. La ISO di `23889e0` è stata provata in QEMU con
+un'installazione da zero, finita il 04/12/2026 (vedi
+[RIASSUNTO.md](RIASSUNTO.md), sezione "Prove").
+
+### Unità utente `grub-boot-success` fallita dopo ogni accesso
+
+- **Perché falliva**: su bootc `/boot` è montato in sola lettura, e
+  `grub2-set-bootflag boot_success` falliva con "Creating tmpfile failed:
+  Read-only file system". Il timer parte nella sessione di ogni utente
+  normale.
+- **Correzione**: due drop-in in `/usr/lib/systemd/user/`,
+  `grub-boot-success.timer.d/50-tumas.conf` e
+  `grub-boot-success.service.d/50-tumas.conf`, con
+  `ConditionPathExists=!/run/ostree-booted`. Si può fare perché su bootc il
+  `grub.cfg` è quello statico di bootupd (`/usr/lib/bootupd/grub2-static/`),
+  che non legge `boot_success`: lo usano solo gli script di
+  `grub2-mkconfig`.
+- **Verificato**: `/boot/grub2/grub.cfg` senza `boot_success`; il timer viene
+  saltato a ogni accesso; 0 unità utente fallite.
+
+### Konsole con lo schema colori Breeze
+
+- **Correzione**: `genera.py` di tumas-artwork crea uno schema di Konsole per
+  ogni palette e variante (6 file `.colorscheme`). `build.sh` li copia in
+  `/usr/share/konsole/`, scrive il profilo `Tumas.profile` (schema
+  `TumasITScuro`) e lo rende predefinito con `DefaultProfile=` in
+  `/etc/xdg/konsolerc`.
+- **Verificato**: Konsole si apre col profilo "Tumas" e i colori di Tumas IT.
+
+### Avatar con le iniziali per i nuovi utenti
+
+- **Correzione**:
+  - `/etc/skel/.face` ("Tumas Logo.png") e `.face.icon`;
+  - nella pagina account di Plasma Setup l'avatar mostra il logo Tumas
+    (`source:` dell'AvatarButton, cambiato da `build.sh`);
+  - il servizio `tumas-avatar` (all'avvio, prima del greeter, e con
+    un'unità path su `/etc/passwd`) copia il logo in
+    `/var/lib/AccountsService/icons/<utente>` e lo registra con
+    `SetIconFile`, una sola volta per ogni utente umano senza immagine. Il
+    greeter guarda solo quella cartella.
+- **Verificato**: avatar Tumas nella pagina account, nel greeter, in Kickoff
+  e nella schermata di blocco; i nuovi account prendono il logo.
+  Un'immagine scelta nelle Impostazioni resta anche dopo il riavvio.
+
+### Sfondo di Plasma Setup a tinta unita
+
+- **Correzione**: Plasma Setup cerca nomi fissi in JPEG XL
+  (`wallpapers/Default/contents/images/5120x2880.jxl` e `1440x2960.jxl`,
+  oppure `images_dark/`). `genera.py` ora crea anche questi formati,
+  `genera-png.sh` li converte con `cjxl` (pacchetto `libjxl-utils`) e
+  `build.sh` crea `/usr/share/wallpapers/Default` verso `TumasIT`.
+- **Variante scura**: Plasma Setup prende `images_dark/` solo se lo schema
+  colori si chiama esattamente `BreezeDark`. Per la sola sessione
+  dell'utente `plasma-setup`, lo script
+  `/etc/xdg/plasma-workspace/env/tumas-plasma-setup.sh` mette davanti a
+  `XDG_DATA_DIRS` la cartella `/usr/share/tumas/plasma-setup`, dove
+  `Default` ha le immagini scure anche in `images/`. Gli altri utenti non
+  vedono differenze.
+- **Verificato**: sfondo scuro di Tumas IT nella prima pagina di Plasma
+  Setup; nessun doppione nella scelta dello sfondo del desktop.
+
+### Guida di KDE e "Informazioni su KDE" nei menu
+
+- **Correzione**: `NoDisplay=true` in `org.kde.khelpcenter.desktop` (F1
+  continua a funzionare); nel kdeglobals di sistema
+  `[KDE Action Restrictions]` con `action/help_about_kde=false` e
+  `action/help_donate=false`.
+- **Verificato**: il menu Aiuto di Konsole non ha più "Informazioni su KDE"
+  e "Dona"; khelpcenter ha `NoDisplay=true`.
+- **Resta**: "Segnala un bug", che serve. Le restrizioni non valgono per le
+  applicazioni Flatpak, e le app Kirigami possono avere una propria pagina
+  "Informazioni su KDE".
+
+### Icone col logo KDE
+
+- **Correzione**: tema di icone `tumas` (`Inherits=breeze-dark,hicolor`), in
+  cui `start-here*`, `kde`, `kde-symbolic` e `distributor-logo` sono
+  collegamenti al logo Tumas. È il tema predefinito nel look-and-feel e in
+  kdeglobals.
+- **Verificato**: 90 collegamenti, nessuno rotto; quelle icone arrivano dal
+  tema `tumas`.
+- **Resta**: le icone `plasma` e `plasmashell` (logo di Plasma) vengono
+  ancora da breeze-dark.
+
+### Correzioni dalle revisioni del codice
+
+- `StartLimitIntervalSec=0` in `tumas-avatar.service` e
+  `tumas-lingua-accesso.service`. Prima, 6 cambi di `/etc/passwd` in pochi
+  secondi mandavano in errore l'unità path fino al riavvio (provato in QEMU
+  con 6 cambi di nome in 0,2 secondi). `/etc/locale.conf` aveva lo stesso
+  rischio, molto più raro.
+- `tumas-avatar` più robusto: copia atomica, `busctl --timeout=10`, segno con
+  l'UID, salta gli account che hanno già un'immagine, fino a 3 giri se
+  `/etc/passwd` cambia mentre lavora.
+- In `build.sh` la modifica della pagina account di Plasma Setup controlla,
+  come le altre, che il testo da cambiare ci sia esattamente una volta;
+  quella di khelpcenter vuole un solo gruppo nel file. Se no, la costruzione
+  si ferma.
+- **Verificato**: 17 casi con un `busctl` finto, una prova col vero
+  AccountsService nella VM e l'installazione da zero.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
@@ -76,8 +182,8 @@ Le voci sono in ordine di importanza.
 ### "Welcome to Plasma Desktop" nella prima pagina di Plasma Setup
 
 - **Cosa succede**: la prima pagina di Plasma Setup dice "Welcome to
-  **Plasma Desktop**", con sotto "Powered by Tumas OS". Nella prova del
-  03/12 è ancora così.
+  **Plasma Desktop**", con sotto "Powered by Tumas OS". Nelle prove del
+  03/12, anche con la ISO di `23889e0`, è ancora così.
 - **Perché**: il titolo è scritto nel programma (`/usr/libexec/plasma-setup`),
   non in un file che si possa sostituire. Il nome Tumas OS compare solo in
   "Powered by", che viene da `os-release`.
@@ -91,35 +197,31 @@ Le voci sono in ordine di importanza.
 
 ### Prova delle ISO 0.1 in VMware
 
-- **Cosa succede**: la ISO 0.1 e quella con le correzioni sono state provate
-  solo in QEMU. In VMware è stata provata solo la ISO di `main`.
+- **Cosa succede**: la ISO 0.1 e quelle dei due giri di correzioni sono
+  state provate solo in QEMU. In VMware è stata provata solo la ISO di
+  `main`.
 - **Perché**: VMware chiede l'UAC a ogni accensione (vedi "Gruppo
   `__vmware__`" più sotto) e durante le prove notturne nessuno poteva
   approvarlo.
-- **Stato**: sul PC di prova la VM è già creata con la ISO di `c4f0e08`,
-  con `crea-vm-vmware.ps1 -Sostituisci`. Manca solo l'accensione.
+- **Stato**: sul PC di prova la VM è già creata con la ISO di `c4f0e08`
+  (primo giro), con `crea-vm-vmware.ps1 -Sostituisci`. Per il secondo giro
+  va ricreata con la ISO di `23889e0`.
 - **Cosa fare**:
-  1. Accenderla, oppure lanciare `crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci
-     -Avvia`.
+  1. Lanciare `crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci -Avvia` con la ISO
+     più recente.
   2. Ripetere le verifiche di RIASSUNTO.md, più quelle proprie di VMware:
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
 
-### Dettagli grafici ancora di Breeze
+### "Portafogli di KDE" e "Segnalazioni degli utenti" nelle Impostazioni
 
-- **Cosa succede**:
-  - Konsole usa lo schema colori Breeze;
-  - l'avatar con le iniziali, quello di un utente senza immagine, è verde;
-  - lo sfondo di Plasma Setup è a tinta unita, non lo sfondo TumasIT;
-  - nel menu, la categoria "Aiuto" potrebbe contenere la guida di KDE: da
-    verificare.
-- **Cosa fare**:
-  - generare con `genera-sistema.py` uno schema colori di Konsole per ogni
-    palette e renderlo predefinito;
-  - dare ai nuovi utenti l'avatar Tumas come immagine predefinita (da
-    provare, per esempio con `/etc/skel/.face.icon`);
-  - per lo sfondo e la guida, verificare se si possono cambiare senza
-    modificare i programmi.
+- **Cosa succede**: nelle Impostazioni di sistema compaiono le pagine
+  "Portafogli di KDE" (KWallet) e "Segnalazioni degli utenti" (la telemetria
+  di KDE). Il nome riporta a KDE.
+- **Cosa fare**: decidere se nasconderle o lasciarle (KWallet custodisce le
+  password salvate). Da verificare se basta una restrizione kiosk (gruppo
+  `[KDE Control Module Restrictions]`) e quale livello di telemetria è
+  attivo di serie.
 
 ### `vconsole.keymap=` vuoto nella riga di avvio
 
@@ -142,6 +244,27 @@ Le voci sono in ordine di importanza.
      oppure togliere l'argomento nel `%post`. Vedi anche "Traduzioni e
      interfaccia di Plasma Setup" e "Lingua e tastiera dell'installatore".
 
+### Logo dello sfondo sotto la scritta di benvenuto di Plasma Setup
+
+- **Cosa succede**: nella prima pagina di Plasma Setup il logo T al centro
+  dello sfondo scuro finisce sotto la scritta "Welcome to Plasma Desktop" e
+  il pulsante "Begin Setup".
+- **Cosa fare**: è una scelta estetica, da decidere. Per esempio una
+  variante dello sfondo senza logo solo per Plasma Setup, nella cartella
+  `/usr/share/tumas/plasma-setup` che vede solo quella sessione.
+
+### Colori ANSI doppi negli schemi di Konsole
+
+- **Cosa succede**: negli schemi di Konsole generati dalle palette alcuni
+  colori ANSI coincidono. In Tumas Development giallo e magenta sono uguali
+  (`#FFB020` nello scuro, `#9A5B00` nel chiaro); in Tumas Foundation chiaro
+  anche (`#8A4E1B`).
+- **Perché**: il giallo viene dal ruolo `avviso` e il magenta da
+  `secondario`, e in quelle palette i due ruoli hanno lo stesso colore.
+- **Cosa fare**, insieme al lavoro sulle palette: almeno un controllo in
+  `genera.py` che segnali i colori ANSI uguali; meglio una tabella ANSI
+  facoltativa nel TOML della palette.
+
 ### Errori nel journal
 
 - **Cosa succede**: `systemctl --failed` non elenca unità di sistema, ma nel
@@ -154,11 +277,12 @@ Le voci sono in ordine di importanza.
   - "fchmod() of / failed: Read-only file system";
   - al primo avvio, quando Plasma Setup imposta il nome host:
     `systemd-hostnamed: Failed to remove "/run/systemd/default-hostname":
-    Permission denied`;
+    Permission denied`. Agli avvii successivi non ricompare;
   - `plasmalogin-helper` avvisa che la lingua è `C` con codifica
-    `ANSI_X3.4-1968`. È un avviso di Qt;
-  - l'unità utente `grub-boot-success.service` fallisce due minuti dopo ogni
-    accesso.
+    `ANSI_X3.4-1968`. È un avviso di Qt.
+
+  L'unità utente `grub-boot-success.service`, che falliva due minuti dopo
+  ogni accesso, è corretta nel ramo `windows/correzioni-2`.
 - **Perché**:
   - udev: probabilmente nell'initramfs mancano i gruppi di sistema, che su
     ostree stanno in `/usr/lib/group` (nss-altfiles). Da verificare, ma è
@@ -166,22 +290,10 @@ Le voci sono in ordine di importanza.
   - tmpfiles e fchmod: è normale su ostree con composefs. `/home`, `/srv` e
     `/root` sono collegamenti verso `/var`, e la radice è in sola lettura;
   - hostnamed: probabilmente è SELinux. Il nome statico viene scritto lo
-    stesso;
-  - `grub-boot-success`: **causa verificata il 03/12**. Su bootc `/boot` è
-    montato in sola lettura (`ro`), e `grub2-set-bootflag boot_success`
-    fallisce con "Creating tmpfile failed: Read-only file system". Il timer
-    utente `grub-boot-success.timer` parte nella sessione di ogni utente
-    normale: `ConditionUser=!@system` esclude solo gli utenti di sistema.
-- **Cosa fare**:
-  1. Controllare se succede lo stesso su Fedora Kinoite 45 senza modifiche.
-     Se sì, lasciare stare udev, tmpfiles, hostnamed e l'avviso di Qt.
-  2. Per `grub-boot-success`, capire prima se su bootc GRUB usa
-     `boot_success`. Su Fedora serve a nascondere il menu dopo un avvio
-     riuscito. Se non lo usa, spegnere l'unità per tutti gli utenti
-     nell'immagine, per esempio:
-     - con un drop-in che aggiunge `ConditionPathExists=!/run/ostree-booted`;
-     - oppure con `systemctl --global mask grub-boot-success.timer` in
-       `build.sh`.
+    stesso.
+- **Cosa fare**: controllare se succede lo stesso su Fedora Kinoite 45 senza
+  modifiche. Se sì, lasciare stare udev, tmpfiles, hostnamed e l'avviso di
+  Qt.
 
 ### Traduzioni e interfaccia di Plasma Setup
 
@@ -248,14 +360,15 @@ Le voci sono in ordine di importanza.
 
 ### Resti di KDE che non si tolgono con un file
 
-- **"Informazioni su KDE"**: la finestra che le applicazioni KDE aprono dal
-  menu Aiuto mostra Konqi. L'immagine è compilata nelle librerie KDE
-  Frameworks.
-- **Icone e cursori Breeze**: le icone `start-here-kde` e `kde` mostrano il
-  logo KDE.
-- **Cosa fare**: per le icone, un tema che eredita da Breeze e sostituisce
-  solo quelle icone con il logo Tumas. Per "Informazioni su KDE" servirebbe
-  una modifica alle librerie: meglio lasciarla.
+- **"Informazioni su KDE"**: nelle applicazioni KDE la voce è nascosta (ramo
+  `windows/correzioni-2`), ma le applicazioni Flatpak e alcune app Kirigami
+  possono avere una propria pagina con Konqi, compilata nelle librerie.
+- **Icone e cursori Breeze**: le icone col logo KDE sono sostituite dal tema
+  `tumas`, tranne `plasma` e `plasmashell` (logo di Plasma). I cursori
+  restano quelli di Breeze.
+- **Cosa fare**: se si decide di togliere anche il logo di Plasma,
+  aggiungere quelle icone al tema `tumas`. Per le pagine compilate
+  servirebbe modificare le librerie: meglio lasciarle.
 
 ### Avviso di bootc-image-builder sul buildstamp
 
@@ -269,9 +382,9 @@ Le voci sono in ordine di importanza.
 ### Prova senza VMware: QEMU nella distro
 
 - **Cosa succede**: se VMware non si può accendere, la ISO si può provare
-  con QEMU e OVMF nella distro `TumasOS-build`, che ha `/dev/kvm`. Le due
-  ISO 0.1 sono state provate così, ma gli script usati non sono nel
-  repository.
+  con QEMU e OVMF nella distro `TumasOS-build`, che ha `/dev/kvm`. Le ISO
+  0.1 e quelle dei due giri di correzioni sono state provate così, ma gli
+  script usati non sono nel repository.
 - **Cosa fare**: se serve di nuovo, aggiungere a `scripts/windows/` uno
   script di prova con QEMU:
   - pacchetti `qemu-system-x86-core`, `qemu-img` ed `edk2-ovmf`;
