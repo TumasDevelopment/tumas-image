@@ -7,62 +7,77 @@ successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
 
 Per ogni voce: cosa succede, perché e cosa fare.
 
-## Non riuscito nella prova della ISO 0.1
+## Corretto nel ramo `windows/correzioni-1`
 
-La prova è descritta in [RIASSUNTO.md](RIASSUNTO.md), sezione "Prove". Le
-voci sono in ordine di importanza.
+Il primo giro di correzioni è del 03/12/2026, commit `c4f0e08`. La ISO
+costruita da quel commit è stata provata in QEMU con due avvii (vedi
+[RIASSUNTO.md](RIASSUNTO.md), sezione "Prove").
 
 ### Schermata di accesso in inglese
 
-- **Cosa succede**: la schermata di accesso (Plasma Login Manager,
-  `plasmalogin.service`) è in inglese, anche dopo un riavvio, mentre il
-  sistema e l'utente sono in italiano.
-- **Perché**:
-  - il greeter gira come utente `plasmalogin` e prende la lingua da
-    `/var/lib/plasmalogin/.config/plasma-localerc`;
-  - il file nasce al primo avvio del greeter, 5 secondi dopo la fine di
-    Plasma Setup, con `LANG=C.UTF-8`. Con ogni probabilità è la lingua che
-    il servizio aveva all'accensione del PC: Plasma Setup aveva scritto
-    `it_IT.UTF-8` in `/etc/locale.conf` quattro minuti prima;
-  - da quel momento il file blocca la lingua.
-- **Verificato**: con `LANG=it_IT.UTF-8` in quel file, scritto come utente
-  `plasmalogin`, il greeter riparte in italiano.
-- **Cosa fare**:
-  1. Nell'immagine, aggiungere un servizio `Type=oneshot` che parte prima di
-     `plasmalogin.service`. A ogni avvio copia in quel file, come utente
-     `plasmalogin`, la `LANG` di `/etc/locale.conf` (per esempio con
-     `kwriteconfig6`). Corregge il greeter dal riavvio successivo.
-  2. Per il primo greeter, subito dopo Plasma Setup, provare una di queste
-     strade:
-     - un drop-in per l'unità utente `plasma-login.service` con
-       `EnvironmentFile=-/etc/locale.conf`;
-     - far ripartire il greeter alla fine di Plasma Setup.
-  3. Segnalarlo a KDE: Plasma Setup dovrebbe passare la lingua scelta anche
-     alla schermata di accesso.
+- **Era così**: il greeter di Plasma Login Manager restava in inglese. Prende
+  la lingua da `/var/lib/plasmalogin/.config/plasma-localerc`, che nasce una
+  volta sola con `LANG=C.UTF-8`.
+- **Correzione**: `/usr/libexec/tumas-lingua-accesso` copia in quel file
+  l'ultima `LANG=` di `/etc/locale.conf`, come utente `plasmalogin`. Lo
+  lanciano due unità:
+  - `tumas-lingua-accesso.service`, a ogni avvio, prima di
+    `plasmalogin.service`;
+  - `tumas-lingua-accesso.path`, quando `/etc/locale.conf` cambia. Così è
+    giusto anche il primo greeter, subito dopo Plasma Setup.
+- **Verificato**:
+  - il greeter è in italiano subito dopo Plasma Setup e dopo il riavvio;
+  - al primo avvio il journal mostra tre copie: `C.UTF-8` all'accensione,
+    poi `en_US.UTF-8` e `it_IT.UTF-8`, a ogni cambio di `/etc/locale.conf`
+    durante Plasma Setup;
+  - l'etichetta SELinux del file resta `xdm_var_lib_t`.
+- **Resta**: segnalare a KDE che Plasma Setup dovrebbe passare la lingua
+  scelta anche alla schermata di accesso.
 
-### Tutti i PC si chiamano `tumas`
+### Tutti i PC si chiamavano `tumas`
 
-- **Cosa succede**: la pagina del nome host di Plasma Setup propone
-  `tumas`. Se l'utente lo lascia, il PC resta senza nome statico:
-  `hostnamectl` non lo mostra e `/etc/hostname` è vuoto. Il PC usa quindi il
-  nome predefinito `tumas`, e due PC Tumas OS nella stessa rete hanno lo
-  stesso nome.
-- **Perché**:
-  - `os-release` ha `DEFAULT_HOSTNAME="tumas"`;
-  - la pagina propone `<utente>-pc` solo se il nome attuale è `localhost` o
-    `localhost.localdomain`. Negli altri casi mostra il nome attuale;
-  - il ritocco di `build.sh` su questa pagina, `tumas` al posto di `plasma`,
-    vale solo nel caso `localhost`, quindi non si usa mai.
-- **Cosa fare**:
-  1. In `build.sh`, aggiungere `tumas` a quella condizione in
-     `org.kde.plasmasetup.hostname/contents/ui/main.qml`, con un controllo
-     `grep` come per gli altri ritocchi.
-  2. Verificare che Plasma Setup scriva davvero il nome statico.
+- **Correzione**: in `build.sh` la pagina del nome host di Plasma Setup usa
+  `HostnameUtil.hostnameIsDefault()`, che è vero anche con il nome
+  predefinito `tumas`. Ora la pagina propone `<utente>-pc`.
+- **Verificato**:
+  - con l'utente `provatumas` la pagina propone `provatumas-pc`;
+  - non serve premere Invio: anche con "Next" hostnamed lo scrive come nome
+    statico;
+  - dopo il riavvio `hostnamectl` e `/etc/hostname` dicono `provatumas-pc`.
+
+### Interruttore "Dark Theme" in Plasma Setup
+
+- **Correzione**: `build.sh` aggiunge `available: false` alla pagina
+  `org.kde.plasmasetup.prepare`, che conteneva solo quell'interruttore. Un
+  controllo verifica che la riga sia una sola.
+- **Verificato**: dopo "Data e ora" Plasma Setup passa direttamente a
+  "Completato!".
+- **Resta**: quando ci saranno temi chiari (Solarized chiaro), valutare una
+  pagina che scelga tra gli schemi Tumas.
+
+### Fuso orario chiesto due volte, orologio hardware in ora locale
+
+- **Correzione**: nel kickstart di `disk_config/iso.toml` c'è ora
+  `timezone Europe/Rome --utc`. Il kickstart è validato con `ksvalidator`
+  (versione F45).
+- **Verificato**:
+  - l'installatore parte con Europe/Rome e senza avviso;
+  - Plasma Setup propone Europe/Rome;
+  - `/etc/adjtime` dice `UTC` e `timedatectl` dice "RTC in local TZ: no",
+    anche dopo Plasma Setup e dopo il riavvio.
+- **Resta**: sui PC che hanno anche Windows l'orologio hardware è in ora
+  locale. Oggi l'installatore usa tutto il disco, quindi il caso non si
+  presenta.
+
+## Ancora da correggere
+
+Le voci sono in ordine di importanza.
 
 ### "Welcome to Plasma Desktop" nella prima pagina di Plasma Setup
 
 - **Cosa succede**: la prima pagina di Plasma Setup dice "Welcome to
-  **Plasma Desktop**", con sotto "Powered by Tumas OS".
+  **Plasma Desktop**", con sotto "Powered by Tumas OS". Nella prova del
+  03/12 è ancora così.
 - **Perché**: il titolo è scritto nel programma (`/usr/libexec/plasma-setup`),
   non in un file che si possa sostituire. Il nome Tumas OS compare solo in
   "Powered by", che viene da `os-release`.
@@ -74,53 +89,18 @@ voci sono in ordine di importanza.
   - **da escludere**: una traduzione `.mo` modificata. La pagina compare
     prima della scelta della lingua, quindi resta in inglese.
 
-### Interruttore "Dark Theme" in Plasma Setup
+### Prova delle ISO 0.1 in VMware
 
-- **Cosa succede**: nella pagina "Prima di iniziare…" l'interruttore "Dark
-  Theme" è spento, anche se il tema Tumas è scuro.
-- **Perché**: la libreria della pagina (`libplasmasetup_prepareutil.so`) legge
-  `ColorScheme` in `kdeglobals`. Dalle sue stringhe risulta che:
-  - conosce solo `BreezeDark` e `BreezeLight`;
-  - per cambiare tema applica il look-and-feel di Fedora
-    `org.fedoraproject.fedoradark.desktop`, che nell'immagine non c'è più.
-
-  Non è stato provato cosa succede accendendolo.
+- **Cosa succede**: la ISO 0.1 e quella con le correzioni sono state provate
+  solo in QEMU. In VMware è stata provata solo la ISO di `main`.
+- **Perché**: VMware chiede l'UAC a ogni accensione (vedi "Gruppo
+  `__vmware__`" più sotto) e durante le prove notturne nessuno poteva
+  approvarlo.
+- **Stato**: sul PC di prova la VM è già creata con la ISO di `c4f0e08`,
+  con `crea-vm-vmware.ps1 -Sostituisci`. Manca solo l'accensione.
 - **Cosa fare**:
-  1. Con un ritocco in `build.sh` e un controllo `grep`, nascondere la scheda
-     `id: darkThemeCard` in `org.kde.plasmasetup.prepare/contents/ui/main.qml`.
-  2. Quando ci saranno temi chiari (Solarized chiaro), valutare una versione
-     dell'interruttore che scelga tra gli schemi Tumas.
-
-### Fuso orario chiesto due volte, orologio hardware in ora locale
-
-- **Cosa succede**:
-  - l'installatore parte con America/New_York e un avviso. La pagina "Time
-    & Date" va aperta e confermata, e poi Plasma Setup chiede di nuovo il
-    fuso orario;
-  - Anaconda scrive `/etc/adjtime` con `LOCAL`, e `timedatectl` avvisa che
-    l'orologio hardware è in ora locale. Nella prova in QEMU, il cui
-    orologio è in UTC, al primo avvio l'ora era indietro di un'ora finché NTP
-    non l'ha corretta.
-- **Perché**: il kickstart non dice nulla sul fuso orario, quindi Anaconda lo
-  chiede e tiene l'orologio hardware in ora locale.
-- **Cosa fare**:
-  1. Nel kickstart di `disk_config/iso.toml`, aggiungere
-     `timezone Europe/Rome --utc`. L'installatore non chiede più il fuso,
-     l'orologio hardware resta in UTC e il fuso si può sempre cambiare in
-     Plasma Setup.
-  2. Provare che Plasma Setup non rimetta l'ora locale.
-
-  Sui PC che hanno anche Windows l'orologio hardware è in ora locale, ma
-  l'installatore oggi usa tutto il disco.
-
-### Prova della ISO 0.1 in VMware
-
-- **Cosa succede**: la ISO 0.1 è stata provata solo in QEMU. In VMware è
-  stata provata solo la ISO di `main`.
-- **Perché**: VMware chiedeva l'UAC a ogni accensione e durante la prova
-  notturna nessuno poteva approvarlo (vedi "Gruppo `__vmware__`" più sotto).
-- **Cosa fare**:
-  1. Lanciare `crea-vm-vmware.ps1 -Iso <ISO 0.1> -Sostituisci -Avvia`.
+  1. Accenderla, oppure lanciare `crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci
+     -Avvia`.
   2. Ripetere le verifiche di RIASSUNTO.md, più quelle proprie di VMware:
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
@@ -143,46 +123,90 @@ voci sono in ordine di importanza.
 
 ### `vconsole.keymap=` vuoto nella riga di avvio
 
-- **Cosa succede**: la riga di avvio del sistema installato contiene
-  `vconsole.keymap=` senza valore.
-- **Perché**: da capire. Probabilmente lo aggiunge l'installatore, che senza
-  il modulo Localization non ha una tastiera.
+- **Cosa succede**:
+  - la riga di avvio del sistema installato contiene `vconsole.keymap=`
+    senza valore;
+  - nella prova del 03/12, dopo Plasma Setup, `localectl` dice `VC Keymap:
+    it` e `/etc/vconsole.conf` ha `KEYMAP=it`;
+  - la console testuale di Ctrl+Alt+F3 usa la tastiera italiana. Il login lì
+    risulta su `pts/2`, quindi è una console in spazio utente, non quella
+    del kernel.
+- **Perché**: da capire. Probabilmente l'argomento lo aggiunge
+  l'installatore, che senza il modulo Localization non ha una tastiera.
 - **Cosa fare**:
-  1. Capire se toglie la tastiera italiana alla console e all'initrd. Conta
-     per la passphrase di un disco cifrato, che si digita all'avvio.
+  1. Verificare la tastiera nell'initramfs, che usa la mappa del kernel.
+     Conta per la passphrase di un disco cifrato e per la shell di
+     emergenza. Per esempio: installare con il disco cifrato e una
+     passphrase con simboli che cambiano tra tastiera americana e italiana.
   2. Se serve, mettere `keyboard --vckeymap=it --xlayouts=it` nel kickstart,
-     oppure togliere l'argomento nel `%post`. Vedi anche "Lingua e tastiera
-     dell'installatore".
+     oppure togliere l'argomento nel `%post`. Vedi anche "Traduzioni e
+     interfaccia di Plasma Setup" e "Lingua e tastiera dell'installatore".
 
-### Errori nel journal al primo avvio
+### Errori nel journal
 
-- **Cosa succede**: `systemctl --failed` non elenca unità di sistema, ma il
-  journal mostra tre errori:
+- **Cosa succede**: `systemctl --failed` non elenca unità di sistema, ma nel
+  journal ci sono questi errori:
+  - all'inizio di ogni avvio, udev non trova i gruppi `sgx`, `audio`,
+    `video`, `lp`, `disk` e `kvm`. Le righe hanno ancora il nome host
+    `tumas`, quindi vengono dall'initramfs;
   - tmpfiles dice che `/home`, `/srv` e `/root` "already exists and is not a
     directory";
   - "fchmod() of / failed: Read-only file system";
-  - l'unità utente `grub-boot-success.service` fallisce.
+  - al primo avvio, quando Plasma Setup imposta il nome host:
+    `systemd-hostnamed: Failed to remove "/run/systemd/default-hostname":
+    Permission denied`;
+  - `plasmalogin-helper` avvisa che la lingua è `C` con codifica
+    `ANSI_X3.4-1968`. È un avviso di Qt;
+  - l'unità utente `grub-boot-success.service` fallisce due minuti dopo ogni
+    accesso.
 - **Perché**:
-  - i primi due sono probabilmente normali su ostree con composefs:
-    `/home`, `/srv` e `/root` sono collegamenti verso `/var`, e la radice è
-    in sola lettura;
-  - per `grub-boot-success.service` è da capire. Forse non può scrivere
-    `grubenv`.
+  - udev: probabilmente nell'initramfs mancano i gruppi di sistema, che su
+    ostree stanno in `/usr/lib/group` (nss-altfiles). Da verificare, ma è
+    innocuo;
+  - tmpfiles e fchmod: è normale su ostree con composefs. `/home`, `/srv` e
+    `/root` sono collegamenti verso `/var`, e la radice è in sola lettura;
+  - hostnamed: probabilmente è SELinux. Il nome statico viene scritto lo
+    stesso;
+  - `grub-boot-success`: **causa verificata il 03/12**. Su bootc `/boot` è
+    montato in sola lettura (`ro`), e `grub2-set-bootflag boot_success`
+    fallisce con "Creating tmpfile failed: Read-only file system". Il timer
+    utente `grub-boot-success.timer` parte nella sessione di ogni utente
+    normale: `ConditionUser=!@system` esclude solo gli utenti di sistema.
 - **Cosa fare**:
   1. Controllare se succede lo stesso su Fedora Kinoite 45 senza modifiche.
-     Se sì, lasciare.
-  2. Prima di mascherare `grub-boot-success`, capire a cosa serve su bootc:
-     nasconde il menu GRUB dopo un avvio riuscito.
+     Se sì, lasciare stare udev, tmpfiles, hostnamed e l'avviso di Qt.
+  2. Per `grub-boot-success`, capire prima se su bootc GRUB usa
+     `boot_success`. Su Fedora serve a nascondere il menu dopo un avvio
+     riuscito. Se non lo usa, spegnere l'unità per tutti gli utenti
+     nell'immagine, per esempio:
+     - con un drop-in che aggiunge `ConditionPathExists=!/run/ostree-booted`;
+     - oppure con `systemctl --global mask grub-boot-success.timer` in
+       `build.sh`.
 
-### Traduzioni di Plasma Setup
+### Traduzioni e interfaccia di Plasma Setup
 
-- **Cosa succede**: anche scegliendo l'italiano, parte dei testi di Plasma
-  Setup resta in inglese. Inoltre la ricerca della lingua trova "Ital" ma non
-  "Italiano".
-- **Perché**: le traduzioni sono incomplete e la ricerca usa solo i nomi
-  inglesi. Sono limiti di Plasma Setup stesso.
-- **Cosa fare**: niente nell'immagine. Eventualmente contribuire le
-  traduzioni a KDE.
+- **Cosa succede**:
+  - scelto l'italiano, sono tradotti solo i titoli delle pagine.
+    Descrizioni, pulsanti ("Back", "Next", "Restart", "Shut Down") e testi
+    della pagina finale restano in inglese;
+  - nella pagina della lingua, nella prova del 03/12 la ricerca "Ital" ha
+    dato una lista vuota (nella prova precedente trovava "Ital" ma non
+    "Italiano"). L'italiano si trova scorrendo l'elenco: "Italiano (Italia)"
+    viene dopo "Íslenska";
+  - nella pagina della tastiera, scelto "Italian" a sinistra, l'elenco
+    delle varianti a destra si apre con "Ladin (German keyboard)" già
+    selezionata. La variante "Italian" semplice è in fondo all'elenco e va
+    scelta a mano;
+  - nella pagina "Data e ora", a 1280x800, il pulsante "+" dello zoom della
+    mappa è coperto dal menu del fuso orario.
+- **Perché**: le traduzioni sono incomplete, e gli altri sono limiti di
+  Plasma Setup stesso.
+- **Cosa fare**:
+  - provare `keyboard --vckeymap=it --xlayouts=it` nel kickstart: forse
+    Plasma Setup parte con la tastiera italiana già scelta (vedi anche
+    `vconsole.keymap=`);
+  - per il resto, niente nell'immagine. Eventualmente contribuire le
+    traduzioni a KDE e segnalare gli altri difetti.
 
 ## Appunti per il futuro
 
@@ -245,8 +269,9 @@ voci sono in ordine di importanza.
 ### Prova senza VMware: QEMU nella distro
 
 - **Cosa succede**: se VMware non si può accendere, la ISO si può provare
-  con QEMU e OVMF nella distro `TumasOS-build`, che ha `/dev/kvm`. La ISO
-  0.1 è stata provata così, ma gli script usati non sono nel repository.
+  con QEMU e OVMF nella distro `TumasOS-build`, che ha `/dev/kvm`. Le due
+  ISO 0.1 sono state provate così, ma gli script usati non sono nel
+  repository.
 - **Cosa fare**: se serve di nuovo, aggiungere a `scripts/windows/` uno
   script di prova con QEMU:
   - pacchetti `qemu-system-x86-core`, `qemu-img` ed `edk2-ovmf`;

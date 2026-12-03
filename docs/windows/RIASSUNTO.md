@@ -11,13 +11,18 @@ sistemare è in [DA-CORREGGERE.md](DA-CORREGGERE.md).
 - La ISO x86_64, cioè l'installatore Anaconda, si costruisce su Windows in
   una distro WSL dedicata, con gli script di `scripts/windows/`.
 - La prova si fa in una VM di VMware Workstation creata da
-  `crea-vm-vmware.ps1`. Per ora la ISO 0.1 è stata provata solo in QEMU
+  `crea-vm-vmware.ps1`. Per ora le ISO 0.1 sono state provate solo in QEMU
   (vedi "Prove").
-- Il lavoro sta su due rami, **non ancora uniti a `main`**:
-  - `windows/iso-vmware` di tumas-image;
+- Il lavoro sta su tre rami, **non ancora uniti a `main`**:
+  - `windows/iso-vmware` di tumas-image: script, personalizzazione e ISO
+    0.1;
+  - `windows/correzioni-1` di tumas-image: parte dal ramo precedente e
+    aggiunge il primo giro di correzioni (commit `c4f0e08`, 03/12/2026);
   - `grafica/sistema-tumas-it` di tumas-artwork.
-- I due rami vanno uniti insieme, prima tumas-artwork: la CI di tumas-image
-  prende la grafica da `main` di tumas-artwork.
+- `windows/correzioni-1` contiene anche `windows/iso-vmware`, quindi per
+  unire tutto basta unire lui. Va unito insieme a `grafica/sistema-tumas-it`,
+  prima tumas-artwork: la CI di tumas-image prende la grafica da `main` di
+  tumas-artwork.
 
 ## PC e ambiente
 
@@ -26,7 +31,7 @@ sistemare è in [DA-CORREGGERE.md](DA-CORREGGERE.md).
 | PC di prova | Windows 11 Pro (build 26300), Intel i7-14700, 32 GB di RAM |
 | WSL | 3.0.5, distro `TumasOS-build`: Fedora 45 con systemd, utente root, Podman 6.2, just 1.59 |
 | VMware | Workstation 26.0.1 (hardware virtuale 22), sopra Hyper-V |
-| Spazio | la distro occupa circa 20 GB dopo la prima costruzione; ogni ISO circa 4,4 GB; il disco della VM cresce fino a 64 GB |
+| Spazio | la distro occupa circa 20 GB dopo la prima costruzione; ogni ISO tra 4,7 e 4,9 GB; il disco della VM cresce fino a 64 GB |
 
 ## Script di `scripts/windows/`
 
@@ -43,12 +48,16 @@ Uso, da PowerShell nella cartella di tumas-image:
 
 ```powershell
 .\scripts\windows\prepara-ambiente.ps1    # una volta
-.\scripts\windows\costruisci-iso.ps1 -Ramo windows/iso-vmware -RamoGrafica grafica/sistema-tumas-it
+.\scripts\windows\costruisci-iso.ps1 -Ramo windows/correzioni-1 -RamoGrafica grafica/sistema-tumas-it
 .\scripts\windows\crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci -Avvia
 ```
 
-Senza `-Ramo` e `-RamoGrafica` si costruisce `main`. Si costruiscono solo i
-commit: le modifiche non salvate restano fuori.
+Senza `-Ramo` e `-RamoGrafica` si costruisce `main`. Con `-Ramo
+windows/iso-vmware` si costruisce la ISO 0.1 senza le correzioni.
+
+Si costruiscono solo i commit, presi dal clone su Windows. Le modifiche non
+salvate restano fuori, mentre un ramo non ancora pubblicato si costruisce
+lo stesso.
 
 ## Cosa cambia nell'immagine con questi rami
 
@@ -59,7 +68,7 @@ commit: le modifiche non salvate restano fuori.
   - avatar Tumas al posto di Konqi e Katie;
   - immagine finale di Plasma Setup Tumas;
   - nel nome host proposto da Plasma Setup, `tumas` al posto di `plasma`.
-    Per ora la pagina propone solo `tumas` (vedi DA-CORREGGERE);
+    Con `windows/correzioni-1` la pagina propone `<utente>-pc`;
   - tolti Welcome Center (con la pagina Tumas) e segnalatore di crash
     (drkonqi);
   - la costruzione si ferma se in `/usr` resta un file di Konqi o Katie.
@@ -79,6 +88,14 @@ commit: le modifiche non salvate restano fuori.
   sistema per ogni palette che ha la tabella `[sistema]`. Per ora c'è solo
   tumas-it; tumas.org, tumas.net e Solarized scuro e chiaro si aggiungeranno
   allo stesso modo.
+- **Con `windows/correzioni-1`**:
+  - la schermata di accesso è nella lingua scelta in Plasma Setup. La copia
+    da `/etc/locale.conf` il servizio `tumas-lingua-accesso`;
+  - Plasma Setup propone come nome host `<utente>-pc`;
+  - Plasma Setup non mostra più l'interruttore "Dark Theme", che conosce
+    solo Breeze;
+  - il fuso orario predefinito è Europe/Rome, con l'orologio hardware in
+    UTC.
 
 ## Prove
 
@@ -133,13 +150,39 @@ commit: le modifiche non salvate restano fuori.
   - dopo Plasma Setup la lingua di sistema è `it_IT.UTF-8`, con tastiera
     italiana;
   - riavvio e spegnimento funzionano.
-- Restano da sistemare, e sono descritti in DA-CORREGGERE:
+- Problemi trovati, descritti in DA-CORREGGERE. I primi quattro sono
+  corretti in `windows/correzioni-1` (vedi la prova seguente):
   - la schermata di accesso in inglese;
-  - la scritta "Welcome to Plasma Desktop";
   - l'interruttore "Dark Theme";
   - il nome host;
   - fuso orario e orologio;
+  - la scritta "Welcome to Plasma Desktop";
   - alcuni dettagli grafici di Breeze.
+
+### ISO 0.1 con le prime correzioni (03/12/2026)
+
+- ISO `tumas-os-0.1-20261203-c4f0e08-x86_64.iso`, dal ramo
+  `windows/correzioni-1`. Costruzione in 11 minuti, senza errori nuovi nel
+  log.
+- Provata in QEMU come la precedente, con due avvii: installazione e
+  Plasma Setup, poi un riavvio.
+- Verificato:
+  - l'installatore parte con il fuso Europe/Rome, senza avviso;
+  - Plasma Setup chiede lingua, tastiera, account, nome host, data e ora,
+    poi passa a "Completato!". La pagina "Dark Theme" non c'è più;
+  - la pagina del nome host propone `<utente>-pc`. Il nome viene scritto
+    come nome statico anche con "Next", senza Invio, e resta dopo il
+    riavvio;
+  - la schermata di accesso è in italiano subito dopo Plasma Setup e dopo il
+    riavvio;
+  - l'orologio hardware è in UTC (`/etc/adjtime` e `timedatectl`), anche
+    dopo il riavvio;
+  - `systemctl --failed` non elenca unità di sistema;
+  - la console di Ctrl+Alt+F3 ha la tastiera italiana.
+- Trovato: l'unità utente `grub-boot-success.service` fallisce due minuti
+  dopo ogni accesso, perché su bootc `/boot` è in sola lettura. Non dipende
+  dalle correzioni.
+- Il resto è in DA-CORREGGERE, sezione "Ancora da correggere".
 
 ## Decisioni
 
@@ -154,6 +197,15 @@ commit: le modifiche non salvate restano fuori.
   etichetta e versione della ISO, per questo la ISO viene ritoccata dopo.
 - La VM usa un disco SATA (vedi le prove).
 - L'installatore resta interattivo: si sceglie solo il disco.
+- La lingua della schermata di accesso la copia un servizio di Tumas OS
+  (`tumas-lingua-accesso`), senza modificare Plasma Login Manager. L'unità
+  `.path` serve al primo greeter, che parte subito dopo Plasma Setup, senza
+  riavvio.
+- La pagina `org.kde.plasmasetup.prepare` di Plasma Setup si salta tutta:
+  conteneva solo l'interruttore "Dark Theme", che conosce solo Breeze e non
+  gli schemi Tumas.
+- Il fuso orario predefinito è Europe/Rome, con l'orologio hardware in UTC
+  come di norma su Linux. Si può cambiare in Plasma Setup.
 
 ## Trappole di Windows
 
