@@ -1,0 +1,11 @@
+# Quando cambia l'elenco degli utenti (/etc/passwd, scritto per esempio da
+# Plasma Setup o da useradd), assegna il logo Tumas agli account nuovi.
+[Unit]
+Description=Immagine Tumas per gli account nuovi: segue i cambi di /etc/passwd
+
+[Path]
+PathChanged=/etc/passwd
+Unit=tumas-avatar.service
+
+[Install]
+WantedBy=paths.target

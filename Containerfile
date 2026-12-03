@@ -11,7 +11,7 @@ ARG DATA_BUILD=sviluppo
 # Fase 1: genera dalle palette schemi colore, sfondi e grafica di sistema (avvio,
 # splash, Plasma Setup, avatar, installatore), controllando il contrasto.
 FROM registry.fedoraproject.org/fedora:45 AS grafica
-RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools \
+RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools libjxl-utils \
     && dnf5 clean all
 COPY artwork/palettes /artwork/palettes
 COPY artwork/logos /artwork/logos

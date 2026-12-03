@@ -1,0 +1,18 @@
+# Il logo Tumas come immagine predefinita degli account, anche nella schermata
+# di accesso. Parte a ogni avvio, prima del greeter, e quando /etc/passwd cambia
+# (tumas-avatar.path). Cosa fa e perché: /usr/libexec/tumas-avatar.
+[Unit]
+Description=Immagine Tumas per gli account che non ne hanno una
+Wants=accounts-daemon.service
+After=accounts-daemon.service
+Before=plasmalogin.service
+
+[Service]
+Type=oneshot
+# /var/lib/tumas: qui lo script segna gli account già sistemati.
+StateDirectory=tumas
+ExecStart=/usr/libexec/tumas-avatar
+TimeoutStartSec=60s
+
+[Install]
+WantedBy=graphical.target

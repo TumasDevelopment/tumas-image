@@ -61,6 +61,10 @@ install -d /usr/share/tumas
 cp -a "$ARTWORK/logos" /usr/share/tumas/logos
 install -m644 "$ARTWORK/generata/palettes.json" /usr/share/tumas/palettes.json
 cp -a "$ARTWORK/generata/color-schemes/." /usr/share/color-schemes/
+# Schemi colore del terminale Konsole, uno per palette e variante.
+install -d /usr/share/konsole
+install -m644 "$ARTWORK/generata/konsole/"*.colorscheme /usr/share/konsole/
+test -f /usr/share/konsole/TumasITScuro.colorscheme
 cp -a "$ARTWORK/generata/wallpapers/." /usr/share/wallpapers/
 cp -a "$ARTWORK/icons/." /usr/share/icons/
 install -Dm644 "$ARTWORK/icons/hicolor/256x256/apps/tumas-os.png" /usr/share/pixmaps/tumas-os.png
@@ -68,6 +72,44 @@ install -d /usr/share/fonts/public-sans
 install -m644 "$ARTWORK/fonts/public-sans/"*.ttf /usr/share/fonts/public-sans/
 install -Dm644 "$ARTWORK/fonts/public-sans/OFL.txt" /usr/share/licenses/tumas-public-sans/OFL.txt
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+# Tema di icone "tumas": è Breeze scuro, ma con il logo di Tumas OS al posto di
+# quello di KDE (menu Start, finestre "Informazioni su", esplora oggetti). Le
+# icone sono collegamenti al logo del tema hicolor. Come breeze-dark, il tema
+# segue lo schema colori: KDE ricolora le icone SVG solo se lo dichiara il tema
+# scelto, non quello da cui eredita.
+TEMA_ICONE=/usr/share/icons/tumas
+CARTELLE=()
+for n in 16 22 24 32 48 64 96 128 256 512; do
+    test -f "/usr/share/icons/hicolor/${n}x${n}/apps/tumas-os.png"
+    install -d "$TEMA_ICONE/${n}x${n}/apps" "$TEMA_ICONE/${n}x${n}/places"
+    for i in kde kde-symbolic distributor-logo; do
+        ln -s "../../../hicolor/${n}x${n}/apps/tumas-os.png" "$TEMA_ICONE/${n}x${n}/apps/$i.png"
+    done
+    for i in start-here start-here-symbolic start-here-kde start-here-kde-symbolic \
+             start-here-kde-plasma start-here-kde-plasma-symbolic; do
+        ln -s "../../../hicolor/${n}x${n}/apps/tumas-os.png" "$TEMA_ICONE/${n}x${n}/places/$i.png"
+    done
+    CARTELLE+=("${n}x${n}/apps" "${n}x${n}/places")
+done
+{
+    echo "[Icon Theme]"
+    echo "Name=Tumas"
+    echo "Comment=Breeze scuro con il logo di Tumas OS"
+    echo "Inherits=breeze-dark,hicolor"
+    echo "FollowsColorScheme=true"
+    echo "Directories=$(IFS=,; echo "${CARTELLE[*]}")"
+    for c in "${CARTELLE[@]}"; do
+        echo
+        echo "[$c]"
+        echo "Size=${c%%x*}"
+        case "$c" in
+            */apps) echo "Context=Applications" ;;
+            *) echo "Context=Places" ;;
+        esac
+        echo "Type=Fixed"
+    done
+} > "$TEMA_ICONE/index.theme"
+gtk-update-icon-cache -f "$TEMA_ICONE"
 fc-cache -f
 
 # Grafica di sistema generata da tumas-artwork (scripts/genera-sistema.py), una
@@ -125,7 +167,7 @@ widgetStyle=Breeze
 ColorScheme=TumasITScuro
 
 [kdeglobals][Icons]
-Theme=breeze-dark
+Theme=tumas
 
 [plasmarc][Theme]
 name=default
@@ -155,16 +197,44 @@ smallestReadableFont=Public Sans,8,-1,5,50,0,0,0,0,0
 toolBarFont=Public Sans,9,-1,5,50,0,0,0,0,0
 
 [Icons]
-Theme=breeze-dark
+Theme=tumas
 
 [KDE]
 LookAndFeelPackage=org.tumas.tumasit.desktop
 SingleClick=false
 widgetStyle=Breeze
 
+[KDE Action Restrictions]
+action/help_about_kde=false
+action/help_donate=false
+
 [WM]
 activeFont=Public Sans,10,-1,5,57,0,0,0,0,0
 EOF
+# Le due righe di [KDE Action Restrictions] tolgono dal menu "Aiuto" di tutte le
+# applicazioni "Informazioni su KDE" e "Fai una donazione" (pagine di KDE, con
+# Konqi). Restano "Informazioni su <applicazione>" e "Segnala un bug".
+#
+# Terminale Konsole: profilo "Tumas", con lo schema colori Tumas IT scuro,
+# come profilo predefinito. Il font è quello a spaziatura fissa di kdeglobals
+# (JetBrains Mono). Il konsolerc di konsole-part ha solo [MainWindow] e
+# [FileLocation]: si aggiunge il gruppo [Desktop Entry].
+cat > /usr/share/konsole/Tumas.profile << 'EOF'
+[Appearance]
+ColorScheme=TumasITScuro
+
+[General]
+Name=Tumas
+Parent=FALLBACK/
+EOF
+test "$(grep -c '^\[Desktop Entry\]' /etc/xdg/konsolerc)" -eq 0
+printf '\n[Desktop Entry]\nDefaultProfile=Tumas.profile\n' >> /etc/xdg/konsolerc
+# Centro di aiuto di KDE: fuori dal menu delle applicazioni, dove compariva come
+# "Aiuto" e mostrava la guida di KDE. Resta installato: lo aprono il tasto F1 e
+# i collegamenti help:/ delle applicazioni.
+AIUTO=/usr/share/applications/org.kde.khelpcenter.desktop
+grep -q '^NoDisplay=' "$AIUTO" || sed -i '/^\[Desktop Entry\]$/a NoDisplay=true' "$AIUTO"
+grep -q '^NoDisplay=true$' "$AIUTO"
 sed -i \
     -e 's/^\(font\|menuFont\|toolBarFont\|smallestReadableFont\)=Noto Sans,/\1=Public Sans,/' \
     -e 's/^fixed=Noto Sans Mono,/fixed=JetBrains Mono,/' \
@@ -194,6 +264,14 @@ grep -q '^defaultWallpaperTheme=TumasIT$' /usr/share/plasma/desktoptheme/default
 # Plasma (f45-backgrounds-*, desktop-backgrounds-kde, kde-settings-plasma,
 # plasma-breeze-common): si tolgono i file. Restano solo gli sfondi Tumas.
 rm -rf /usr/share/wallpapers/{F45,Default,Fedora,Next} /usr/share/backgrounds/f45
+# Plasma Setup, al primo avvio, mostra lo sfondo del pacchetto "Default" con nomi
+# fissi (contents/images{,_dark}/5120x2880.jxl e 1440x2960.jxl). "Default" è un
+# collegamento a Tumas IT, che ha anche quei file. La scelta dello sfondo non lo
+# mostra due volte: segue i collegamenti e salta le cartelle già viste.
+ln -s TumasIT /usr/share/wallpapers/Default
+for f in images/5120x2880.jxl images/1440x2960.jxl images_dark/5120x2880.jxl images_dark/1440x2960.jxl; do
+    test -f "/usr/share/wallpapers/Default/contents/$f"
+done
 ls /usr/share/wallpapers
 
 ### 7. Avvio grafico: tema Plymouth di Tumas al posto di "bgrt" (logo del firmware)
@@ -260,6 +338,20 @@ grep -q '^Icon=tumas-os$' "$PS_DESKTOP"
 # di Konqi e Katie. Le foto generiche in photos/ restano.
 find /usr/share/plasma/avatars -maxdepth 1 -type f \( -name '*.png' -o -name '*.png.license' \) -delete
 install -m644 "$SISTEMA/avatar/"*.png /usr/share/plasma/avatars/
+# Il logo Tumas come immagine predefinita degli account:
+# - ~/.face e ~/.face.icon (da /etc/skel), per le applicazioni dell'utente;
+# - in AccountsService, per la schermata di accesso, il blocco schermo e le
+#   Impostazioni: lo mette il servizio tumas-avatar (sezione 9);
+# - nella pagina dell'account di Plasma Setup, al posto delle iniziali.
+AVATAR="/usr/share/plasma/avatars/Tumas Logo.png"
+test -f "$AVATAR"
+install -m644 "$AVATAR" /etc/skel/.face
+ln -s .face /etc/skel/.face.icon
+PAGINA_ACCOUNT="$PAGINE/org.kde.plasmasetup.account/contents/ui/main.qml"
+sed -i 's|^                    name: fullNameField.text$|&\n                    source: "file:///usr/share/plasma/avatars/Tumas%20Logo.png"|' \
+    "$PAGINA_ACCOUNT"
+grep -q '^                    source: "file:///usr/share/plasma/avatars/Tumas%20Logo.png"$' \
+    "$PAGINA_ACCOUNT"
 # Grafica dell'installatore: scripts/windows/costruisci-iso.sh la prende da qui
 # per il product.img della ISO.
 install -d /usr/share/tumas/installatore
@@ -275,6 +367,9 @@ systemctl enable tumas-flathub.service
 # Lingua della schermata di accesso uguale a quella del sistema (vedi lo script).
 chmod 0755 /usr/libexec/tumas-lingua-accesso
 systemctl enable tumas-lingua-accesso.service tumas-lingua-accesso.path
+# Logo Tumas come immagine degli account che non ne hanno una (vedi lo script).
+chmod 0755 /usr/libexec/tumas-avatar
+systemctl enable tumas-avatar.service tumas-avatar.path
 
 ### 10. Controlli: nessuna mascotte di KDE rimasta
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)
