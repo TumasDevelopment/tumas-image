@@ -4,6 +4,10 @@ contents = """
 # chiede più (prima partiva da America/New_York e scriveva LOCAL in /etc/adjtime).
 # Si può sempre cambiare in Plasma Setup o nelle Impostazioni di sistema.
 timezone Europe/Rome --utc
+# Tastiera italiana per la console e per X11/Wayland. Senza questa riga
+# l'installatore (modulo Localization spento) scrive "vconsole.keymap=" vuoto
+# nella riga di avvio, e Plasma Setup propone "Ladin" come variante italiana.
+keyboard --vckeymap=it --xlayouts=it
 %post
 bootc switch --mutate-in-place --transport registry ghcr.io/tumasdevelopment/tumas-os:latest
 # La radice è composefs e la monta l'initramfs: la riga "/" che Anaconda scrive in

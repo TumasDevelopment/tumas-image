@@ -73,7 +73,8 @@ install -m644 "$ARTWORK/fonts/public-sans/"*.ttf /usr/share/fonts/public-sans/
 install -Dm644 "$ARTWORK/fonts/public-sans/OFL.txt" /usr/share/licenses/tumas-public-sans/OFL.txt
 gtk-update-icon-cache -f /usr/share/icons/hicolor || true
 # Tema di icone "tumas": è Breeze scuro, ma con il logo di Tumas OS al posto di
-# quello di KDE (menu Start, finestre "Informazioni su", esplora oggetti). Le
+# quelli di KDE e di Plasma (menu Start, finestre "Informazioni su", esplora
+# oggetti, icona di Plasma nelle Impostazioni). Le
 # icone sono collegamenti al logo del tema hicolor. Come breeze-dark, il tema
 # segue lo schema colori: KDE ricolora le icone SVG solo se lo dichiara il tema
 # scelto, non quello da cui eredita.
@@ -82,7 +83,7 @@ CARTELLE=()
 for n in 16 22 24 32 48 64 96 128 256 512; do
     test -f "/usr/share/icons/hicolor/${n}x${n}/apps/tumas-os.png"
     install -d "$TEMA_ICONE/${n}x${n}/apps" "$TEMA_ICONE/${n}x${n}/places"
-    for i in kde kde-symbolic distributor-logo; do
+    for i in kde kde-symbolic distributor-logo plasma plasmashell; do
         ln -s "../../../hicolor/${n}x${n}/apps/tumas-os.png" "$TEMA_ICONE/${n}x${n}/apps/$i.png"
     done
     for i in start-here start-here-symbolic start-here-kde start-here-kde-symbolic \
@@ -185,6 +186,46 @@ theme=Breeze
 [ksplashrc][KSplash]
 Theme=org.tumas.tumasit.desktop
 EOF
+
+# Temi globali delle altre palette (Impostazioni > Aspetto > Tema globale), uno
+# per palette: copie di Tumas IT con splash, schema colori e sfondo propri. Lo
+# schema è quello della variante della grafica di sistema ([sistema] della
+# palette); l'altra variante resta sceglibile tra gli schemi colore.
+# Formato: id della grafica | Id del look-and-feel | nome | schema | sfondo.
+# Ogni cartella di generata/sistema deve avere la sua riga: una palette nuova
+# senza riga ferma la costruzione.
+TEMI_GLOBALI=(
+    "solarized|org.tumas.solarized.desktop|Solarized|SolarizedScuro|Solarized"
+    "tumas-net|org.tumas.tumasdevelopment.desktop|Tumas Development|TumasDevelopmentScuro|TumasDevelopment"
+    "tumas-org|org.tumas.tumasfoundation.desktop|Tumas Foundation|TumasFoundationChiaro|TumasFoundation"
+)
+for d in "$ARTWORK"/generata/sistema/*/; do
+    id=$(basename "$d")
+    [ "$id" = tumas-it ] && continue
+    printf '%s\n' "${TEMI_GLOBALI[@]}" | grep -q "^$id|"
+done
+for riga in "${TEMI_GLOBALI[@]}"; do
+    IFS='|' read -r id lnf nome schema sfondo <<< "$riga"
+    test -d "$ARTWORK/generata/sistema/$id/splash"
+    test -f "/usr/share/color-schemes/$schema.colors"
+    test -f "/usr/share/wallpapers/$sfondo/metadata.json"
+    dest="/usr/share/plasma/look-and-feel/$lnf"
+    cp -a "$LNF" "$dest"
+    rm -rf "$dest/contents/splash"
+    cp -a "$ARTWORK/generata/sistema/$id/splash" "$dest/contents/splash"
+    sed -i -e "s/^ColorScheme=.*/ColorScheme=$schema/" \
+        -e "s/^Image=.*/Image=$sfondo/" \
+        -e "s/^Theme=org\.tumas\.tumasit\.desktop$/Theme=$lnf/" "$dest/contents/defaults"
+    grep -qx "ColorScheme=$schema" "$dest/contents/defaults"
+    grep -qx "Image=$sfondo" "$dest/contents/defaults"
+    grep -qx "Theme=$lnf" "$dest/contents/defaults"
+    sed -i -e "s/\"Id\": \"org\.tumas\.tumasit\.desktop\"/\"Id\": \"$lnf\"/" \
+        -e "s/\"Name\": \"Tumas IT\"/\"Name\": \"$nome\"/" \
+        -e "s/\"Description\": \"Tema Tumas IT di Tumas OS\"/\"Description\": \"Tema $nome di Tumas OS\"/" \
+        "$dest/metadata.json"
+    grep -qF "\"Id\": \"$lnf\"" "$dest/metadata.json"
+    grep -qF "\"Name\": \"$nome\"" "$dest/metadata.json"
+done
 
 ### 6. Impostazioni predefinite di KDE (i file di kde-settings di Fedora)
 cat > /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals << 'EOF'
@@ -312,6 +353,19 @@ cp -a "$SISTEMA/plymouth/." "$TEMA_AVVIO/"
 # Immagini del dialogo della password (dischi cifrati): quelle neutre di spinner.
 for f in entry bullet lock capslock keyboard keymap-render; do
     install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$TEMA_AVVIO/$f.png"
+done
+# Temi di avvio delle altre palette: installati ma non nell'initramfs. Si
+# scelgono con "plymouth-set-default-theme -R <id>", che rigenera l'initramfs.
+for riga in "${TEMI_GLOBALI[@]}"; do
+    IFS='|' read -r id _ <<< "$riga"
+    test -f "$ARTWORK/generata/sistema/$id/plymouth/$id.plymouth"
+    tema=/usr/share/plymouth/themes/$id
+    install -d "$tema"
+    cp -a "$ARTWORK/generata/sistema/$id/plymouth/." "$tema/"
+    for f in entry bullet lock capslock keyboard keymap-render; do
+        install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$tema/$f.png"
+    done
+    grep -qx "ImageDir=$tema" "$tema/$id.plymouth"
 done
 sed -i 's/^Theme=.*/Theme=tumas-it/' /usr/share/plymouth/plymouthd.defaults
 grep -q '^Theme=tumas-it$' /usr/share/plymouth/plymouthd.defaults
