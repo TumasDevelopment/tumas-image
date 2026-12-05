@@ -47,11 +47,13 @@ schema=${schema:-$predefinito}
 if esiste "$schema"; then
     konsole=$schema
 else
-    # Luminosità dello sfondo delle finestre, "R,G,B" da 0 a 255.
+    # Luminosità dello sfondo delle finestre, "R,G,B" (o "R,G,B,A") da 0 a 255.
+    # 10# perché un valore come 08 non venga letto in base otto.
     fondo=$(leggi "$globali" Colors:Window BackgroundNormal)
     IFS=, read -r r g b _ <<< "${fondo:-0,0,0}"
-    if [[ $r =~ ^[0-9]+$ && $g =~ ^[0-9]+$ && $b =~ ^[0-9]+$ ]] &&
-        (( r * 299 + g * 587 + b * 114 > 128000 )); then
+    if [[ $r =~ ^[0-9]{1,3}$ && $g =~ ^[0-9]{1,3}$ && $b =~ ^[0-9]{1,3}$ ]] &&
+        (( 10#$r <= 255 && 10#$g <= 255 && 10#$b <= 255 )) &&
+        (( 10#$r * 299 + 10#$g * 587 + 10#$b * 114 > 128000 )); then
         konsole=BlackOnWhite
     else
         konsole=Breeze
