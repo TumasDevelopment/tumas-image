@@ -1,6 +1,6 @@
 # Tumas OS su Windows: riassunto del lavoro
 
-Ultimo aggiornamento: 04/12/2026
+Ultimo aggiornamento: 05/12/2026
 
 Questo file riassume il lavoro fatto su un PC Windows per costruire la ISO
 x86_64 di Tumas OS e provarla in VMware Workstation. Quello che resta da
@@ -97,9 +97,8 @@ lo stesso.
   Anaconda scrive in `/etc/fstab`. La radice è composefs e il servizio
   falliva.
 - **Più temi**: `genera-sistema.py` di tumas-artwork crea la grafica di
-  sistema per ogni palette che ha la tabella `[sistema]`. Per ora c'è solo
-  tumas-it; tumas.org, tumas.net e Solarized scuro e chiaro si aggiungeranno
-  allo stesso modo.
+  sistema per ogni palette che ha la tabella `[sistema]`: dal ramo
+  `grafica/temi-sistema` tumas-it, tumas.net, tumas.org e Solarized.
 - **Con `windows/correzioni-1`**:
   - la schermata di accesso è nella lingua scelta in Plasma Setup. La copia
     da `/etc/locale.conf` il servizio `tumas-lingua-accesso`;
@@ -122,6 +121,16 @@ lo stesso.
     Tumas, con il tema di icone `tumas`, che eredita da breeze-dark;
   - il timer utente `grub-boot-success` non parte più su bootc, dove
     falliva.
+- **Con `windows/correzioni-3`** e la grafica di `grafica/temi-sistema`:
+  - un tema globale per palette (Tumas IT, Tumas Development, Tumas
+    Foundation, Solarized), con schema colori, splash e tema Plymouth;
+    Solarized usa il logo di Tumas Foundation;
+  - Konsole segue lo schema colori scelto nelle Impostazioni o con il tema
+    globale (servizio utente `tumas-konsole-colori`);
+  - le pagine "Portafogli di KDE" e "Segnalazioni degli utenti" non sono più
+    nelle Impostazioni, e KWalletManager non è nel menu;
+  - schemi di Konsole senza colori ANSI doppi, icone `plasma` e
+    `plasmashell` col logo Tumas, tastiera italiana dal kickstart.
 
 ## Prove
 
@@ -250,6 +259,23 @@ lo stesso.
   - nessuna unità fallita, né di sistema né dell'utente. Nel journal ci
     sono solo errori già noti (vedi DA-CORREGGERE).
 - Il resto è in DA-CORREGGERE, sezione "Ancora da correggere".
+
+### ISO 0.1 col terzo giro di correzioni (05/12/2026)
+
+- ISO di `4fb0099` (`windows/correzioni-3`, grafica di
+  `grafica/temi-sistema`), installata da zero in QEMU: i quattro temi
+  globali con il loro schema, pannello e splash; tastiera italiana subito
+  dopo l'installazione; icone `plasma`; schemi di Konsole senza doppioni.
+  Controlli in `scripts/windows/qemu/ospite/verifica-temi.sh`.
+- ISO di `1f74188`, installata da zero in QEMU. Verificato con
+  `scripts/windows/qemu/ospite/verifica-konsole.sh`:
+  - Konsole prende lo schema di ogni tema globale Tumas e, per Breeze, uno
+    schema scuro o chiaro; al primo accesso non crea copie del profilo;
+  - nelle Impostazioni non si trovano più le pagine di KWallet e della
+    telemetria; `ksecretd` è attivo;
+  - lo splash di Solarized ha il logo di Tumas Foundation.
+- Resta aperto, tra l'altro, lo sfondo che non segue il tema globale: vedi
+  DA-CORREGGERE.
 
 ## Decisioni
 

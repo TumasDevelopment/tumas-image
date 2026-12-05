@@ -183,6 +183,13 @@ tumas-artwork (`9dbe791`, `38b21be`). La ISO di `4fb0099` è stata provata in
 QEMU con un'installazione da zero il 05/12/2026. I controlli sono nello script
 `scripts/windows/qemu/ospite/verifica-temi.sh`.
 
+Dopo le decisioni del 05/12 sono venuti il commit `1f74188` in tumas-image
+(Konsole che segue lo schema colori, pagine KDE nascoste) e `b2b296d` in
+tumas-artwork (Solarized con il logo di Tumas Foundation). Anche la ISO di
+`1f74188` è stata provata in QEMU con un'installazione da zero il
+05/12/2026; i controlli di Konsole sono in
+`scripts/windows/qemu/ospite/verifica-konsole.sh`.
+
 ### Temi delle altre palette
 
 - **Era così**: c'era solo il tema globale di Tumas IT. Le palette di Tumas
@@ -239,6 +246,56 @@ QEMU con un'installazione da zero il 05/12/2026. I controlli sono nello script
   `scripts/windows/qemu/` e `scripts/windows/vnc/`, senza percorsi personali
   (ramo `windows/strumenti-prova`).
 
+### Konsole segue lo schema colori del sistema
+
+- **Era così**: il profilo "Tumas" di Konsole aveva lo schema fisso
+  TumasITScuro, qualunque tema globale si scegliesse.
+- **Correzione**: lo script `/usr/libexec/tumas-konsole-colori` legge
+  `[General] ColorScheme` da `~/.config/kdeglobals` e lo mette nella copia
+  dell'utente del profilo, `~/.local/share/konsole/Tumas.profile`, se esiste
+  uno schema di Konsole con lo stesso nome. Se no usa Breeze o BlackOnWhite,
+  secondo lo sfondo delle finestre. Del profilo cambia solo lo schema. Lo
+  lanciano le unità utente `tumas-konsole-colori.service` (a ogni accesso) e
+  `tumas-konsole-colori.path` (quando kdeglobals cambia), abilitate per tutti
+  con `systemctl --global enable` in `build.sh`. Vale per le finestre di
+  Konsole aperte dopo il cambio.
+- **Verificato** nella ISO di `1f74188`: unità abilitate e attive; al primo
+  accesso, con il tema predefinito, nessuna copia del profilo; con
+  `plasma-apply-lookandfeel` Solarized → SolarizedScuro, Tumas Development →
+  TumasDevelopmentScuro, Tumas Foundation → TumasFoundationChiaro, Tumas IT →
+  TumasITScuro, Breeze → BlackOnWhite, Breeze scuro → Breeze, Breeze
+  Twilight → BlackOnWhite. Una nuova finestra di Konsole dopo Solarized ha i
+  colori di Solarized.
+- **Test**: `tests/test_tumas_konsole_colori.py` (ramo
+  `codex/test-konsole-colori`), con una correzione dello script: i valori
+  dello sfondo sono letti in base dieci (`08` non è un numero ottale) e
+  oltre 255 sono rifiutati. La ISO di `1f74188` ha ancora lo script senza
+  questa correzione.
+
+### Pagine "Portafogli di KDE" e "Segnalazioni degli utenti" nascoste
+
+- **Era così**: nelle Impostazioni di sistema c'erano le pagine "Portafogli
+  di KDE" (KWallet) e "Segnalazioni degli utenti" (la telemetria di KDE), e
+  KWalletManager era nel menu.
+- **Correzione**: `build.sh` aggiunge al kdeglobals di sistema
+  (`/usr/share/kde-settings/kde-profile/default/xdg/kdeglobals`) il gruppo
+  `[KDE Control Module Restrictions]` con `kcm_feedback=false` e
+  `kcm_kwallet5=false`, e mette `NoDisplay=true` in
+  `org.kde.kwalletmanager.desktop`.
+- **Verificato** nella ISO di `1f74188`: la ricerca di "portafogli" e
+  "segnala" nelle Impostazioni non trova nulla (quella di "tastiera" sì);
+  KWalletManager non è nel menu; `ksecretd`, che custodisce le password, è
+  attivo. `kcmshell6 --list` elenca ancora i due moduli, ed è normale.
+
+### Solarized con il logo di Tumas Foundation
+
+- **Correzione**: in tumas-artwork `palettes/solarized.toml` usa
+  `logos/tumas-foundation/tumas-foundation-icona.png` (commit `b2b296d`), che
+  finisce in sfondi, splash e tema Plymouth di Solarized.
+- **Verificato**: 19 test di tumas-artwork; nella ISO di `1f74188` lo splash
+  di Solarized (`ksplashqml --test --window`) mostra il logo di Tumas
+  Foundation.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
@@ -277,22 +334,6 @@ Le voci sono in ordine di importanza.
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
 
-### "Portafogli di KDE" e "Segnalazioni degli utenti" nelle Impostazioni
-
-- **Cosa succede**: nelle Impostazioni di sistema compaiono le pagine
-  "Portafogli di KDE" (KWallet) e "Segnalazioni degli utenti" (la telemetria
-  di KDE). Il nome riporta a KDE.
-- **Cosa fare**: decidere se nasconderle o lasciarle (KWallet custodisce le
-  password salvate). Nella ISO di `4fb0099` i moduli sono `kcm_feedback`
-  (plugin `plasma/kcms/systemsettings/kcm_feedback.so`) e `kcm_kwallet5`
-  (`systemsettings_qwidgets`); c'è anche `org.kde.kwalletmanager.desktop`.
-  Proposta, da approvare: nel kdeglobals di sistema un gruppo
-  `[KDE Control Module Restrictions]` con `kcm_feedback=false` e
-  `kcm_kwallet5=false`, più `NoDisplay=true` per
-  `org.kde.kwalletmanager.desktop`. Da verificare in una VM che le pagine
-  spariscano davvero e che KWallet continui a funzionare. Resta da capire
-  quale livello di telemetria è attivo di serie.
-
 ### `vconsole.keymap=` vuoto nella riga di avvio
 
 - **Cosa succede**:
@@ -327,20 +368,20 @@ Le voci sono in ordine di importanza.
   variante dello sfondo senza logo solo per Plasma Setup, nella cartella
   `/usr/share/tumas/plasma-setup` che vede solo quella sessione.
 
-### Lo sfondo e il profilo di Konsole non seguono il tema globale
+### Lo sfondo non segue il tema globale
 
-- **Cosa succede**: nella ISO di `4fb0099`, scegliendo il tema globale di
-  Tumas Foundation o di Solarized, schema colori, pannello e splash cambiano,
-  ma lo sfondo resta quello di Tumas IT. Con `plasma-apply-wallpaperimage`
-  lo sfondo della palette si mette a mano e va bene. Il profilo di Konsole
-  resta "Tumas" (TumasITScuro).
+- **Cosa succede**: nelle ISO di `4fb0099` e `1f74188`, scegliendo il tema
+  globale di Tumas Foundation o di Solarized, schema colori, pannello, splash
+  e Konsole cambiano, ma lo sfondo resta quello di Tumas IT. Con
+  `plasma-apply-wallpaperimage` lo sfondo della palette si mette a mano e va
+  bene.
 - **Perché**: Plasma 6 applica lo sfondo di un look-and-feel solo se questo
   ha anche una disposizione del desktop (`contents/layouts`); i nostri non
-  l'hanno, perché quella cambierebbe anche pannelli e widget. Konsole non
-  segue lo schema colori del sistema: il profilo usa uno schema fisso.
+  l'hanno, perché quella cambierebbe anche pannelli e widget.
 - **Cosa fare**, da decidere: accettarlo; aggiungere una disposizione ai
-  look-and-feel (cambierebbe anche il pannello); oppure un profilo di Konsole
-  per palette, o uno schema di Konsole che segua i colori del sistema.
+  look-and-feel (cambierebbe anche il pannello); oppure un servizio utente
+  come quello di Konsole che, al cambio dello schema colori, metta lo sfondo
+  della palette con `plasma-apply-wallpaperimage`.
 
 ### Errori nel journal
 
@@ -383,9 +424,10 @@ Le voci sono in ordine di importanza.
     "Italiano"). L'italiano si trova scorrendo l'elenco: "Italiano (Italia)"
     viene dopo "Íslenska";
   - nella pagina della tastiera, scelto "Italian" a sinistra, l'elenco
-    delle varianti a destra si apre con "Ladin (German keyboard)" già
-    selezionata. La variante "Italian" semplice è in fondo all'elenco e va
-    scelta a mano;
+    delle varianti a destra si apre con una variante già selezionata:
+    "Ladin (German keyboard)" fino alla ISO di `4fb0099`, "Italian (no dead
+    keys)" in quella di `1f74188`. La variante "Italian" semplice va scelta
+    a mano;
   - nella pagina "Data e ora", a 1280x800, il pulsante "+" dello zoom della
     mappa è coperto dal menu del fuso orario.
 - **Perché**: le traduzioni sono incomplete, e gli altri sono limiti di
@@ -446,6 +488,10 @@ Le voci sono in ordine di importanza.
 - **Icone e cursori Breeze**: le icone col logo KDE, comprese `plasma` e
   `plasmashell`, sono sostituite dal tema `tumas`. I cursori restano quelli
   di Breeze.
+- **KWallet e telemetria**: le pagine delle Impostazioni sono nascoste (ramo
+  `windows/correzioni-3`), ma le finestre con cui KWallet chiede una
+  password possono ancora dire "Portafogli di KDE". Resta da capire quale
+  livello di telemetria di KDE è attivo di serie.
 - **Cosa fare**: per le pagine compilate servirebbe modificare le librerie:
   meglio lasciarle.
 
