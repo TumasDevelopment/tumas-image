@@ -9,6 +9,8 @@ import stat
 import subprocess
 import sys
 import tempfile
+from threading import Thread
+import unicodedata
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +29,7 @@ PERCORSI_VIETATI = (
 )
 COSTRUTTI_VIETATI = r"~|\bHOME\b|\bcommand[ \t]+-p\b|\bPATH\+?=|\.\.|\b(?:cd|pushd|popd)\b|(?<!<)<<(?!<)"
 ECHO_SEMPLICE = r'[ \t]*echo "(?:[^"$`\\]|\$[A-Za-z_]\w*|\$\{[A-Za-z_]\w*\})*"(?: >&2)?[ \t]*'
+COSTRUZIONE = "[COSTRUZIONE]"
 PASSWD_BASE = (
     ("root", 0),
     ("sistema", 990),
@@ -144,13 +147,13 @@ class TestTumasAvatar(unittest.TestCase):
     def setUp(self):
         self.assertTrue(
             sys.executable and not any(carattere.isspace() for carattere in sys.executable),
-            f"Il percorso dell'interprete Python deve essere senza spazi: {sys.executable!r}",
+            f"{COSTRUZIONE} Il percorso dell'interprete Python deve essere senza spazi: {sys.executable!r}",
         )
 
         temporanea = tempfile.TemporaryDirectory(prefix="tumas-avatar-")
         self.addCleanup(temporanea.cleanup)
         self.cartella = Path(temporanea.name).resolve()
-        self.assertNotIn(os.pathsep, str(self.cartella))
+        self.assertNotIn(os.pathsep, str(self.cartella), f"{COSTRUZIONE} Separatore PATH nella cartella temporanea")
         self.passwd = self.cartella / "passwd"
         self.login_defs = self.cartella / "login.defs"
         self.icone = self.cartella / "icons"
@@ -170,7 +173,7 @@ class TestTumasAvatar(unittest.TestCase):
         self.riscrivi_script()
         for nome in PROGRAMMI:
             programma = shutil.which(nome)
-            self.assertIsNotNone(programma, f"Programma necessario assente dal PATH: {nome}")
+            self.assertIsNotNone(programma, f"{COSTRUZIONE} Programma necessario assente dal PATH: {nome}")
             (self.bin / nome).symlink_to(Path(programma).absolute())
         for nome in FINTI:
             self.scrivi_comando_finto(nome)
@@ -194,15 +197,20 @@ class TestTumasAvatar(unittest.TestCase):
 
     def leggi_script(self, percorso):
         # La lettura in byte conserva anche CR e CRLF per il controllo prima della riscrittura.
-        testo = percorso.read_bytes().decode("utf-8")
-        vietato = re.search(r"[^\S \t\n]|[\x00-\x08\x0b-\x1f\x7f-\x9f]", testo)
-        if vietato:
-            self.fail(f"Spazio o carattere di controllo non ammesso in {percorso}: {vietato[0]!r}")
+        try:
+            testo = percorso.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as errore:
+            self.fail(f"{COSTRUZIONE} Impossibile leggere {percorso}: {errore}")
+        for carattere in testo:
+            if carattere in " \t\n":
+                continue
+            if carattere.isspace() or unicodedata.category(carattere) in {"Cc", "Cf"}:
+                self.fail(f"{COSTRUZIONE} Carattere non standard U+{ord(carattere):04X} in {percorso}")
         return testo
 
     def riscrivi_script(self):
         testo = self.leggi_script(SCRIPT)
-        avviso = "tumas-avatar è cambiato: aggiornare il test"
+        avviso = f"{COSTRUZIONE} tumas-avatar è cambiato: aggiornare il test"
         assegnazioni = (
             ("avatar", '"/usr/share/plasma/avatars/Tumas Logo.png"', self.logo),
             ("icone", "/var/lib/AccountsService/icons", self.icone),
@@ -255,12 +263,12 @@ class TestTumasAvatar(unittest.TestCase):
                 residuo = riga.replace(str(self.cartella), " ").replace(" =~ ", " ")
                 residuo = re.sub(r"(?<![\w./-])/dev/null(?![\w./-])", " ", residuo)
                 if re.search(PERCORSI_VIETATI, residuo) or re.search(COSTRUTTI_VIETATI, residuo):
-                    self.fail(f"Percorso esterno nella copia di tumas-avatar: {riga}")
+                    self.fail(f"{COSTRUZIONE} Percorso esterno nella copia di tumas-avatar: {riga}")
 
         icone_prima = {icona: icona.lstat().st_ino for icona in self.icone.glob("*")}
         segni_prima = self.stato_segni()
         inattese = variabili.keys() - VARIABILI_FINTI
-        self.assertFalse(inattese, f"Variabili dei finti non ammesse: {sorted(inattese)}")
+        self.assertFalse(inattese, f"{COSTRUZIONE} Variabili dei finti non ammesse: {sorted(inattese)}")
         ambiente = {
             "PATH": str(self.bin),
             "HOME": str(self.case),
@@ -272,16 +280,16 @@ class TestTumasAvatar(unittest.TestCase):
             "PROVA_REGISTRO": str(self.registro),
             **variabili,
         }
-        self.assertEqual(ambiente["PATH"], str(self.bin), "PATH deve contenere solo la cartella dei finti")
+        self.assertEqual(ambiente["PATH"], str(self.bin), f"{COSTRUZIONE} PATH deve contenere solo la cartella dei finti")
         for nome in (*PROGRAMMI, *FINTI):
             percorso = self.bin / nome
-            self.assertTrue(os.access(percorso, os.X_OK), f"Comando non eseguibile: {percorso}")
+            self.assertTrue(os.access(percorso, os.X_OK), f"{COSTRUZIONE} Comando non eseguibile: {percorso}")
             self.assertEqual(shutil.which(nome, path=ambiente["PATH"]), str(percorso),
-                             f"Programma risolto fuori dalla cartella dei finti o assente: {nome}")
+                             f"{COSTRUZIONE} Programma risolto fuori dalla cartella dei finti o assente: {nome}")
         self.registro.write_text("", encoding="utf-8")
         # Il runner può terminare l'intera sessione anche mentre bash sta lavorando.
         nella_sessione_del_runner = os.environ.get("TUMAS_SESSIONE_MUTAZIONE") == "1"
-        with subprocess.Popen(
+        processo = subprocess.Popen(
             ["bash", str(self.copia)],
             cwd=self.cartella,
             env=ambiente,
@@ -293,21 +301,40 @@ class TestTumasAvatar(unittest.TestCase):
             start_new_session=not nella_sessione_del_runner,
             process_group=0 if nella_sessione_del_runner else None,
             umask=0o077,
-        ) as processo:
+        )
+        try:
             try:
                 uscita, errori = processo.communicate(timeout=60)
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as primo:
                 try:
                     os.killpg(processo.pid, signal.SIGKILL)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
                     pass
                 try:
                     uscita, errori = processo.communicate(timeout=5)
-                except subprocess.TimeoutExpired as errore:
-                    uscita = (errore.stdout or b"").decode("utf-8", errors="replace")
-                    errori = (errore.stderr or b"").decode("utf-8", errors="replace")
+                except subprocess.TimeoutExpired as secondo:
+                    try:
+                        processo.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        # Raccoglie il processo quando termina senza bloccare il test.
+                        Thread(target=processo.wait, daemon=True).start()
+                    uscita = (secondo.stdout or primo.stdout or b"").decode("utf-8", errors="replace")
+                    errori = (secondo.stderr or primo.stderr or b"").decode("utf-8", errors="replace")
                 self.fail(f"Tempo scaduto dopo 60 s\nstdout:\n{uscita}\nstderr:\n{errori}")
             esito = subprocess.CompletedProcess(processo.args, processo.returncode, uscita, errori)
+        finally:
+            if processo.returncode is None:
+                # communicate ha sollevato un errore diverso dal timeout.
+                try:
+                    os.killpg(processo.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                try:
+                    processo.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+            processo.stdout.close()
+            processo.stderr.close()
         self.verifica_uscite(esito, stdout, stderr)
         self.chiamate = self.leggi_registro()
         self.assertEqual(list(self.icone.glob(".tumas-avatar.*")), [], self.diagnostica)
@@ -390,7 +417,7 @@ class TestTumasAvatar(unittest.TestCase):
         with self.copia.open("a", encoding="utf-8") as script:
             script.write("\ncat /etc/passwd\n")
         with patch.object(subprocess, "Popen") as popen:
-            with self.assertRaisesRegex(AssertionError, r"Percorso esterno nella copia.*cat /etc/passwd"):
+            with self.assertRaisesRegex(AssertionError, r"\[COSTRUZIONE\] Percorso esterno nella copia.*cat /etc/passwd"):
                 self.avvia()
             popen.assert_not_called()
         self.assertFalse(self.registro.exists())
@@ -398,9 +425,20 @@ class TestTumasAvatar(unittest.TestCase):
     def test_programma_mancante_blocca_avvio(self):
         (self.bin / "install").unlink()
         with patch.object(subprocess, "Popen") as popen:
-            with self.assertRaisesRegex(AssertionError, r"Comando non eseguibile: .*?/bin/install"):
+            with self.assertRaisesRegex(AssertionError, r"\[COSTRUZIONE\] Comando non eseguibile: .*?/bin/install"):
                 self.avvia()
             popen.assert_not_called()
+        self.assertFalse(self.registro.exists())
+
+    def test_guardia_blocca_caratteri_di_formato(self):
+        originale = self.copia.read_bytes()
+        for carattere in ("\u200b", "\ufeff", "\u202e"):
+            codice = f"{ord(carattere):04X}"
+            with self.subTest(codice=codice), patch.object(subprocess, "Popen") as popen:
+                self.copia.write_bytes(originale + f"\n# {carattere}\n".encode("utf-8"))
+                with self.assertRaisesRegex(AssertionError, rf"\[COSTRUZIONE\] Carattere non standard U\+{codice}"):
+                    self.avvia()
+                popen.assert_not_called()
         self.assertFalse(self.registro.exists())
 
     def test_cartella_icone_mancante(self):
