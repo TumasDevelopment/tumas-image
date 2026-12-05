@@ -249,6 +249,10 @@ widgetStyle=Breeze
 action/help_about_kde=false
 action/help_donate=false
 
+[KDE Control Module Restrictions]
+kcm_feedback=false
+kcm_kwallet5=false
+
 [WM]
 activeFont=Public Sans,10,-1,5,57,0,0,0,0,0
 EOF
@@ -259,8 +263,16 @@ EOF
 # "Informazioni" delle applicazioni Kirigami. Restano "Informazioni su
 # <applicazione>" e "Segnala un bug".
 #
+# [KDE Control Module Restrictions] toglie dalle Impostazioni di sistema le
+# pagine "Segnalazioni degli utenti" (kcm_feedback, la telemetria di KDE) e
+# "Portafogli di KDE" (kcm_kwallet5). Il portafoglio resta attivo: custodisce le
+# password salvate dalle applicazioni. Il gestore del portafoglio esce dal menu
+# delle applicazioni più sotto.
+#
 # Terminale Konsole: profilo "Tumas", con lo schema colori Tumas IT scuro,
-# come profilo predefinito. Il font è quello a spaziatura fissa di kdeglobals
+# come profilo predefinito. Quando l'utente cambia schema colori o tema
+# globale, il servizio utente tumas-konsole-colori mette lo schema di Konsole
+# con lo stesso nome nella copia dell'utente del profilo (sezione 9). Il font è quello a spaziatura fissa di kdeglobals
 # (JetBrains Mono). Il konsolerc di konsole-part ha solo [MainWindow] e
 # [FileLocation]: si aggiunge il gruppo [Desktop Entry].
 cat > /usr/share/konsole/Tumas.profile << 'EOF'
@@ -282,6 +294,13 @@ AIUTO=/usr/share/applications/org.kde.khelpcenter.desktop
 test "$(grep -c '^\[' "$AIUTO")" -eq 1
 grep -q '^NoDisplay=' "$AIUTO" || sed -i '/^\[Desktop Entry\]$/a NoDisplay=true' "$AIUTO"
 grep -q '^NoDisplay=true$' "$AIUTO"
+# Gestore del portafoglio di KDE (KWalletManager): fuori dal menu delle
+# applicazioni, come la sua pagina nelle Impostazioni (vedi sopra). Resta
+# installato, e kwalletd continua a funzionare.
+PORTAFOGLIO=/usr/share/applications/org.kde.kwalletmanager.desktop
+test "$(grep -c '^\[Desktop Entry\]$' "$PORTAFOGLIO")" -eq 1
+sed -i -e '/^NoDisplay=/d' -e '/^\[Desktop Entry\]$/a NoDisplay=true' "$PORTAFOGLIO"
+test "$(grep -c '^NoDisplay=true$' "$PORTAFOGLIO")" -eq 1
 sed -i \
     -e 's/^\(font\|menuFont\|toolBarFont\|smallestReadableFont\)=Noto Sans,/\1=Public Sans,/' \
     -e 's/^fixed=Noto Sans Mono,/fixed=JetBrains Mono,/' \
@@ -462,6 +481,9 @@ systemctl enable tumas-lingua-accesso.service tumas-lingua-accesso.path
 # Logo Tumas come immagine degli account che non ne hanno una (vedi lo script).
 chmod 0755 /usr/libexec/tumas-avatar
 systemctl enable tumas-avatar.service tumas-avatar.path
+# Konsole con lo schema colori del sistema, per ogni utente (vedi lo script).
+chmod 0755 /usr/libexec/tumas-konsole-colori
+systemctl --global enable tumas-konsole-colori.service tumas-konsole-colori.path
 
 ### 10. Controlli: nessuna mascotte di KDE rimasta
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)

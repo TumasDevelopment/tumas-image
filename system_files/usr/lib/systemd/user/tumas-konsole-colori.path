@@ -1,0 +1,11 @@
+# Quando lo schema colori cambia (Plasma lo scrive in ~/.config/kdeglobals), lo
+# mette anche nel profilo di Konsole.
+[Unit]
+Description=Konsole con i colori dello schema di sistema: segue i cambi di kdeglobals
+
+[Path]
+PathChanged=%h/.config/kdeglobals
+Unit=tumas-konsole-colori.service
+
+[Install]
+WantedBy=default.target

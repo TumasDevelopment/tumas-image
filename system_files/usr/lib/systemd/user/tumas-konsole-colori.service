@@ -1,0 +1,16 @@
+# Konsole con lo schema colori del sistema. Parte a ogni accesso e quando
+# ~/.config/kdeglobals cambia (tumas-konsole-colori.path). Cosa fa e perché:
+# /usr/libexec/tumas-konsole-colori.
+[Unit]
+Description=Konsole con i colori dello schema di sistema
+# Nessun limite di avvii: Plasma riscrive kdeglobals anche più volte di fila, e
+# più di 5 avvii in 10 secondi lascerebbero il path fallito fino all'uscita.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tumas-konsole-colori
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=default.target
