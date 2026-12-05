@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 04/12/2026
+Ultimo aggiornamento: 05/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -155,8 +155,8 @@ un'installazione da zero, finita il 04/12/2026 (vedi
   kdeglobals.
 - **Verificato**: 90 collegamenti, nessuno rotto; quelle icone arrivano dal
   tema `tumas`.
-- **Resta**: le icone `plasma` e `plasmashell` (logo di Plasma) vengono
-  ancora da breeze-dark.
+- **Resta**: le icone `plasma` e `plasmashell` (logo di Plasma), corrette
+  nel ramo `windows/correzioni-3`.
 
 ### Correzioni dalle revisioni del codice
 
@@ -174,6 +174,70 @@ un'installazione da zero, finita il 04/12/2026 (vedi
   si ferma.
 - **Verificato**: 17 casi con un `busctl` finto, una prova col vero
   AccountsService nella VM e l'installazione da zero.
+
+## Corretto nel ramo `windows/correzioni-3`
+
+Il terzo giro di correzioni è del 05/12/2026: commit `4fb0099` in tumas-image
+(dal ramo `windows/strumenti-prova`) e ramo `grafica/temi-sistema` di
+tumas-artwork (`9dbe791`, `38b21be`). La ISO di `4fb0099` è stata provata in
+QEMU con un'installazione da zero il 05/12/2026. I controlli sono nello script
+`scripts/windows/qemu/ospite/verifica-temi.sh`.
+
+### Temi delle altre palette
+
+- **Era così**: c'era solo il tema globale di Tumas IT. Le palette di Tumas
+  Development, Tumas Foundation e Solarized non avevano look-and-feel, splash
+  né tema Plymouth.
+- **Correzione**: tumas-artwork ha `[sistema]` anche in `tumas-net.toml`,
+  `tumas-org.toml` e nella nuova `solarized.toml`. In `build.sh` l'array
+  `TEMI_GLOBALI` crea un look-and-feel per palette (`org.tumas.solarized`,
+  `org.tumas.tumasdevelopment`, `org.tumas.tumasfoundation`), copiato da
+  quello di Tumas IT con schema, sfondo, splash e metadati propri. La
+  costruzione si ferma se una cartella di `generata/sistema` non ha una riga
+  nell'array. Anche i temi Plymouth delle altre palette sono installati, ma
+  solo Tumas IT è nell'initramfs.
+- **Verificato**: 4 look-and-feel `org.tumas.*`, ognuno con il suo schema
+  colori (SolarizedScuro, TumasDevelopmentScuro, TumasFoundationChiaro,
+  TumasITScuro), `Theme=tumas` e uno splash. Temi Plymouth solarized,
+  tumas-net e tumas-org presenti, con tumas-it predefinito. Tumas Foundation
+  (chiaro) e Solarized applicati dalle Impostazioni danno pannello e colori
+  giusti.
+
+### Colori ANSI doppi negli schemi di Konsole
+
+- **Era così**: in Tumas Development giallo e magenta erano uguali
+  (`#FFB020` nello scuro, `#9A5B00` nel chiaro), e anche in Tumas Foundation
+  chiaro (`#8A4E1B`).
+- **Correzione**: `genera.py` legge le tabelle facoltative
+  `[<variante>.ansi]` e `[<variante>.ansi_intensi]` delle palette e si ferma
+  con un errore se due colori ANSI normali coincidono. Le palette di Tumas
+  Development e Tumas Foundation hanno le tabelle che tolgono i doppioni;
+  Solarized ha la tabella ufficiale completa.
+- **Verificato**: 19 test di tumas-artwork; 8 schemi di Konsole e 8 schemi
+  colore nella ISO.
+
+### Icone `plasma` e `plasmashell`
+
+- **Correzione**: il tema di icone `tumas` ha anche `plasma` e `plasmashell`,
+  collegate al logo Tumas.
+- **Verificato**: 20 file in `/usr/share/icons/tumas` (10 dimensioni per 2
+  nomi).
+
+### Tastiera del sistema dal kickstart
+
+- **Correzione**: nel kickstart di `disk_config/iso.toml` c'è
+  `keyboard --vckeymap=it --xlayouts=it`.
+- **Verificato**: subito dopo l'installazione `localectl` dice VC Keymap `it`
+  e X11 Layout `it` (pc105); `/etc/vconsole.conf` ha `KEYMAP=it` e
+  `/etc/X11/xorg.conf.d/00-keyboard.conf` ha `it`.
+- **Non è bastato** per Plasma Setup e per `vconsole.keymap=`: vedi le voci
+  più sotto.
+
+### Strumenti di prova nel repository
+
+- Gli script di prova con QEMU e la console VNC sono ora in
+  `scripts/windows/qemu/` e `scripts/windows/vnc/`, senza percorsi personali
+  (ramo `windows/strumenti-prova`).
 
 ## Ancora da correggere
 
@@ -219,9 +283,15 @@ Le voci sono in ordine di importanza.
   "Portafogli di KDE" (KWallet) e "Segnalazioni degli utenti" (la telemetria
   di KDE). Il nome riporta a KDE.
 - **Cosa fare**: decidere se nasconderle o lasciarle (KWallet custodisce le
-  password salvate). Da verificare se basta una restrizione kiosk (gruppo
-  `[KDE Control Module Restrictions]`) e quale livello di telemetria è
-  attivo di serie.
+  password salvate). Nella ISO di `4fb0099` i moduli sono `kcm_feedback`
+  (plugin `plasma/kcms/systemsettings/kcm_feedback.so`) e `kcm_kwallet5`
+  (`systemsettings_qwidgets`); c'è anche `org.kde.kwalletmanager.desktop`.
+  Proposta, da approvare: nel kdeglobals di sistema un gruppo
+  `[KDE Control Module Restrictions]` con `kcm_feedback=false` e
+  `kcm_kwallet5=false`, più `NoDisplay=true` per
+  `org.kde.kwalletmanager.desktop`. Da verificare in una VM che le pagine
+  spariscano davvero e che KWallet continui a funzionare. Resta da capire
+  quale livello di telemetria è attivo di serie.
 
 ### `vconsole.keymap=` vuoto nella riga di avvio
 
@@ -235,13 +305,17 @@ Le voci sono in ordine di importanza.
     del kernel.
 - **Perché**: da capire. Probabilmente l'argomento lo aggiunge
   l'installatore, che senza il modulo Localization non ha una tastiera.
+  Nella ISO di `4fb0099`, con `keyboard --vckeymap=it --xlayouts=it` nel
+  kickstart, l'argomento è **ancora vuoto**, anche se il sistema installato
+  ha la tastiera italiana. Anche Anaconda mostra la tastiera "us".
 - **Cosa fare**:
   1. Verificare la tastiera nell'initramfs, che usa la mappa del kernel.
      Conta per la passphrase di un disco cifrato e per la shell di
      emergenza. Per esempio: installare con il disco cifrato e una
      passphrase con simboli che cambiano tra tastiera americana e italiana.
-  2. Se serve, mettere `keyboard --vckeymap=it --xlayouts=it` nel kickstart,
-     oppure togliere l'argomento nel `%post`. Vedi anche "Traduzioni e
+  2. Il kickstart non basta: se serve, togliere l'argomento nel `%post` (o
+     metterlo con il valore giusto) con `bootc`/`rpm-ostree kargs`, oppure
+     capire da dove lo prende l'installatore. Vedi anche "Traduzioni e
      interfaccia di Plasma Setup" e "Lingua e tastiera dell'installatore".
 
 ### Logo dello sfondo sotto la scritta di benvenuto di Plasma Setup
@@ -253,17 +327,20 @@ Le voci sono in ordine di importanza.
   variante dello sfondo senza logo solo per Plasma Setup, nella cartella
   `/usr/share/tumas/plasma-setup` che vede solo quella sessione.
 
-### Colori ANSI doppi negli schemi di Konsole
+### Lo sfondo e il profilo di Konsole non seguono il tema globale
 
-- **Cosa succede**: negli schemi di Konsole generati dalle palette alcuni
-  colori ANSI coincidono. In Tumas Development giallo e magenta sono uguali
-  (`#FFB020` nello scuro, `#9A5B00` nel chiaro); in Tumas Foundation chiaro
-  anche (`#8A4E1B`).
-- **Perché**: il giallo viene dal ruolo `avviso` e il magenta da
-  `secondario`, e in quelle palette i due ruoli hanno lo stesso colore.
-- **Cosa fare**, insieme al lavoro sulle palette: almeno un controllo in
-  `genera.py` che segnali i colori ANSI uguali; meglio una tabella ANSI
-  facoltativa nel TOML della palette.
+- **Cosa succede**: nella ISO di `4fb0099`, scegliendo il tema globale di
+  Tumas Foundation o di Solarized, schema colori, pannello e splash cambiano,
+  ma lo sfondo resta quello di Tumas IT. Con `plasma-apply-wallpaperimage`
+  lo sfondo della palette si mette a mano e va bene. Il profilo di Konsole
+  resta "Tumas" (TumasITScuro).
+- **Perché**: Plasma 6 applica lo sfondo di un look-and-feel solo se questo
+  ha anche una disposizione del desktop (`contents/layouts`); i nostri non
+  l'hanno, perché quella cambierebbe anche pannelli e widget. Konsole non
+  segue lo schema colori del sistema: il profilo usa uno schema fisso.
+- **Cosa fare**, da decidere: accettarlo; aggiungere una disposizione ai
+  look-and-feel (cambierebbe anche il pannello); oppure un profilo di Konsole
+  per palette, o uno schema di Konsole che segua i colori del sistema.
 
 ### Errori nel journal
 
@@ -314,9 +391,12 @@ Le voci sono in ordine di importanza.
 - **Perché**: le traduzioni sono incomplete, e gli altri sono limiti di
   Plasma Setup stesso.
 - **Cosa fare**:
-  - provare `keyboard --vckeymap=it --xlayouts=it` nel kickstart: forse
-    Plasma Setup parte con la tastiera italiana già scelta (vedi anche
-    `vconsole.keymap=`);
+  - tastiera: `keyboard --vckeymap=it --xlayouts=it` nel kickstart è stato
+    provato con la ISO di `4fb0099` e **non cambia** la variante proposta da
+    Plasma Setup ("Ladin (German keyboard)" resta la prima). Si può provare
+    a cambiare la pagina della tastiera in `build.sh`, come le altre pagine
+    di Plasma Setup, perché scelga la variante vuota (quella semplice);
+    oppure segnalarlo a KDE;
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
 
@@ -363,12 +443,11 @@ Le voci sono in ordine di importanza.
 - **"Informazioni su KDE"**: nelle applicazioni KDE la voce è nascosta (ramo
   `windows/correzioni-2`), ma le applicazioni Flatpak e alcune app Kirigami
   possono avere una propria pagina con Konqi, compilata nelle librerie.
-- **Icone e cursori Breeze**: le icone col logo KDE sono sostituite dal tema
-  `tumas`, tranne `plasma` e `plasmashell` (logo di Plasma). I cursori
-  restano quelli di Breeze.
-- **Cosa fare**: se si decide di togliere anche il logo di Plasma,
-  aggiungere quelle icone al tema `tumas`. Per le pagine compilate
-  servirebbe modificare le librerie: meglio lasciarle.
+- **Icone e cursori Breeze**: le icone col logo KDE, comprese `plasma` e
+  `plasmashell`, sono sostituite dal tema `tumas`. I cursori restano quelli
+  di Breeze.
+- **Cosa fare**: per le pagine compilate servirebbe modificare le librerie:
+  meglio lasciarle.
 
 ### Avviso di bootc-image-builder sul buildstamp
 
@@ -383,10 +462,10 @@ Le voci sono in ordine di importanza.
 
 - **Cosa succede**: se VMware non si può accendere, la ISO si può provare
   con QEMU e OVMF nella distro `TumasOS-build`, che ha `/dev/kvm`. Le ISO
-  0.1 e quelle dei due giri di correzioni sono state provate così, ma gli
-  script usati non sono nel repository.
-- **Cosa fare**: se serve di nuovo, aggiungere a `scripts/windows/` uno
-  script di prova con QEMU:
+  0.1 e quelle dei tre giri di correzioni sono state provate così. Dal ramo
+  `windows/strumenti-prova` gli script sono in `scripts/windows/qemu/` (con
+  le verifiche da lanciare nell'ospite in `ospite/`) e la console VNC in
+  `scripts/windows/vnc/`. Come funzionano:
   - pacchetti `qemu-system-x86-core`, `qemu-img` ed `edk2-ovmf`;
   - macchina q35 con SMM, `OVMF_CODE.secboot.fd` e una copia di
     `OVMF_VARS.secboot.fd` (chiavi Microsoft);
