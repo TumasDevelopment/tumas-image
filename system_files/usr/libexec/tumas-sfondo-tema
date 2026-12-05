@@ -33,6 +33,16 @@ leggi() { # file gruppo chiave
     kreadconfig6 --file "$1" --group "$2" --key "$3"
 }
 
+# Mette in una variabile il valore letto, togliendo solo l'a capo che
+# kreadconfig6 aggiunge: "$(...)" toglierebbe anche gli a capo del valore, e un
+# nome come "tema<a capo>" passerebbe il controllo come "tema".
+valore() { # variabile file gruppo chiave
+    local letto
+    letto=$(leggi "$2" "$3" "$4" && echo .)
+    letto=${letto%.}
+    printf -v "$1" '%s' "${letto%$'\n'}"
+}
+
 annota() {
     mkdir -p "${stato%/*}"
     printf '%s\n' "$1" > "$stato.nuovo"
@@ -46,7 +56,7 @@ nome_valido() {
     [[ $1 =~ $caratteri_validi && $1 != . && $1 != .. ]]
 }
 
-tema=$(leggi "$globali" KDE LookAndFeelPackage)
+valore tema "$globali" KDE LookAndFeelPackage
 
 if [ ! -f "$stato" ]; then
     annota "$tema"
@@ -72,7 +82,7 @@ for d in "$dati/plasma/look-and-feel/$tema" "/usr/share/plasma/look-and-feel/$te
     fi
 done
 immagine=""
-[ -n "$predefiniti" ] && immagine=$(leggi "$predefiniti" Wallpaper Image)
+[ -n "$predefiniti" ] && valore immagine "$predefiniti" Wallpaper Image
 
 # Image è il nome di uno sfondo installato (una cartella in wallpapers/) o il
 # percorso assoluto di un'immagine.
