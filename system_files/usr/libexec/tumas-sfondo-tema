@@ -1,0 +1,99 @@
+#!/bin/bash
+# Tumas OS: lo sfondo del desktop segue il tema globale.
+#
+# Ogni tema globale Tumas (look-and-feel org.tumas.*) ha il suo sfondo, scritto
+# in contents/defaults alla voce [Wallpaper] Image. Plasma però mette lo sfondo
+# del tema solo se si applica anche la disposizione del desktop: scegliendo un
+# tema nelle Impostazioni, o con plasma-apply-lookandfeel, cambiano colori,
+# icone e splash ma lo sfondo resta quello di prima.
+#
+# Qui si legge il tema globale in ~/.config/kdeglobals ([KDE]
+# LookAndFeelPackage). Quando è diverso dall'ultimo visto, si mette lo sfondo
+# del tema con plasma-apply-wallpaperimage. L'ultimo tema visto è in
+# ~/.local/state/tumas/sfondo-tema.
+#
+# La prima volta si annota solo il tema attuale, senza toccare lo sfondo: uno
+# sfondo scelto dall'utente cambia solo quando l'utente cambia tema globale.
+# Anche scegliendo solo uno schema colori lo sfondo resta.
+#
+# Lo lanciano, nella sessione dell'utente:
+# - tumas-sfondo-tema.service, a ogni accesso;
+# - tumas-sfondo-tema.path, quando kdeglobals cambia.
+# Se lo sfondo non si può mettere (per esempio Plasma non è ancora partito), il
+# tema non viene annotato e si riprova al cambio successivo di kdeglobals.
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+dati=${XDG_DATA_HOME:-$HOME/.local/share}
+stato=${XDG_STATE_HOME:-$HOME/.local/state}/tumas/sfondo-tema
+globali=$config/kdeglobals
+
+leggi() { # file gruppo chiave
+    [ -f "$1" ] || return 0
+    kreadconfig6 --file "$1" --group "$2" --key "$3"
+}
+
+annota() {
+    mkdir -p "${stato%/*}"
+    printf '%s\n' "$1" > "$stato.nuovo"
+    mv -f -- "$stato.nuovo" "$stato"
+}
+
+# I nomi diventano nomi di file e cartelle: niente barre né altri caratteri
+# strani. Gli sfondi installati hanno anche spazi nel nome.
+caratteri_validi='^[A-Za-z0-9._ -]+$'
+nome_valido() {
+    [[ $1 =~ $caratteri_validi && $1 != . && $1 != .. ]]
+}
+
+tema=$(leggi "$globali" KDE LookAndFeelPackage)
+
+if [ ! -f "$stato" ]; then
+    annota "$tema"
+    echo "Sfondo: tema globale ${tema:-predefinito} annotato, sfondo invariato"
+    exit 0
+fi
+
+if [ "$(cat -- "$stato")" = "$tema" ]; then
+    exit 0
+fi
+
+if [ -z "$tema" ] || ! nome_valido "$tema"; then
+    annota "$tema"
+    echo "Sfondo: tema globale '${tema:-predefinito}' senza sfondo da mettere"
+    exit 0
+fi
+
+predefiniti=""
+for d in "$dati/plasma/look-and-feel/$tema" "/usr/share/plasma/look-and-feel/$tema"; do
+    if [ -f "$d/contents/defaults" ]; then
+        predefiniti=$d/contents/defaults
+        break
+    fi
+done
+immagine=""
+[ -n "$predefiniti" ] && immagine=$(leggi "$predefiniti" Wallpaper Image)
+
+# Image è il nome di uno sfondo installato (una cartella in wallpapers/) o il
+# percorso assoluto di un'immagine.
+sfondo=""
+if [[ $immagine == /* ]]; then
+    [ -e "$immagine" ] && sfondo=$immagine
+elif [ -n "$immagine" ] && nome_valido "$immagine"; then
+    for d in "$dati/wallpapers/$immagine" "/usr/share/wallpapers/$immagine"; do
+        if [ -e "$d" ]; then
+            sfondo=$d
+            break
+        fi
+    done
+fi
+
+if [ -z "$sfondo" ]; then
+    annota "$tema"
+    echo "Sfondo: il tema globale $tema non ha uno sfondo installato (${immagine:-nessuno})"
+    exit 0
+fi
+
+plasma-apply-wallpaperimage "$sfondo"
+annota "$tema"
+echo "Sfondo: $sfondo (tema globale $tema)"

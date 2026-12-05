@@ -1,0 +1,11 @@
+# Quando il tema globale cambia (Plasma lo scrive in ~/.config/kdeglobals), mette
+# lo sfondo del tema.
+[Unit]
+Description=Sfondo del tema globale: segue i cambi di kdeglobals
+
+[Path]
+PathChanged=%h/.config/kdeglobals
+Unit=tumas-sfondo-tema.service
+
+[Install]
+WantedBy=default.target

@@ -428,6 +428,39 @@ grep -q 'if (HostnameUtil.hostnameIsDefault()) {' "$PAGINE/org.kde.plasmasetup.h
 sed -i '/^    id: root$/a\    available: false' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml"
 test "$(grep -c '^    available:' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml")" -eq 1
 grep -q '^    available: false$' "$PAGINE/org.kde.plasmasetup.prepare/contents/ui/main.qml"
+# Pagina della tastiera: la colonna delle varianti si apriva con la prima riga
+# evidenziata ("Ladin", poi "Italian (no dead keys)") anche se il sistema ha la
+# tastiera "it" senza variante. La ListView delle varianti cambia modello quando
+# compare la tastiera scelta a sinistra e torna alla riga 0, dopo che la pagina
+# ha già scelto la variante giusta. Si sceglie di nuovo la variante, a fine
+# evento, ogni volta che cambiano la tastiera o l'elenco: quella del sistema,
+# oppure la variante semplice (variantName vuoto).
+PAGINA_TASTIERA="$PAGINE/org.kde.plasmasetup.keyboard/contents/ui/main.qml"
+RIGA_MODELLO='^                        model: layoutsView.currentItem ? variantProxy : \[\]$'
+RIGA_FILTRO='^                            variantProxy.invalidateFilter();$'
+test "$(grep -c "$RIGA_MODELLO" "$PAGINA_TASTIERA")" -eq 1
+test "$(grep -c "$RIGA_FILTRO" "$PAGINA_TASTIERA")" -eq 1
+test "$(grep -c 'tumasScegliVariante' "$PAGINA_TASTIERA")" -eq 0
+cat > /tmp/tumas-variante.qml << 'EOF'
+                        function tumasScegliVariante(): void {
+                            if (variantView.count === 0) {
+                                return;
+                            }
+                            let riga = variantProxy.findCurrentVariantIndex();
+                            for (let i = 0; riga === -1 && i < variantProxy.rowCount(); i++) {
+                                if (variantProxy.data(variantProxy.index(i, 0), KItemModels.KRoleNames.role("variantName")) === "") {
+                                    riga = i;
+                                }
+                            }
+                            variantView.currentIndex = riga;
+                        }
+                        onCountChanged: Qt.callLater(variantView.tumasScegliVariante)
+EOF
+sed -i "/$RIGA_MODELLO/r /tmp/tumas-variante.qml" "$PAGINA_TASTIERA"
+sed -i "s/$RIGA_FILTRO/&\n                            Qt.callLater(variantView.tumasScegliVariante);/" "$PAGINA_TASTIERA"
+rm -f /tmp/tumas-variante.qml
+test "$(grep -c 'function tumasScegliVariante(): void {' "$PAGINA_TASTIERA")" -eq 1
+test "$(grep -c 'Qt.callLater(variantView.tumasScegliVariante)' "$PAGINA_TASTIERA")" -eq 2
 # Avvio automatico di Plasma Setup: icona e nome di Tumas OS, senza "KDE".
 PS_DESKTOP=/usr/share/plasma-setup/plasma-setup.desktop
 sed -i -e '/^Name/d' -e '/^Comment/d' -e 's/^Icon=.*/Icon=tumas-os/' -e '$a\' "$PS_DESKTOP"
@@ -484,6 +517,9 @@ systemctl enable tumas-avatar.service tumas-avatar.path
 # Konsole con lo schema colori del sistema, per ogni utente (vedi lo script).
 chmod 0755 /usr/libexec/tumas-konsole-colori
 systemctl --global enable tumas-konsole-colori.service tumas-konsole-colori.path
+# Sfondo del desktop che segue il tema globale, per ogni utente (vedi lo script).
+chmod 0755 /usr/libexec/tumas-sfondo-tema
+systemctl --global enable tumas-sfondo-tema.service tumas-sfondo-tema.path
 
 ### 10. Controlli: nessuna mascotte di KDE rimasta
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)

@@ -1,0 +1,16 @@
+# Sfondo del desktop uguale a quello del tema globale. Parte a ogni accesso e
+# quando ~/.config/kdeglobals cambia (tumas-sfondo-tema.path). Cosa fa e perché:
+# /usr/libexec/tumas-sfondo-tema.
+[Unit]
+Description=Sfondo del desktop uguale a quello del tema globale
+# Nessun limite di avvii: Plasma riscrive kdeglobals anche più volte di fila, e
+# più di 5 avvii in 10 secondi lascerebbero il path fallito fino all'uscita.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tumas-sfondo-tema
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=default.target

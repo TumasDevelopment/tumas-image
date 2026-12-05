@@ -4,9 +4,9 @@ contents = """
 # chiede più (prima partiva da America/New_York e scriveva LOCAL in /etc/adjtime).
 # Si può sempre cambiare in Plasma Setup o nelle Impostazioni di sistema.
 timezone Europe/Rome --utc
-# Tastiera italiana per la console e per X11/Wayland. Senza questa riga
-# l'installatore (modulo Localization spento) scrive "vconsole.keymap=" vuoto
-# nella riga di avvio, e Plasma Setup propone "Ladin" come variante italiana.
+# Tastiera italiana per la console e per X11/Wayland: con questa riga il sistema
+# installato ha /etc/vconsole.conf e la tastiera X11 "it". L'argomento
+# "vconsole.keymap=" della riga di avvio lo sistema il %post qui sotto.
 keyboard --vckeymap=it --xlayouts=it
 %post
 bootc switch --mutate-in-place --transport registry ghcr.io/tumasdevelopment/tumas-os:latest
@@ -17,6 +17,20 @@ if awk '$1 !~ /^#/ && $2 == "/" { print "# Tumas OS: radice composefs montata da
   cat /tmp/fstab.tumas > /etc/fstab
 fi
 rm -f /tmp/fstab.tumas
+# Riga di avvio: l'installatore (modulo Localization spento) scrive
+# "vconsole.keymap=" senza valore. L'argomento vuoto prevale su
+# /etc/vconsole.conf, quindi la console del kernel e l'initramfs (passphrase del
+# disco cifrato, shell di emergenza) avrebbero la tastiera americana. Si mette
+# "it" nelle voci di avvio: ostree ne copia gli argomenti nei deployment nuovi.
+# Qui niente barre rovesciate: il kickstart è una stringa TOML.
+for voce in /boot/loader/entries/*.conf; do
+  test -f "$voce" || continue
+  if awk '/^options / { for (i = 2; i <= NF; i++) if ($i == "vconsole.keymap=") $i = "vconsole.keymap=it" } { print }' "$voce" > /tmp/voce.tumas && test -s /tmp/voce.tumas; then
+    cat /tmp/voce.tumas > "$voce"
+  fi
+done
+rm -f /tmp/voce.tumas
+grep -H '^options' /boot/loader/entries/*.conf || echo "Tumas OS: nessuna voce di avvio in /boot/loader/entries"
 %end
 """
 
