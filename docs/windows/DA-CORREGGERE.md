@@ -296,6 +296,64 @@ tumas-artwork (Solarized con il logo di Tumas Foundation). Anche la ISO di
   di Solarized (`ksplashqml --test --window`) mostra il logo di Tumas
   Foundation.
 
+## Corretto nel ramo `windows/correzioni-4`
+
+Il quarto giro di correzioni è del 05/12/2026: commit `4abf5ee` e `ab85ac4`
+in tumas-image, con la grafica di `main` di tumas-artwork (`64ab430`). La
+ISO di `4abf5ee` è stata provata in QEMU con un'installazione da zero il
+05/12/2026; i controlli sono in
+`scripts/windows/qemu/ospite/verifica-correzioni-4.sh`. `ab85ac4` non è
+nella ISO: tocca solo un caso che in pratica non capita (vedi sotto).
+
+### Variante della tastiera in Plasma Setup
+
+- **Prima**: scelto "Italian" a sinistra, a destra era già selezionata una
+  variante sbagliata ("Ladin (German keyboard)" o "Italian (no dead keys)").
+- **Correzione**: `build.sh` cambia la pagina della tastiera di Plasma Setup
+  (funzione `tumasScegliVariante`): quando l'elenco delle varianti si
+  riempie, seleziona la variante del sistema o, se non c'è, quella vuota,
+  cioè la variante semplice.
+- **Verificato**: nella ISO di `4abf5ee` è già selezionata "Italian".
+
+### `vconsole.keymap=` vuoto nella riga di avvio
+
+- **Prima**: la riga di avvio del sistema installato aveva `vconsole.keymap=`
+  senza valore, anche con `keyboard --vckeymap=it` nel kickstart.
+- **Correzione**: il `%post` di `disk_config/iso.toml` mette
+  `vconsole.keymap=it` nelle voci `/boot/loader/entries/*.conf` e stampa le
+  righe `options` nel log del kickstart.
+- **Verificato**: nella ISO di `4abf5ee` `/proc/cmdline`, la voce
+  `ostree-1.conf` e `/var/log/anaconda/ks-script-*.log` hanno
+  `vconsole.keymap=it`.
+- **Resta da provare**: nell'initramfs `systemd-vconsole-setup` dice "All
+  allocated virtual consoles are busy" e non carica la mappa. Conta per la
+  passphrase di un disco cifrato: va provata un'installazione cifrata con
+  una passphrase con simboli che cambiano tra tastiera americana e italiana.
+
+### Lo sfondo segue il tema globale
+
+- **Prima**: cambiando tema globale cambiavano colori, pannello, splash e
+  Konsole, ma lo sfondo restava quello di Tumas IT. Plasma 6 mette lo sfondo
+  di un look-and-feel solo se questo ha anche una disposizione del desktop.
+- **Correzione**: nuovo script `/usr/libexec/tumas-sfondo-tema` con le unità
+  utente `tumas-sfondo-tema.service` (a ogni accesso) e `.path` (quando
+  cambia `~/.config/kdeglobals`), abilitate per tutti in `build.sh`. Quando
+  `[KDE] LookAndFeelPackage` cambia, mette `[Wallpaper] Image` del tema con
+  `plasma-apply-wallpaperimage`. L'ultimo tema visto è in
+  `~/.local/state/tumas/sfondo-tema`; la prima volta lo annota soltanto, così
+  uno sfondo scelto dall'utente resta finché non cambia tema.
+- **Test**: `tests/test_tumas_sfondo_tema.py`, 21 test (ramo
+  `codex/test-sfondo-tema`). Hanno trovato un difetto: `$(...)` toglieva gli
+  a capo finali del valore letto, e un nome come "tema<a capo>" passava il
+  controllo come "tema". Corretto in `ab85ac4` con la funzione `valore`.
+- **Verificato**: nella ISO di `4abf5ee`, 7 cambi di tema su 7: Solarized,
+  Tumas Development, Tumas Foundation e Tumas IT mettono il loro sfondo;
+  Breeze e Breeze scuro lasciano quello di Tumas IT. A vista lo sfondo cambia
+  davvero.
+- **Nota**: al primo accesso il file di stato contiene un tema vuoto, perché
+  in `~/.config/kdeglobals` la chiave non c'è ancora (il tema Tumas IT viene
+  dalle impostazioni di sistema). Per l'utente non cambia niente.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
@@ -334,31 +392,6 @@ Le voci sono in ordine di importanza.
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
 
-### `vconsole.keymap=` vuoto nella riga di avvio
-
-- **Cosa succede**:
-  - la riga di avvio del sistema installato contiene `vconsole.keymap=`
-    senza valore;
-  - nella prova del 03/12, dopo Plasma Setup, `localectl` dice `VC Keymap:
-    it` e `/etc/vconsole.conf` ha `KEYMAP=it`;
-  - la console testuale di Ctrl+Alt+F3 usa la tastiera italiana. Il login lì
-    risulta su `pts/2`, quindi è una console in spazio utente, non quella
-    del kernel.
-- **Perché**: da capire. Probabilmente l'argomento lo aggiunge
-  l'installatore, che senza il modulo Localization non ha una tastiera.
-  Nella ISO di `4fb0099`, con `keyboard --vckeymap=it --xlayouts=it` nel
-  kickstart, l'argomento è **ancora vuoto**, anche se il sistema installato
-  ha la tastiera italiana. Anche Anaconda mostra la tastiera "us".
-- **Cosa fare**:
-  1. Verificare la tastiera nell'initramfs, che usa la mappa del kernel.
-     Conta per la passphrase di un disco cifrato e per la shell di
-     emergenza. Per esempio: installare con il disco cifrato e una
-     passphrase con simboli che cambiano tra tastiera americana e italiana.
-  2. Il kickstart non basta: se serve, togliere l'argomento nel `%post` (o
-     metterlo con il valore giusto) con `bootc`/`rpm-ostree kargs`, oppure
-     capire da dove lo prende l'installatore. Vedi anche "Traduzioni e
-     interfaccia di Plasma Setup" e "Lingua e tastiera dell'installatore".
-
 ### Logo dello sfondo sotto la scritta di benvenuto di Plasma Setup
 
 - **Cosa succede**: nella prima pagina di Plasma Setup il logo T al centro
@@ -367,21 +400,6 @@ Le voci sono in ordine di importanza.
 - **Cosa fare**: è una scelta estetica, da decidere. Per esempio una
   variante dello sfondo senza logo solo per Plasma Setup, nella cartella
   `/usr/share/tumas/plasma-setup` che vede solo quella sessione.
-
-### Lo sfondo non segue il tema globale
-
-- **Cosa succede**: nelle ISO di `4fb0099` e `1f74188`, scegliendo il tema
-  globale di Tumas Foundation o di Solarized, schema colori, pannello, splash
-  e Konsole cambiano, ma lo sfondo resta quello di Tumas IT. Con
-  `plasma-apply-wallpaperimage` lo sfondo della palette si mette a mano e va
-  bene.
-- **Perché**: Plasma 6 applica lo sfondo di un look-and-feel solo se questo
-  ha anche una disposizione del desktop (`contents/layouts`); i nostri non
-  l'hanno, perché quella cambierebbe anche pannelli e widget.
-- **Cosa fare**, da decidere: accettarlo; aggiungere una disposizione ai
-  look-and-feel (cambierebbe anche il pannello); oppure un servizio utente
-  come quello di Konsole che, al cambio dello schema colori, metta lo sfondo
-  della palette con `plasma-apply-wallpaperimage`.
 
 ### Errori nel journal
 
@@ -423,22 +441,13 @@ Le voci sono in ordine di importanza.
     dato una lista vuota (nella prova precedente trovava "Ital" ma non
     "Italiano"). L'italiano si trova scorrendo l'elenco: "Italiano (Italia)"
     viene dopo "Íslenska";
-  - nella pagina della tastiera, scelto "Italian" a sinistra, l'elenco
-    delle varianti a destra si apre con una variante già selezionata:
-    "Ladin (German keyboard)" fino alla ISO di `4fb0099`, "Italian (no dead
-    keys)" in quella di `1f74188`. La variante "Italian" semplice va scelta
-    a mano;
   - nella pagina "Data e ora", a 1280x800, il pulsante "+" dello zoom della
     mappa è coperto dal menu del fuso orario.
 - **Perché**: le traduzioni sono incomplete, e gli altri sono limiti di
   Plasma Setup stesso.
 - **Cosa fare**:
-  - tastiera: `keyboard --vckeymap=it --xlayouts=it` nel kickstart è stato
-    provato con la ISO di `4fb0099` e **non cambia** la variante proposta da
-    Plasma Setup ("Ladin (German keyboard)" resta la prima). Si può provare
-    a cambiare la pagina della tastiera in `build.sh`, come le altre pagine
-    di Plasma Setup, perché scelga la variante vuota (quella semplice);
-    oppure segnalarlo a KDE;
+  - la variante della tastiera è corretta nel ramo `windows/correzioni-4`;
+    si può comunque segnalare il difetto a KDE;
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
 
@@ -489,9 +498,15 @@ Le voci sono in ordine di importanza.
   `plasmashell`, sono sostituite dal tema `tumas`. I cursori restano quelli
   di Breeze.
 - **KWallet e telemetria**: le pagine delle Impostazioni sono nascoste (ramo
-  `windows/correzioni-3`), ma le finestre con cui KWallet chiede una
-  password possono ancora dire "Portafogli di KDE". Resta da capire quale
-  livello di telemetria di KDE è attivo di serie.
+  `windows/correzioni-3`). Nella prova della ISO di `4abf5ee` all'accesso
+  non compare nessuna finestra di KWallet: il portafogli si crea e si apre
+  da solo con la password dell'utente. Le traduzioni italiane di
+  `kwalletd6`, `kwallet6-query`, `kcm_users`, `krfb` e `krdpserver`
+  contengono però ancora "Portafogli di KDE" o "KWallet", e le finestre che
+  chiedono la password (per esempio dopo averla cambiata) li mostrerebbero.
+  Proposta, da decidere: lasciarle, oppure file `.mo` rifatti con quei testi
+  cambiati, da rigenerare a ogni aggiornamento delle traduzioni. Resta da
+  capire quale livello di telemetria di KDE è attivo di serie.
 - **Cosa fare**: per le pagine compilate servirebbe modificare le librerie:
   meglio lasciarle.
 

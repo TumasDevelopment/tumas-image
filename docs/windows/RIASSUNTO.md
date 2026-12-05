@@ -13,23 +13,12 @@ sistemare è in [DA-CORREGGERE.md](DA-CORREGGERE.md).
 - La prova si fa in una VM di VMware Workstation creata da
   `crea-vm-vmware.ps1`. Per ora le ISO dei rami di lavoro, compresi i due
   giri di correzioni, sono state provate solo in QEMU (vedi "Prove").
-- Il lavoro sta su cinque rami, **non ancora uniti a `main`**:
-  - `windows/iso-vmware` di tumas-image: script, personalizzazione e ISO
-    0.1;
-  - `windows/correzioni-1` di tumas-image: parte dal ramo precedente e
-    aggiunge il primo giro di correzioni (commit `c4f0e08`, 03/12/2026);
-  - `windows/correzioni-2` di tumas-image: parte da `windows/correzioni-1`
-    e aggiunge il secondo giro (commit `881904f` e `23889e0`, 03/12/2026);
-  - `grafica/sistema-tumas-it` di tumas-artwork: grafica di sistema dalle
-    palette;
-  - `grafica/correzioni-1` di tumas-artwork: parte dal ramo precedente e
-    aggiunge gli schemi colore di Konsole e gli sfondi in JPEG XL per
-    Plasma Setup (commit `af610fc`).
-- `windows/correzioni-2` contiene anche `windows/correzioni-1` e
-  `windows/iso-vmware`, e `grafica/correzioni-1` contiene
-  `grafica/sistema-tumas-it`: per unire tutto basta unire questi due, prima
-  tumas-artwork, perché la CI di tumas-image prende la grafica da `main` di
-  tumas-artwork.
+- I rami di lavoro (`windows/iso-vmware`, `windows/correzioni-1`, `-2` e
+  `-3` di tumas-image; `grafica/sistema-tumas-it`, `grafica/correzioni-1` e
+  `grafica/temi-sistema` di tumas-artwork) sono uniti in `main` dal
+  05/12/2026. Il quarto giro di correzioni è sul ramo
+  `windows/correzioni-4` di tumas-image (commit `4abf5ee` e `ab85ac4`, con i
+  test nel ramo `codex/test-sfondo-tema`), non ancora unito.
 
 ## PC e ambiente
 
@@ -131,6 +120,10 @@ lo stesso.
     nelle Impostazioni, e KWalletManager non è nel menu;
   - schemi di Konsole senza colori ANSI doppi, icone `plasma` e
     `plasmashell` col logo Tumas, tastiera italiana dal kickstart.
+- **Con `windows/correzioni-4`**:
+  - Plasma Setup propone la variante della tastiera semplice ("Italian");
+  - la riga di avvio ha `vconsole.keymap=it` invece del valore vuoto;
+  - lo sfondo segue il tema globale (servizio utente `tumas-sfondo-tema`).
 
 ## Prove
 
@@ -274,8 +267,19 @@ lo stesso.
   - nelle Impostazioni non si trovano più le pagine di KWallet e della
     telemetria; `ksecretd` è attivo;
   - lo splash di Solarized ha il logo di Tumas Foundation.
-- Resta aperto, tra l'altro, lo sfondo che non segue il tema globale: vedi
-  DA-CORREGGERE.
+
+### ISO 0.1 col quarto giro di correzioni (05/12/2026)
+
+- ISO di `4abf5ee` (`windows/correzioni-4`, grafica di `main`), installata
+  da zero in QEMU. Verificato con
+  `scripts/windows/qemu/ospite/verifica-correzioni-4.sh`:
+  - in Plasma Setup è già selezionata la variante "Italian";
+  - `vconsole.keymap=it` nella riga di avvio, nella voce di avvio e nel log
+    del kickstart;
+  - lo sfondo cambia con il tema globale in 7 casi su 7;
+  - all'accesso nessuna finestra di KWallet.
+- Restano aperti, tra l'altro, la tastiera nell'initramfs e i testi
+  "Portafogli di KDE" nelle traduzioni: vedi DA-CORREGGERE.
 
 ## Decisioni
 
