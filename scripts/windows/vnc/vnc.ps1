@@ -1,7 +1,7 @@
-# VNC console of the Tumas OS test VM (127.0.0.1 only).
+# Console VNC della VM di prova di Tumas OS (solo su 127.0.0.1).
 #   vnc.ps1 info
 #   vnc.ps1 foto  <file.png>
-#   vnc.ps1 digita '<testo con token>'      (tokens: see Vnc.cs, e.g. <enter> <tab> <wait3> <parola-vm>)
+#   vnc.ps1 digita '<testo con token>'      (vedi Vnc.cs per i token, es. <enter> <tab> <wait3> <parola-vm>)
 #   vnc.ps1 clic  <x> <y> [pulsante]
 param(
     [Parameter(Mandatory, Position = 0)][ValidateSet('info', 'foto', 'digita', 'clic')][string]$Azione,

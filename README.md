@@ -34,7 +34,7 @@ basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 | `scripts/prepara-grafica.sh` | Copia `../tumas-artwork` in `./artwork` (solo i file salvati nel repository) |
 | `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
-| `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL) e VM di prova in VMware Workstation |
+| `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL), VM di prova in VMware Workstation e strumenti di prova QEMU e VNC |
 | `docs/windows/` | Riassunto del lavoro su Windows (`RIASSUNTO.md`) e cose rimaste da correggere (`DA-CORREGGERE.md`) |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
@@ -86,6 +86,15 @@ Da PowerShell, nella cartella di `tumas-image`:
   - crea in `vm\` una VM simile a un PC recente: UEFI con Secure Boot, disco SATA, rete NAT;
   - il disco è SATA perché, con VMware sopra Hyper-V, il controller NVMe virtuale perde gli interrupt e l'installazione resta quasi ferma;
   - con `-Avvia` la accende: l'installatore chiede solo il disco, nome utente e password li chiede Plasma Setup al primo avvio.
+
+### Strumenti di prova
+
+- `scripts/windows/qemu/` prova la ISO con QEMU e OVMF (Secure Boot) quando non si può accendere la VM in VMware. Lancia gli script `.sh` come root nella distro WSL `TumasOS-build`.
+- `scripts/windows/vnc/` offre una console VNC da PowerShell, accessibile solo su `127.0.0.1`, per vedere la VM, catturare schermate, digitare e cliccare.
+- Per la prima prova, lancia `qemu-prepara.sh` una volta in WSL e poi `prepara-vnc.ps1` una volta in PowerShell. Se esiste la VM di `crea-vm-vmware.ps1`, quest'ultimo ci aggiunge anche la console VNC (porta 5971).
+- In WSL lancia `qemu-avvia.sh prepara <ISO>` e poi `qemu-avvia.sh avvia` in background. Da PowerShell usa `vnc.ps1 -Porta 5972 foto <file.png>` per catturare una schermata. Spegni la VM da WSL con `qemu-spegni.sh`.
+- Per verificare il sistema installato, lancia `servi-verifica.sh` in background in WSL. Rende disponibili gli script di `scripts/windows/qemu/ospite/` da scaricare ed eseguire nell'ospite.
+- `prepara-vnc.ps1` crea i file con le password di VNC e della VM in `%USERPROFILE%\.tumasos\` e non le stampa.
 
 Spazio su disco:
 - la distro occupa circa 20 GB dopo la prima costruzione, e cresce con le successive;

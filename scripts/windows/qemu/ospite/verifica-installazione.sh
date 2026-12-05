@@ -1,9 +1,11 @@
 #!/bin/bash
-# Check after a fresh install of a Tumas OS ISO, run as root in the guest (see servi-verifica.sh).
-# Output goes to the serial port: image, start limits of the two Tumas services, Plasma Setup
-# data and session, avatar, language, host name, failed system and user units,
-# grub-boot-success, journal errors. Written for the ISO 23889e0 (second correction round).
-# Everything sits in a function so bash reads the whole script before running it.
+# Verifica una nuova installazione da ISO di Tumas OS. Si lancia come root
+# nell'ospite (vedi servi-verifica.sh).
+# Scrive sulla seriale: immagine, limiti di avvio dei due servizi Tumas, dati
+# e sessione di Plasma Setup, avatar, lingua, nome host, unità di sistema e
+# utente in errore, grub-boot-success ed errori del journal.
+# Scritto per la ISO 23889e0 (secondo giro di correzioni).
+# La verifica è in una funzione, così bash la legge per intero prima di eseguirla.
 main() {
 U=${SUDO_USER:-provatumas}
 uid=$(id -u "$U")

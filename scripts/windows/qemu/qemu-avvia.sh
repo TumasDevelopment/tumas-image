@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Test of a Tumas OS ISO with QEMU + OVMF (Secure Boot) inside the WSL build distro,
-# for when VMware cannot be powered on (UAC). Local tool, not part of the repositories.
-# Usage (as root in TumasOS-build):
-#   qemu-avvia.sh prepara <ISO>  copy the ISO (checked against <ISO>.sha256), new 64G disk, EFI vars
-#   qemu-avvia.sh avvia          start the VM; it blocks, so run it in background. VNC on 127.0.0.1:5972
-#   qemu-avvia.sh stato          is QEMU running, is VNC listening
-#   qemu-avvia.sh togli          delete the test folder (only with QEMU off)
-# Power off: qemu-spegni.sh. Packages: qemu-prepara.sh.
+# Prova una ISO di Tumas OS con QEMU + OVMF (Secure Boot) nella distro WSL
+# di costruzione, quando non si può accendere la VM in VMware (UAC).
+# Uso (come root in TumasOS-build):
+#   qemu-avvia.sh prepara <ISO>  copia la ISO, la verifica con <ISO>.sha256 e prepara disco da 64 GiB e variabili EFI
+#   qemu-avvia.sh avvia          accende la VM, da lanciare in background. VNC su 127.0.0.1:5972
+#   qemu-avvia.sh stato          controlla se QEMU è attivo e VNC è in ascolto
+#   qemu-avvia.sh togli          rimuove la cartella di prova (solo a QEMU spento)
+# Per spegnere la VM: qemu-spegni.sh. Per installare i pacchetti: qemu-prepara.sh.
 set -euo pipefail
 d=/root/qemu-prova
 ovmf=/usr/share/edk2/ovmf
@@ -21,7 +21,7 @@ trova_parola_vnc() {
     local profilo
     parola_vnc=${TUMAS_PAROLA_VNC:-}
     if [[ -z $parola_vnc ]]; then
-        profilo=$(cd /mnt/c && cmd.exe /d /c 'echo %USERPROFILE%' 2> /dev/null | tr -d '\r') || true
+        profilo=$(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c 'echo %USERPROFILE%' 2> /dev/null | tr -d '\r') || true
         [[ $profilo =~ ^[A-Za-z]:\\ ]] || { echo "profilo di Windows non trovato: imposta TUMAS_PAROLA_VNC" >&2; exit 1; }
         parola_vnc="$(wslpath -u "$profilo")/.tumasos/vnc-password.txt"
     fi
@@ -50,8 +50,8 @@ avvia() {
     [[ -f $d/tumas.iso && -f $d/disco.qcow2 && -f $d/vars.fd ]] || { echo "prima: $0 prepara <ISO>" >&2; exit 1; }
     ! qemu_attivo || { echo "QEMU è già acceso" >&2; exit 1; }
     trova_parola_vnc
-    # Disk first, then CD: an empty disk falls through to the installer,
-    # an installed disk boots the system (like a real PC).
+    # Prova prima il disco, poi il CD. Con il disco vuoto parte
+    # l'installatore, dopo l'installazione parte il sistema.
     exec qemu-system-x86_64 \
         -name tumas-prova \
         -machine q35,smm=on,accel=kvm \

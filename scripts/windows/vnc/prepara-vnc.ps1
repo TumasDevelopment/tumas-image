@@ -1,5 +1,5 @@
-# Prepares the local VNC console of the test VM and the password files.
-# Passwords are generated here and never printed.
+# Prepara la console VNC locale della VM di prova e i file delle password.
+# Genera le password senza stamparle.
 # -Vmx: predefinito vm\TumasOS-prova\TumasOS-prova.vmx accanto ai repository, come crea-vm-vmware.ps1.
 param([string]$Vmx, [int]$Porta = 5971)
 $ErrorActionPreference = 'Stop'
@@ -8,10 +8,9 @@ if (-not $Vmx) {
     $radice = Split-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) -Parent
     $Vmx = Join-Path $radice 'vm\TumasOS-prova\TumasOS-prova.vmx'
 }
-if (-not (Test-Path -LiteralPath $Vmx)) { throw "VM non trovata: $Vmx" }
 
 function New-Parola([int]$Lunghezza) {
-    # No look-alike characters (0 O 1 l I), so a person can retype it.
+    # Evita i caratteri simili (0 O 1 l I) per facilitare la digitazione.
     $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
     $rng = New-Object System.Security.Cryptography.RNGCryptoServiceProvider
     $b = New-Object byte[] 1
@@ -29,7 +28,7 @@ $cartella = Join-Path $env:USERPROFILE '.tumasos'
 if (-not (Test-Path -LiteralPath $cartella)) {
     New-Item -ItemType Directory -Path $cartella | Out-Null
 }
-# Only this user and SYSTEM may read the folder.
+# Solo l'utente corrente e SYSTEM possono leggere la cartella.
 $utente = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
 $acl = New-Object System.Security.AccessControl.DirectorySecurity
 $acl.SetAccessRuleProtection($true, $false)
@@ -39,8 +38,8 @@ foreach ($sid in $utente, (New-Object System.Security.Principal.SecurityIdentifi
     $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule $sid, 'FullControl', $eredita, $nessuna, 'Allow'))
 }
 $acl.SetOwner($utente)
-# Reapply only when needed. Set-Acl also writes the SACL, which requires
-# SeSecurityPrivilege; SetAccessControl writes only the changed sections.
+# Riapplica i permessi solo se serve. Set-Acl scrive anche la SACL, che richiede
+# SeSecurityPrivilege. SetAccessControl scrive solo le sezioni modificate.
 $attuale = Get-Acl -LiteralPath $cartella
 $ammessi = @($utente.Value, 'S-1-5-18')
 $estranei = @($attuale.Access | Where-Object {
@@ -60,12 +59,17 @@ foreach ($voce in @(@('vnc-password.txt', 8), @('vm-password.txt', 16))) {
 }
 $parolaVnc = [System.IO.File]::ReadAllText((Join-Path $cartella 'vnc-password.txt')).Trim()
 
-$righe = @([System.IO.File]::ReadAllLines($Vmx) | Where-Object { $_ -notmatch '^\s*RemoteDisplay\.vnc\.' })
-$righe += 'RemoteDisplay.vnc.enabled = "TRUE"'
-$righe += 'RemoteDisplay.vnc.ip = "127.0.0.1"'
-$righe += "RemoteDisplay.vnc.port = `"$Porta`""
-$righe += "RemoteDisplay.vnc.password = `"$parolaVnc`""
-[System.IO.File]::WriteAllLines($Vmx, [string[]]$righe, $senzaBom)
-"VNC su 127.0.0.1:$Porta aggiunto a $Vmx"
+# Con QEMU bastano i file delle password: la VM di VMware si configura solo se esiste.
+if (Test-Path -LiteralPath $Vmx) {
+    $righe = @([System.IO.File]::ReadAllLines($Vmx) | Where-Object { $_ -notmatch '^\s*RemoteDisplay\.vnc\.' })
+    $righe += 'RemoteDisplay.vnc.enabled = "TRUE"'
+    $righe += 'RemoteDisplay.vnc.ip = "127.0.0.1"'
+    $righe += "RemoteDisplay.vnc.port = `"$Porta`""
+    $righe += "RemoteDisplay.vnc.password = `"$parolaVnc`""
+    [System.IO.File]::WriteAllLines($Vmx, [string[]]$righe, $senzaBom)
+    "VNC su 127.0.0.1:$Porta aggiunto a $Vmx"
+} else {
+    "VM di VMware non trovata ($Vmx): preparati solo i file delle password"
+}
 '--- permessi della cartella'
 (Get-Acl -LiteralPath $cartella).Access | ForEach-Object { "$($_.IdentityReference) $($_.FileSystemRights) $($_.AccessControlType) ereditato=$($_.IsInherited)" }

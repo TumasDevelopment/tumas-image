@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Asks the QEMU test VM to power off (ACPI power button) through the monitor socket.
-# Usage: qemu-spegni.sh [system_powerdown|quit]   (quit = hard power-off)
+# Chiede alla VM di prova di spegnersi (pulsante ACPI) tramite il socket del monitor QEMU.
+# Uso: qemu-spegni.sh [system_powerdown|quit]   (quit = spegnimento forzato)
 set -euo pipefail
 sock=/root/qemu-prova/monitor.sock
 cmd=${1:-system_powerdown}

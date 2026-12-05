@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Checks the guest scripts in ospite/ (no CR, valid bash syntax) and copies them to the folder
-# that servi-verifica.sh serves to the QEMU guest. Local tool, not part of the repositories.
-# Usage (as root in TumasOS-build):
-#   copia-verifica.sh              all the scripts in ospite/
-#   copia-verifica.sh <name.sh>... only these (file names inside ospite/)
-# Running it again while the server runs updates what the guest downloads.
+# Controlla gli script in ospite/ (fine riga senza CR e sintassi bash valida)
+# e li copia nella cartella che servi-verifica.sh rende accessibile all'ospite.
+# Uso (come root in TumasOS-build):
+#   copia-verifica.sh              copia tutti gli script in ospite/
+#   copia-verifica.sh <name.sh>... copia solo i file indicati in ospite/
+# Si può rilanciare a server attivo per aggiornare i file scaricati dall'ospite.
 set -euo pipefail
 qui=$(dirname "$(readlink -f "$0")")
 src=$qui/ospite

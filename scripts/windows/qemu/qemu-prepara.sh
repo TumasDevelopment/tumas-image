@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fallback test: QEMU + OVMF (Secure Boot) inside the WSL build distro.
+# Prepara QEMU + OVMF (Secure Boot) nella distro WSL di costruzione per le
+# prove quando non si può accendere la VM in VMware.
 set -euo pipefail
 pacchetti=(qemu-system-x86-core qemu-img edk2-ovmf)
 if ! rpm -q "${pacchetti[@]}" > /dev/null 2>&1; then

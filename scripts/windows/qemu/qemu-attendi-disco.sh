@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Waits until the QEMU test disk stops growing (installation writes finished),
-# or until QEMU exits, or a 20-minute limit. Prints one line at the end.
+# Aspetta che il disco di prova di QEMU smetta di crescere, quando finiscono
+# le scritture dell'installatore. Si ferma anche se QEMU esce o passano
+# 20 minuti. Stampa una riga alla fine.
 d=/root/qemu-prova/disco.qcow2
 inizio=$(date +%s)
 prima=-1

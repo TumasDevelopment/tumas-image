@@ -1,5 +1,5 @@
-// Minimal RFB (VNC) client: screenshots, keys and pointer clicks.
-// C# 5 only (compiled by Windows PowerShell 5.1 Add-Type).
+// Client RFB (VNC) essenziale per catturare schermate, digitare e cliccare.
+// Usa solo C# 5: lo compila Add-Type di Windows PowerShell 5.1.
 using System;
 using System.IO;
 using System.Net.Sockets;
@@ -54,17 +54,17 @@ public class Vnc : IDisposable {
         if (tipo == 2 || mio == 8) {
             if (U32() != 0) throw new Exception("Autenticazione VNC fallita" + (mio == 8 ? ": " + Motivo() : ""));
         }
-        Scrivi(new byte[] { 1 });            // ClientInit: shared
+        Scrivi(new byte[] { 1 });            // ClientInit: sessione condivisa
         W = U16(); H = U16();
-        Leggi(16);                            // server pixel format
+        Leggi(16);                            // formato dei pixel del server
         Nome = Encoding.UTF8.GetString(Leggi((int)U32()));
-        // SetPixelFormat: 32 bpp, depth 24, little endian, true colour, B G R X in memory.
+        // SetPixelFormat: 32 bit per pixel, 24 bit di colore, little endian, B G R X in memoria.
         byte[] pf = new byte[20];
         pf[4] = 32; pf[5] = 24; pf[6] = 0; pf[7] = 1;
         pf[9] = 255; pf[11] = 255; pf[13] = 255;
         pf[14] = 16; pf[15] = 8; pf[16] = 0;
         Scrivi(pf);
-        // SetEncodings: Raw (0) and DesktopSize (-223).
+        // SetEncodings: imposta Raw (0) e DesktopSize (-223).
         byte[] enc = new byte[12];
         enc[0] = 2; enc[3] = 2;
         PutI32(enc, 4, 0);
@@ -79,7 +79,7 @@ public class Vnc : IDisposable {
         DateTime fine = DateTime.MaxValue;
         while (true) {
             if (primo) {
-                // After the first update, take what else arrives within half a second.
+                // Dopo il primo aggiornamento, leggi anche quelli che arrivano entro mezzo secondo.
                 if (!s.DataAvailable) {
                     if (DateTime.Now > fine) break;
                     Thread.Sleep(20);
@@ -170,7 +170,7 @@ public class Vnc : IDisposable {
         return false;
     }
 
-    // Text with tokens: <enter> <tab> <esc> <f1>..<f12> <up> ... <ctrl+alt+f2> <wait> <wait5> <parola-vm>
+    // Testo con token: <enter> <tab> <esc> <f1>..<f12> <up> ... <ctrl+alt+f2> <wait> <wait5> <parola-vm>
     public void Digita(string testo, int pausa) {
         int i = 0;
         while (i < testo.Length) {
