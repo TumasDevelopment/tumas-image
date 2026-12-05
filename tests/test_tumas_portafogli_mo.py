@@ -1,6 +1,7 @@
 import gettext
 import os
 from pathlib import Path
+import runpy
 import stat
 import struct
 import subprocess
@@ -18,8 +19,10 @@ INTESTAZIONE = (
 )
 
 
-def scrivi_mo(percorso, voci, *, ordine="<", tabella_hash=(), codifica="utf-8"):
-    voci = sorted((chiave.encode(codifica), testo.encode(codifica)) for chiave, testo in voci)
+def scrivi_mo(percorso, voci, *, ordine="<", tabella_hash=(), codifica="utf-8", ordina=True):
+    voci = [(chiave.encode(codifica), testo.encode(codifica)) for chiave, testo in voci]
+    if ordina:
+        voci.sort()
     numero = len(voci)
     originali, traduzioni, hash_offset = 28, 28 + 8 * numero, 28 + 16 * numero
     dati = bytearray(struct.pack(
@@ -127,6 +130,66 @@ class TestTumasPortafogliMo(unittest.TestCase):
             catalogo.npgettext("menu KWallet", "KWallet item", "KWallet items", 2), "Voci nel Portafogli",
         )
 
+    def test_riordina_le_voci_quando_riscrive(self):
+        scrivi_mo(self.catalogo, [
+            ("Z", "Ultima"), ("", INTESTAZIONE), ("A", "Apri KWallet"), ("M", "In mezzo"),
+        ], ordina=False)
+
+        esito = self.avvia(self.catalogo)
+
+        self.assertEqual(esito.stderr.splitlines(), [f"Avviso — voci riordinate in {self.catalogo}"])
+        self.assertIn("1 traduzione cambiata", esito.stdout)
+        self.assertEqual(leggi_voci(self.catalogo), [
+            (b"", INTESTAZIONE.encode("utf-8")),
+            (b"A", b"Apri Portafogli"), (b"M", b"In mezzo"), (b"Z", b"Ultima"),
+        ])
+
+    def test_riordina_contesto_e_plurali_con_intestazione_fuori_ordine(self):
+        intestazione = INTESTAZIONE.replace("UTF-8", "cp1252")
+        scrivi_mo(self.catalogo, [
+            ("zeta\x04Wallet\0Wallets", "Che cos’è KWallet?\0Voci in KWallet"),
+            ("Wallet", "Portafogli"),
+            ("", intestazione),
+            ("alfa\x04Wallet", "Preferenze"),
+        ], codifica="cp1252", ordina=False)
+
+        self.avvia(self.catalogo)
+
+        self.assertEqual(leggi_voci(self.catalogo), [
+            (b"", intestazione.encode("cp1252")),
+            (b"Wallet", b"Portafogli"),
+            (b"alfa\x04Wallet", b"Preferenze"),
+            (b"zeta\x04Wallet\0Wallets", "Che cos’è il Portafogli?\0Voci nel Portafogli".encode("cp1252")),
+        ])
+
+    def test_chiavi_duplicate_lasciano_intatto_originale(self):
+        for duplicato in ("ctx\x04Wallet", "ctx\x04Wallet\0Wallets"):
+            scrivi_mo(self.catalogo, [
+                ("ctx\x04Wallet", "KWallet"), ("z", "Ultima"), (duplicato, "Portafogli"),
+            ], ordina=False)
+            dati = self.catalogo.read_bytes()
+            for opzioni in ((), ("--controlla",)):
+                with self.subTest(duplicato=duplicato, opzioni=opzioni):
+                    esito = self.avvia(*opzioni, self.catalogo, codice=1)
+
+                    self.assertIn("duplicati", esito.stderr)
+                    self.assertEqual(self.catalogo.read_bytes(), dati)
+
+    def test_catalogo_fuori_ordine_pulito_non_riscritto(self):
+        scrivi_mo(self.catalogo, [("Z", "Ultima"), ("A", "Prima")], ordina=False)
+        os.utime(self.catalogo, (1_000_000_000, 1_000_000_000))
+        dati = self.catalogo.read_bytes()
+        modifica = self.catalogo.stat().st_mtime_ns
+
+        for opzioni in ((), ("--controlla",)):
+            with self.subTest(opzioni=opzioni):
+                esito = self.avvia(*opzioni, self.catalogo)
+
+                self.assertIn("0 traduzioni cambiate", esito.stdout)
+                self.assertEqual(esito.stderr, "")
+                self.assertEqual(self.catalogo.read_bytes(), dati)
+                self.assertEqual(self.catalogo.stat().st_mtime_ns, modifica)
+
     def test_ordine_dei_byte_e_rimozione_tabella_hash(self):
         for ordine, magico in (("<", b"\xde\x12\x04\x95"), (">", b"\x95\x04\x12\xde")):
             with self.subTest(ordine=ordine):
@@ -205,6 +268,17 @@ class TestTumasPortafogliMo(unittest.TestCase):
         esito = self.avvia(self.catalogo, codice=1)
 
         self.assertIn("contiene ancora «KWallet»", esito.stderr)
+        self.assertEqual(self.catalogo.read_bytes(), dati)
+        self.assertEqual(list(self.cartella.iterdir()), [self.catalogo])
+
+    def test_temporaneo_fuori_ordine_lascia_intatto_originale(self):
+        scrivi_mo(self.catalogo, [("A", "KWallet"), ("Z", "Ultima")])
+        dati = self.catalogo.read_bytes()
+        sostituisci_file = runpy.run_path(str(SCRIPT))["sostituisci_file"]
+
+        with self.assertRaisesRegex(ValueError, "fuori ordine"):
+            sostituisci_file(self.catalogo, 0o644, "<", [b"Z", b"A"], [b"Ultima", b"Portafogli"])
+
         self.assertEqual(self.catalogo.read_bytes(), dati)
         self.assertEqual(list(self.cartella.iterdir()), [self.catalogo])
 

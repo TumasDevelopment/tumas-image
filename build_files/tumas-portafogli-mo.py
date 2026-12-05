@@ -79,11 +79,16 @@ def leggi_mo(dati):
 
     msgid = leggi_stringhe(dati, ordine, numero, originali, regioni, "msgid")
     msgstr = leggi_stringhe(dati, ordine, numero, traduzioni, regioni, "msgstr")
-    # Gettext cerca con la parte singolare della chiave, compreso il contesto.
-    chiavi = (originale.split(b"\0", 1)[0] for originale in msgid)
-    if any(prima >= dopo for prima, dopo in pairwise(chiavi)):
-        raise ValueError("msgid fuori ordine o duplicati")
     return ordine, msgid, msgstr
+
+
+def chiave_msgid(originale):
+    # Gettext cerca con la parte singolare della chiave, compreso il contesto.
+    return originale.split(b"\0", 1)[0]
+
+
+def chiavi_in_ordine(chiavi):
+    return all(prima < dopo for prima, dopo in pairwise(chiavi))
 
 
 def crea_mo(ordine, msgid, msgstr):
@@ -102,10 +107,10 @@ def crea_mo(ordine, msgid, msgstr):
 
 
 def leggi_codifica(msgid, msgstr):
-    if msgid and msgid[0] == b"":
-        risultato = re.search(rb'(?im)^Content-Type:[^\n]*\bcharset\s*=\s*"?([\w.-]+)', msgstr[0])
-        if risultato:
-            return risultato[1].decode("ascii")
+    intestazione = next((testo for originale, testo in zip(msgid, msgstr) if not originale), b"")
+    risultato = re.search(rb'(?im)^Content-Type:[^\n]*\bcharset\s*=\s*"?([\w.-]+)', intestazione)
+    if risultato:
+        return risultato[1].decode("ascii")
     return "utf-8"
 
 
@@ -144,6 +149,8 @@ def sostituisci_file(percorso, permessi, ordine, msgid, msgstr):
             file.write(dati)
         # Controlla il file riletto prima di sostituire l'originale.
         ordine_riletto, originali, traduzioni = leggi_mo(temporaneo.read_bytes())
+        if not chiavi_in_ordine(map(chiave_msgid, originali)):
+            raise ValueError("msgid fuori ordine o duplicati nel file temporaneo")
         if ordine_riletto != ordine or originali != msgid:
             raise ValueError("il file temporaneo ha alterato l'ordine dei byte o i msgid")
         verifica_traduzioni(traduzioni)
@@ -165,6 +172,9 @@ def elabora(percorso, solo_controllo):
         return
 
     ordine, msgid, msgstr = leggi_mo(dati)
+    chiavi = list(map(chiave_msgid, msgid))
+    if len(set(chiavi)) != len(chiavi):
+        raise ValueError("msgid duplicati")
     if solo_controllo:
         verifica_traduzioni(msgstr)
         print(f"{percorso} — 0 traduzioni cambiate (solo controllo)")
@@ -175,7 +185,14 @@ def elabora(percorso, solo_controllo):
     traduzioni = [correggi(testo, regole) if originale else testo for originale, testo in zip(msgid, msgstr)]
     cambiate = [(prima, dopo) for prima, dopo in zip(msgstr, traduzioni) if prima != dopo]
     if cambiate:
+        riordinate = not chiavi_in_ordine(chiavi)
+        if riordinate:
+            indici = sorted(range(len(chiavi)), key=chiavi.__getitem__)
+            msgid = [msgid[indice] for indice in indici]
+            traduzioni = [traduzioni[indice] for indice in indici]
         sostituisci_file(percorso, permessi, ordine, msgid, traduzioni)
+        if riordinate:
+            print(f"Avviso — voci riordinate in {percorso}", file=sys.stderr)
     else:
         verifica_traduzioni(msgstr)
 

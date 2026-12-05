@@ -358,8 +358,9 @@ nella ISO: tocca solo un caso che in pratica non capita (vedi sotto).
 
 Ramo `codex/portafogli-lingua` di tumas-image (commit `e580f3e`) con la
 grafica del ramo `codex/contrasto-ue-avatar` di tumas-artwork (`6f3e01a`).
-Rami locali, non ancora uniti in `main`. La ISO di `e580f3e` è stata provata
-in QEMU il 05/12/2026 con `scripts/windows/qemu/ospite/verifica-correzioni-5.sh`.
+Uniti in `main` il 05/12/2026 (tumas-image `9faa647`, tumas-artwork `12fcdfa`).
+La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
+`scripts/windows/qemu/ospite/verifica-correzioni-5.sh`.
 
 ### Lingua e tastiera dell'installatore
 
@@ -386,6 +387,12 @@ in QEMU il 05/12/2026 con `scripts/windows/qemu/ospite/verifica-correzioni-5.sh`
   "di KDE" che non riguardano il portafogli ("Condivisione desktop di KDE",
   "gli sviluppatori di KDE"). "KDE Wallet Service" diventa "Servizio
   portafogli".
+
+### Cataloghi con le voci fuori ordine
+
+- Un catalogo con le voci fuori ordine fermava la costruzione. Nel ramo
+  `codex/ordine-mo` lo script riordina le voci per chiave quando riscrive
+  il catalogo. I duplicati restano un errore. Da provare con la prossima ISO.
 
 ### Contrasto secondo la normativa europea
 
