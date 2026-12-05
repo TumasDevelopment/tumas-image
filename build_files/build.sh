@@ -397,6 +397,13 @@ lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
 
 ### 8. Primo avvio, account e installatore
+# Nei testi italiani di Plasma, "KWallet" e "Portafogli di KDE" diventano
+# "Portafogli".
+CATALOGHI_PORTAFOGLI=(
+    /usr/share/locale/it/LC_MESSAGES/{kcm_krdpserver,krdpserver,kcm_users,kcmkwallet,krfb,kwallet6-query,kwalletd6,kwalletmanager}.mo
+)
+python3 -I /ctx/tumas-portafogli-mo.py "${CATALOGHI_PORTAFOGLI[@]}"
+
 PAGINE=/usr/share/plasma/packages
 # Plasma Setup, pagina finale: la nostra immagine al posto di Konqi e Katie.
 install -m644 "$SISTEMA/plasma-setup/tumas-benvenuto.png" \
@@ -528,6 +535,8 @@ if [ -n "$RESTI" ]; then
     echo "$RESTI" >&2
     exit 1
 fi
+# Nei cataloghi italiani del portafogli non deve più comparire "KWallet".
+python3 -I /ctx/tumas-portafogli-mo.py --controlla "${CATALOGHI_PORTAFOGLI[@]}"
 
 ### 11. Pulizia
 dnf5 clean all

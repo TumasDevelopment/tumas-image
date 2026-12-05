@@ -16,9 +16,12 @@ sistemare è in [DA-CORREGGERE.md](DA-CORREGGERE.md).
 - I rami di lavoro (`windows/iso-vmware`, `windows/correzioni-1`, `-2` e
   `-3` di tumas-image; `grafica/sistema-tumas-it`, `grafica/correzioni-1` e
   `grafica/temi-sistema` di tumas-artwork) sono uniti in `main` dal
-  05/12/2026. Il quarto giro di correzioni è sul ramo
-  `windows/correzioni-4` di tumas-image (commit `4abf5ee` e `ab85ac4`, con i
-  test nel ramo `codex/test-sfondo-tema`), non ancora unito.
+  05/12/2026. Il quarto giro di correzioni, dal ramo `windows/correzioni-4`
+  di tumas-image (commit `4abf5ee` e `ab85ac4`, con i test nel ramo
+  `codex/test-sfondo-tema`), è stato unito in `main` il 05/12/2026 (`572b077`).
+  Il quinto giro è sul ramo `codex/portafogli-lingua` (traduzioni del
+  portafogli e installatore in italiano), provato in QEMU il 05/12/2026 e non
+  ancora unito.
 
 ## PC e ambiente
 

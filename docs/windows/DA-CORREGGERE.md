@@ -296,7 +296,7 @@ tumas-artwork (Solarized con il logo di Tumas Foundation). Anche la ISO di
   di Solarized (`ksplashqml --test --window`) mostra il logo di Tumas
   Foundation.
 
-## Corretto nel ramo `windows/correzioni-4`
+## Corretto con `windows/correzioni-4` (unito in `main`)
 
 Il quarto giro di correzioni è del 05/12/2026: commit `4abf5ee` e `ab85ac4`
 in tumas-image, con la grafica di `main` di tumas-artwork (`64ab430`). La
@@ -353,6 +353,54 @@ nella ISO: tocca solo un caso che in pratica non capita (vedi sotto).
 - **Nota**: al primo accesso il file di stato contiene un tema vuoto, perché
   in `~/.config/kdeglobals` la chiave non c'è ancora (il tema Tumas IT viene
   dalle impostazioni di sistema). Per l'utente non cambia niente.
+
+## Corretto con il quinto giro (`codex/portafogli-lingua`)
+
+Ramo `codex/portafogli-lingua` di tumas-image (commit `e580f3e`) con la
+grafica del ramo `codex/contrasto-ue-avatar` di tumas-artwork (`6f3e01a`).
+Rami locali, non ancora uniti in `main`. La ISO di `e580f3e` è stata provata
+in QEMU il 05/12/2026 con `scripts/windows/qemu/ospite/verifica-correzioni-5.sh`.
+
+### Lingua e tastiera dell'installatore
+
+- **Era così**: nella ISO di `4abf5ee` l'installatore era in inglese con la
+  tastiera americana.
+- **Correzione**: `disk_config/iso.toml` attiva il modulo Localization con
+  `lang it_IT.UTF-8` e la tastiera italiana.
+- **Verificato**: installatore in italiano con tastiera `it` e fuso
+  Europa/Roma; Plasma Setup propone già Italiano (Italia) e la tastiera
+  "Italiana"; nel sistema `LANG=it_IT.UTF-8`, VC Keymap e X11 Layout `it`,
+  `vconsole.keymap=it` nella riga di avvio.
+
+### "KWallet" e "Portafogli di KDE" nelle traduzioni
+
+- **Era così**: i cataloghi italiani di `kwalletd6`, `kwallet6-query`,
+  `kcm_users`, `kcmkwallet`, `krfb`, `krdpserver`, `kcm_krdpserver` e
+  `kwalletmanager` dicevano "KWallet" o "Portafogli di KDE", anche nelle
+  finestre che chiedono la password.
+- **Correzione**: `build_files/tumas-portafogli-mo.py` riscrive le traduzioni
+  di quegli 8 file `.mo` durante la build (sezione 8 di `build.sh`) e la
+  sezione 10 controlla che non resti "KWallet".
+- **Verificato**: nella costruzione 25 traduzioni cambiate, controllo 8/8.
+  Nel sistema installato nessuna traduzione contiene "KWallet"; restano solo
+  "di KDE" che non riguardano il portafogli ("Condivisione desktop di KDE",
+  "gli sviluppatori di KDE"). "KDE Wallet Service" diventa "Servizio
+  portafogli".
+
+### Contrasto secondo la normativa europea
+
+- **Correzione** (tumas-artwork): `scripts/contrasto.py` segue l'European
+  Accessibility Act → EN 301 549 V3.2.1 → WCAG 2.1 AA e controlla anche i
+  colori di Konsole; Solarized ha 30 colori corretti solo in luminosità.
+- **Verificato**: gli schemi `SolarizedScuro` e `SolarizedChiaro` installati
+  hanno i colori nuovi.
+
+### Nomi degli avatar uguali tra i temi
+
+- **Correzione** (tumas-artwork): il tema predefinito tiene i nomi "Tumas …",
+  gli altri usano il nome del tema; la generazione si ferma se due temi danno
+  lo stesso nome.
+- **Verificato**: nel sistema ci sono i 6 avatar "Tumas …" e `.face`.
 
 ## Ancora da correggere
 
@@ -481,14 +529,6 @@ Le voci sono in ordine di importanza.
   mtools, cpio, squashfs-tools e isomd5sum. In alternativa si sposta il
   ritocco in una ricetta del Justfile, fuori da `scripts/windows/`.
 
-### Lingua e tastiera dell'installatore
-
-- **Cosa succede**: l'installatore è in inglese con la tastiera americana,
-  perché in `disk_config/iso.toml` il modulo Localization non è attivo.
-  Lingua e tastiera del sistema le chiede poi Plasma Setup al primo avvio.
-- **Cosa fare**: decidere se attivare il modulo Localization nell'installatore
-  o lasciare tutto a Plasma Setup.
-
 ### Resti di KDE che non si tolgono con un file
 
 - **"Informazioni su KDE"**: nelle applicazioni KDE la voce è nascosta (ramo
@@ -502,11 +542,9 @@ Le voci sono in ordine di importanza.
   non compare nessuna finestra di KWallet: il portafogli si crea e si apre
   da solo con la password dell'utente. Le traduzioni italiane di
   `kwalletd6`, `kwallet6-query`, `kcm_users`, `krfb` e `krdpserver`
-  contengono però ancora "Portafogli di KDE" o "KWallet", e le finestre che
-  chiedono la password (per esempio dopo averla cambiata) li mostrerebbero.
-  Proposta, da decidere: lasciarle, oppure file `.mo` rifatti con quei testi
-  cambiati, da rigenerare a ogni aggiornamento delle traduzioni. Resta da
-  capire quale livello di telemetria di KDE è attivo di serie.
+  contenevano ancora "Portafogli di KDE" o "KWallet": corretto con il quinto
+  giro (vedi sopra). Resta da capire quale livello di telemetria di KDE è
+  attivo di serie.
 - **Cosa fare**: per le pagine compilate servirebbe modificare le librerie:
   meglio lasciarle.
 
