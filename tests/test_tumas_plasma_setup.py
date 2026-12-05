@@ -7,11 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 if __package__:
-    from .test_tumas_lingua_accesso import COSTRUZIONE, PERCORSI_VIETATI, comunica
+    from .comune_tumas import COSTRUZIONE, COSTRUTTI_VIETATI, PERCORSI_VIETATI, avvia_processo, leggi_script
 else:
-    from test_tumas_lingua_accesso import COSTRUZIONE, PERCORSI_VIETATI, comunica
+    from comune_tumas import COSTRUZIONE, COSTRUTTI_VIETATI, PERCORSI_VIETATI, avvia_processo, leggi_script
 
 
 SCRIPT = (
@@ -19,6 +20,7 @@ SCRIPT = (
     / "system_files/etc/xdg/plasma-workspace/env/tumas-plasma-setup.sh"
 )
 PROGRAMMI = ("sh", "bash", "env")
+VARIABILI_FINTI = {"ESITO_ID"}
 SHELL = (("sh",), ("bash",), ("bash", "--posix"))
 COMANDO = '. "$1" || exit 99; exec env -0'
 DATI_PERSONALIZZATI = "/opt/a/share:/usr/share"
@@ -92,45 +94,17 @@ class TestTumasPlasmaSetup(unittest.TestCase):
             for riga in self.registro.read_text(encoding="utf-8").splitlines()
         ]
 
-    def avvia(self, shell, comando, ambiente):
-        try:
-            testo = self.copia.read_bytes().decode("utf-8")
-        except (OSError, UnicodeDecodeError) as errore:
-            self.fail(f"{COSTRUZIONE} Impossibile leggere {self.copia}: {errore}")
-        for riga in testo.split("\n"):
+    def verifica_copia(self):
+        for riga in leggi_script(self.copia).split("\n"):
             if not riga.lstrip(" \t").startswith("#"):
                 residuo = re.sub(PERCORSI_AMMESSI, " ", riga)
-                if re.search(PERCORSI_VIETATI, residuo):
+                if re.search(PERCORSI_VIETATI, residuo) or re.search(COSTRUTTI_VIETATI, residuo):
                     self.fail(f"{COSTRUZIONE} Percorso esterno nella copia: {riga}")
-        self.registro.unlink(missing_ok=True)
-        for nome in (*PROGRAMMI, "id"):
-            percorso = self.bin / nome
-            self.assertTrue(os.access(percorso, os.X_OK), f"{COSTRUZIONE} Comando non eseguibile: {percorso}")
-            self.assertEqual(shutil.which(nome, path=ambiente["PATH"]), str(percorso),
-                             f"{COSTRUZIONE} Comando fuori dal PATH di prova: {nome}")
-        processo = subprocess.Popen(
-            [*shell, "-c", comando, "_", str(self.copia)],
-            cwd=self.cartella,
-            env=ambiente,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            start_new_session=True,
-            umask=0o077,
-        )
-        stdout, stderr = comunica(processo)
-        self.diagnostica = f"Comando: {comando}\nstdout: {stdout!r}\nstderr: {stderr!r}"
-        self.assertEqual(processo.returncode, 0, self.diagnostica)
-        self.assertEqual(stderr, "", self.diagnostica)
-        self.assertTrue(stdout.endswith("\0"), self.diagnostica)
-        try:
-            return dict(riga.split("=", 1) for riga in stdout[:-1].split("\0"))
-        except ValueError:
-            self.fail(f"Output di env -0 non valido\n{self.diagnostica}")
 
-    def verifica_ambiente(self, utente, dati, attesi, *, rigoroso=False, **variabili):
+    def avvia(self, shell, comando, utente, dati, **variabili):
+        self.verifica_copia()
+        inattese = variabili.keys() - VARIABILI_FINTI
+        self.assertFalse(inattese, f"{COSTRUZIONE} Variabili dei finti non ammesse: {sorted(inattese)}")
         ambiente = {
             "PATH": str(self.bin),
             "HOME": str(self.cartella / "casa"),
@@ -144,14 +118,32 @@ class TestTumasPlasmaSetup(unittest.TestCase):
         }
         if dati is not None:
             ambiente["XDG_DATA_DIRS"] = dati
+        self.assertEqual(ambiente["PATH"], str(self.bin), f"{COSTRUZIONE} PATH deve contenere solo la cartella dei finti")
+        for nome in (*PROGRAMMI, "id"):
+            percorso = self.bin / nome
+            self.assertTrue(os.access(percorso, os.X_OK), f"{COSTRUZIONE} Comando non eseguibile: {percorso}")
+            self.assertEqual(shutil.which(nome, path=ambiente["PATH"]), str(percorso),
+                             f"{COSTRUZIONE} Comando fuori dal PATH di prova: {nome}")
+        self.registro.unlink(missing_ok=True)
+        esito = avvia_processo([*shell, "-c", comando, "_", str(self.copia)], self.cartella, ambiente)
+        self.diagnostica = f"Comando: {comando}\nstdout: {esito.stdout!r}\nstderr: {esito.stderr!r}"
+        self.assertEqual(esito.returncode, 0, self.diagnostica)
+        self.assertEqual(esito.stderr, "", self.diagnostica)
+        self.assertTrue(esito.stdout.endswith("\0"), self.diagnostica)
+        try:
+            return dict(riga.split("=", 1) for riga in esito.stdout[:-1].split("\0"))
+        except ValueError:
+            self.fail(f"Output di env -0 non valido\n{self.diagnostica}")
+
+    def verifica_ambiente(self, utente, dati, attesi, *, rigoroso=False, **variabili):
         comando = "set -eu; " + COMANDO if rigoroso else COMANDO
 
         for shell in SHELL:
             with self.subTest(shell=" ".join(shell)):
-                riferimento = self.avvia(shell, "exec env -0", ambiente)
+                riferimento = self.avvia(shell, "exec env -0", utente, dati, **variabili)
                 self.assertEqual(self.leggi_registro(), [], self.diagnostica)
                 diagnostica_riferimento = self.diagnostica
-                dopo = self.avvia(shell, comando, ambiente)
+                dopo = self.avvia(shell, comando, utente, dati, **variabili)
                 self.assertEqual(
                     self.leggi_registro(),
                     [{"comando": "id", "argomenti": ["-un"]}],
@@ -164,6 +156,20 @@ class TestTumasPlasmaSetup(unittest.TestCase):
                 self.assertEqual(
                     dopo, riferimento, f"{self.diagnostica}\nRiferimento\n{diagnostica_riferimento}"
                 )
+
+    def test_guardia_blocca_copia_non_sicura(self):
+        originale = self.copia.read_bytes()
+        for riga, messaggio in (
+            (": /etc/x", r"Percorso esterno nella copia: : /etc/x"),
+            ("cd ..", r"Percorso esterno nella copia: cd \.\."),
+            ("# \ufeff", r"Carattere non standard U\+FEFF"),
+        ):
+            with self.subTest(riga=riga), patch.object(subprocess, "Popen") as popen:
+                popen.side_effect = RuntimeError("Popen chiamato")
+                self.copia.write_bytes(originale + f"\n{riga}\n".encode("utf-8"))
+                with self.assertRaisesRegex(AssertionError, rf"\[COSTRUZIONE\] {messaggio}"):
+                    self.avvia(("bash",), COMANDO, "plasma-setup", None)
+                popen.assert_not_called()
 
     def test_setup_con_dati_non_impostati(self):
         self.verifica_ambiente("plasma-setup", None, DATI_SETUP_PREDEFINITI)

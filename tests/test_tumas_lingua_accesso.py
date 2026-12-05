@@ -4,23 +4,24 @@ from pathlib import Path
 import re
 import shlex
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+if __package__:
+    from .comune_tumas import COSTRUZIONE, COSTRUTTI_VIETATI, PERCORSI_VIETATI, avvia_processo, leggi_script
+else:
+    from comune_tumas import COSTRUZIONE, COSTRUTTI_VIETATI, PERCORSI_VIETATI, avvia_processo, leggi_script
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "system_files/usr/libexec/tumas-lingua-accesso"
 PROGRAMMI = ("bash", "sed", "tail", "tr", "mkdir", "head")
 FINTI = ("kwriteconfig6", "touch")
-PERCORSI_VIETATI = (
-    r"/(?:etc|var|usr|run|home|root|bin|sbin|lib|lib64|lib32|libx32|boot|efi|sys|proc|dev|"
-    r"tmp|opt|srv|mnt|media|sysroot|ostree|afs|nix|snap)(?![\w.-])"
-)
-COSTRUTTI_VIETATI = r"~|\bHOME\b|\bcommand[ \t]+-p\b|\bPATH\+?=|\.\.|\b(?:cd|pushd|popd)\b|(?<!<)<<(?!<)"
+# I test variano anche la locale di bash per verificare il filtro di LANG.
+VARIABILI_AMMESSE = {"LC_ALL", "ESITO_KWRITECONFIG"}
 ECHO_SEMPLICE = r'[ \t]*echo "(?:[^"$`\\]|\$[A-Za-z_]\w*|\$\{[A-Za-z_]\w*\})*"(?: >&2)?[ \t]*'
-COSTRUZIONE = "[COSTRUZIONE]"
 MESSAGGIO_SUCCESSO = "Lingua della schermata di accesso"
 MESSAGGIO_RIFIUTO = (
     "Nessuna LANG valida in /etc/locale.conf: la schermata di accesso resta com'è"
@@ -43,25 +44,6 @@ if chiamata["comando"] == "touch":
     sys.exit(0)
 sys.exit(int(os.environ.get("ESITO_KWRITECONFIG", "0")))
 """
-
-
-def comunica(processo):
-    try:
-        return processo.communicate(timeout=60)
-    except subprocess.TimeoutExpired as primo:
-        try:
-            os.killpg(processo.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        try:
-            stdout, stderr = processo.communicate(timeout=10)
-        except subprocess.TimeoutExpired as secondo:
-            stdout = secondo.stdout or primo.stdout
-            stderr = secondo.stderr or primo.stderr
-            processo.stdout.close()
-            processo.stderr.close()
-            processo.poll()
-        raise AssertionError(f"Timeout dopo 60 s\nstdout: {stdout!r}\nstderr: {stderr!r}")
 
 
 class TestTumasLinguaAccesso(unittest.TestCase):
@@ -106,18 +88,8 @@ class TestTumasLinguaAccesso(unittest.TestCase):
             or re.fullmatch(ECHO_SEMPLICE, riga)
         )
 
-    def leggi_script(self, percorso):
-        try:
-            testo = percorso.read_bytes().decode("utf-8")
-        except (OSError, UnicodeDecodeError) as errore:
-            self.fail(f"{COSTRUZIONE} Impossibile leggere {percorso}: {errore}")
-        vietato = re.search(r"[^\S \t\n]|[\x00-\x08\x0b-\x1f\x7f-\x9f]", testo)
-        if vietato:
-            self.fail(f"{COSTRUZIONE} Carattere non standard U+{ord(vietato[0]):04X} in {percorso}")
-        return testo
-
     def riscrivi_script(self):
-        testo = self.leggi_script(SCRIPT)
+        testo = leggi_script(SCRIPT)
         avviso = f"{COSTRUZIONE} tumas-lingua-accesso è cambiato: aggiornare il test"
         assegnazioni = list(re.finditer(r"(?m)^cartella=(.*)$", testo))
         self.assertEqual(len(assegnazioni), 1, f"{avviso} (cartella=)")
@@ -144,7 +116,7 @@ class TestTumasLinguaAccesso(unittest.TestCase):
         ]
 
     def verifica_copia(self):
-        for riga in self.leggi_script(self.copia).split("\n"):
+        for riga in leggi_script(self.copia).split("\n"):
             if self.riga_di_codice(riga):
                 residuo = riga.replace(str(self.cartella), " ")
                 residuo = re.sub(r"(?<![\w./-])/dev/null(?![\w./-])", " ", residuo).replace(" =~ ", " ")
@@ -153,9 +125,10 @@ class TestTumasLinguaAccesso(unittest.TestCase):
 
     def avvia(self, contenuto=None, *, codice_atteso=0, **variabili):
         self.verifica_copia()
+        inattese = variabili.keys() - VARIABILI_AMMESSE
+        self.assertFalse(inattese, f"{COSTRUZIONE} Variabili di prova non ammesse: {sorted(inattese)}")
         if contenuto is not None:
             self.locale_conf.write_text(contenuto, encoding="utf-8")
-        self.registro.unlink(missing_ok=True)
         ambiente = {
             "PATH": str(self.bin),
             "HOME": str(self.cartella / "casa"),
@@ -166,25 +139,14 @@ class TestTumasLinguaAccesso(unittest.TestCase):
             "PROVA_REGISTRO": str(self.registro),
             **variabili,
         }
+        self.assertEqual(ambiente["PATH"], str(self.bin), f"{COSTRUZIONE} PATH deve contenere solo la cartella dei finti")
         for nome in (*PROGRAMMI, *FINTI):
             percorso = self.bin / nome
             self.assertTrue(os.access(percorso, os.X_OK), f"{COSTRUZIONE} Comando non eseguibile: {percorso}")
             self.assertEqual(shutil.which(nome, path=ambiente["PATH"]), str(percorso),
                              f"{COSTRUZIONE} Comando fuori dal PATH di prova: {nome}")
-        processo = subprocess.Popen(
-            ["bash", str(self.copia)],
-            cwd=self.cartella,
-            env=ambiente,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            start_new_session=True,
-            umask=0o077,
-        )
-        stdout, stderr = comunica(processo)
-        esito = subprocess.CompletedProcess(processo.args, processo.returncode, stdout, stderr)
+        self.registro.unlink(missing_ok=True)
+        esito = avvia_processo(["bash", str(self.copia)], self.cartella, ambiente)
         self.diagnostica = f"stdout:\n{esito.stdout}\nstderr:\n{esito.stderr}"
         if codice_atteso is None:
             self.assertGreater(esito.returncode, 0, self.diagnostica)
@@ -223,15 +185,23 @@ class TestTumasLinguaAccesso(unittest.TestCase):
         self.prepara_cartella()
         with self.copia.open("a", encoding="utf-8") as copia:
             copia.write("\n: /lib32/prova\n")
-        with self.assertRaisesRegex(AssertionError, r"\[COSTRUZIONE\] Percorso esterno nella copia: : /lib32/prova"):
-            self.verifica_copia()
+        with patch.object(subprocess, "Popen") as popen:
+            popen.side_effect = RuntimeError("Popen chiamato")
+            with self.assertRaisesRegex(AssertionError, r"\[COSTRUZIONE\] Percorso esterno nella copia: : /lib32/prova"):
+                self.avvia()
+            popen.assert_not_called()
 
     def test_guardia_spazio_non_standard(self):
         self.prepara_cartella()
-        with self.copia.open("a", encoding="utf-8") as copia:
-            copia.write("\n\u00a0# commento\n")
-        with self.assertRaisesRegex(AssertionError, r"\[COSTRUZIONE\] Carattere non standard U\+00A0"):
-            self.verifica_copia()
+        originale = self.copia.read_bytes()
+        for carattere in ("\u00a0", "\u200b", "\ufeff", "\u202e"):
+            codice = f"{ord(carattere):04X}"
+            with self.subTest(codice=codice), patch.object(subprocess, "Popen") as popen:
+                popen.side_effect = RuntimeError("Popen chiamato")
+                self.copia.write_bytes(originale + f"\n{carattere}# commento\n".encode("utf-8"))
+                with self.assertRaisesRegex(AssertionError, rf"\[COSTRUZIONE\] Carattere non standard U\+{codice}"):
+                    self.avvia()
+                popen.assert_not_called()
 
     def test_crea_config_e_genitore(self):
         self.prepara_cartella()
