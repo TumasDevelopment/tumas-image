@@ -1,5 +1,8 @@
 [customizations.installer.kickstart]
 contents = """
+# Imposta la lingua dell'installatore e del sistema installato in italiano
+# grazie al modulo Localization attivo.
+lang it_IT.UTF-8
 # Fuso orario predefinito, con l'orologio hardware in UTC: l'installatore non lo
 # chiede più (prima partiva da America/New_York e scriveva LOCAL in /etc/adjtime).
 # Si può sempre cambiare in Plasma Setup o nelle Impostazioni di sistema.
@@ -17,8 +20,8 @@ if awk '$1 !~ /^#/ && $2 == "/" { print "# Tumas OS: radice composefs montata da
   cat /tmp/fstab.tumas > /etc/fstab
 fi
 rm -f /tmp/fstab.tumas
-# Riga di avvio: l'installatore (modulo Localization spento) scrive
-# "vconsole.keymap=" senza valore. L'argomento vuoto prevale su
+# Il ciclo resta come rete di sicurezza se l'installatore lascia
+# "vconsole.keymap=" senza valore nella riga di avvio. L'argomento vuoto prevale su
 # /etc/vconsole.conf, quindi la console del kernel e l'initramfs (passphrase del
 # disco cifrato, shell di emergenza) avrebbero la tastiera americana. Si mette
 # "it" nelle voci di avvio: ostree ne copia gli argomenti nei deployment nuovi.
@@ -42,6 +45,7 @@ enable = [
   "org.fedoraproject.Anaconda.Modules.Storage",
   "org.fedoraproject.Anaconda.Modules.Runtime",
   "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Localization",
   "org.fedoraproject.Anaconda.Modules.Security",
   "org.fedoraproject.Anaconda.Modules.Services",
   "org.fedoraproject.Anaconda.Modules.Timezone"

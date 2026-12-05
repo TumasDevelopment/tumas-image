@@ -296,7 +296,7 @@ tumas-artwork (Solarized con il logo di Tumas Foundation). Anche la ISO di
   di Solarized (`ksplashqml --test --window`) mostra il logo di Tumas
   Foundation.
 
-## Corretto nel ramo `windows/correzioni-4`
+## Corretto con `windows/correzioni-4` (unito in `main`)
 
 Il quarto giro di correzioni è del 05/12/2026: commit `4abf5ee` e `ab85ac4`
 in tumas-image, con la grafica di `main` di tumas-artwork (`64ab430`). La
@@ -483,11 +483,12 @@ Le voci sono in ordine di importanza.
 
 ### Lingua e tastiera dell'installatore
 
-- **Cosa succede**: l'installatore è in inglese con la tastiera americana,
-  perché in `disk_config/iso.toml` il modulo Localization non è attivo.
-  Lingua e tastiera del sistema le chiede poi Plasma Setup al primo avvio.
-- **Cosa fare**: decidere se attivare il modulo Localization nell'installatore
-  o lasciare tutto a Plasma Setup.
+- **Cosa succede**: nella ISO di `4abf5ee` l'installatore era in inglese con
+  la tastiera americana. Lingua e tastiera del sistema le chiedeva poi Plasma
+  Setup al primo avvio.
+- **Correzione da provare nella ISO**: nel ramo `windows/correzioni-5`,
+  `disk_config/iso.toml` attiva il modulo Localization con `lang it_IT.UTF-8`
+  e la tastiera italiana.
 
 ### Resti di KDE che non si tolgono con un file
 
@@ -502,11 +503,11 @@ Le voci sono in ordine di importanza.
   non compare nessuna finestra di KWallet: il portafogli si crea e si apre
   da solo con la password dell'utente. Le traduzioni italiane di
   `kwalletd6`, `kwallet6-query`, `kcm_users`, `krfb` e `krdpserver`
-  contengono però ancora "Portafogli di KDE" o "KWallet", e le finestre che
-  chiedono la password (per esempio dopo averla cambiata) li mostrerebbero.
-  Proposta, da decidere: lasciarle, oppure file `.mo` rifatti con quei testi
-  cambiati, da rigenerare a ogni aggiornamento delle traduzioni. Resta da
-  capire quale livello di telemetria di KDE è attivo di serie.
+  contenevano ancora "Portafogli di KDE" o "KWallet", anche nelle finestre che
+  chiedono la password (per esempio dopo averla cambiata). La correzione è nel
+  ramo `windows/correzioni-5`, dove lo script `build_files/tumas-portafogli-mo.py`
+  aggiorna i cataloghi italiani durante la build. La correzione è da provare
+  nella ISO. Resta da capire quale livello di telemetria di KDE è attivo di serie.
 - **Cosa fare**: per le pagine compilate servirebbe modificare le librerie:
   meglio lasciarle.
 
