@@ -422,6 +422,20 @@ La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
 - **Da provare con la prossima ISO**. Dopo l'avvio in QEMU, verificare che
   `journalctl -b -p err` non mostri `Failed to resolve group` per questi gruppi.
 
+### Tema globale e tema di avvio Solarized Chiaro
+
+- **Era così**. Solarized offriva solo la variante scura per il tema globale e
+  il tema di avvio.
+- **Correzione**. tumas-artwork `4d3a680` genera `generata/sistema/solarized-chiaro`.
+  Con la riga `solarized-chiaro|org.tumas.solarizedchiaro.desktop|Solarized Chiaro|SolarizedChiaro|Solarized`,
+  `build.sh` crea il look-and-feel `org.tumas.solarizedchiaro.desktop` con schema
+  `SolarizedChiaro` e sfondo `Solarized` e installa il tema Plymouth
+  `solarized-chiaro` fuori dall'initramfs.
+- **Da provare con la prossima ISO**. In QEMU, scegliere “Solarized Chiaro” da
+  Impostazioni > Aspetto > Tema globale e verificare lo schema con
+  `ls /usr/share/color-schemes/SolarizedChiaro.colors`. Selezionare il tema di
+  avvio con `plymouth-set-default-theme -R solarized-chiaro` e riavviare.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

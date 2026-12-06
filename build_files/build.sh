@@ -196,6 +196,7 @@ EOF
 # senza riga ferma la costruzione.
 TEMI_GLOBALI=(
     "solarized|org.tumas.solarized.desktop|Solarized|SolarizedScuro|Solarized"
+    "solarized-chiaro|org.tumas.solarizedchiaro.desktop|Solarized Chiaro|SolarizedChiaro|Solarized"
     "tumas-net|org.tumas.tumasdevelopment.desktop|Tumas Development|TumasDevelopmentScuro|TumasDevelopment"
     "tumas-org|org.tumas.tumasfoundation.desktop|Tumas Foundation|TumasFoundationChiaro|TumasFoundation"
 )
