@@ -38,7 +38,7 @@ pixmaps=(sidebar-bg.png sidebar-logo.png topbar-bg.png anaconda_header.png fedor
 for f in "${pixmaps[@]}"; do
     [[ -s $grafica/$f ]] || errore "manca $grafica/$f."
 done
-for s in xorriso mtype mcopy mdir mdel unsquashfs cpio gzip implantisomd5 checkisomd5 blkid cmp; do
+for s in xorriso mtype mcopy mdir mdel unsquashfs cpio gzip implantisomd5 checkisomd5 blkid cmp python3; do
     command -v "$s" > /dev/null || errore "manca il programma $s (scripts/windows/prepara-distro.sh configura)."
 done
 
@@ -183,6 +183,9 @@ xorriso -report_about WARNING -osirrox on -indev "$lavoro/nuova.iso" \
 cmp -s "$lavoro/verifica-efi.cfg" "$lavoro/grub-efi.cfg" || errore "EFI/BOOT/grub.cfg diverso."
 cmp -s "$lavoro/verifica-bios.cfg" "$lavoro/grub-bios.cfg" || errore "boot/grub2/grub.cfg diverso."
 cmp -s "$lavoro/verifica-efiboot.img" "$lavoro/efiboot.img" || errore "images/efiboot.img diverso."
+python3 -I "$(dirname -- "${BASH_SOURCE[0]}")/../controlla-buildstamp.py" \
+    "$lavoro/verifica-product.img" "$versione" \
+    || errore "images/product.img non contiene .buildstamp con la versione $versione."
 cmp -s "$lavoro/verifica-product.img" "$lavoro/product.img" || errore "images/product.img diverso."
 echo "  ok  grub.cfg, efiboot.img e product.img nella ISO nuova"
 gzip -dc "$lavoro/verifica-product.img" | cpio --quiet -t | sed 's/^/        /'
