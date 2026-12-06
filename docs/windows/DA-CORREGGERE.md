@@ -409,6 +409,19 @@ La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
   lo stesso nome.
 - **Verificato**: nel sistema ci sono i 6 avatar "Tumas …" e `.face`.
 
+## Corretto con il sesto giro
+
+### Gruppi di sistema nell'initramfs (errori udev nel journal)
+
+- **Era così**. All'inizio di ogni avvio udev segnalava `Failed to resolve group`
+  per `sgx`, `audio`, `video`, `lp`, `disk` e `kvm`. Le righe avevano ancora
+  il nome host `tumas` perché provenivano dall'initramfs.
+- **Correzione**. Dracut include nell'initramfs `/usr/lib/group`, il file dei
+  gruppi di sistema usato da nss-altfiles su ostree. La costruzione si ferma
+  se il file manca dall'immagine generata.
+- **Da provare con la prossima ISO**. Dopo l'avvio in QEMU, verificare che
+  `journalctl -b -p err` non mostri `Failed to resolve group` per questi gruppi.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
@@ -460,9 +473,6 @@ Le voci sono in ordine di importanza.
 
 - **Cosa succede**: `systemctl --failed` non elenca unità di sistema, ma nel
   journal ci sono questi errori:
-  - all'inizio di ogni avvio, udev non trova i gruppi `sgx`, `audio`,
-    `video`, `lp`, `disk` e `kvm`. Le righe hanno ancora il nome host
-    `tumas`, quindi vengono dall'initramfs;
   - tmpfiles dice che `/home`, `/srv` e `/root` "already exists and is not a
     directory";
   - "fchmod() of / failed: Read-only file system";
@@ -472,19 +482,17 @@ Le voci sono in ordine di importanza.
   - `plasmalogin-helper` avvisa che la lingua è `C` con codifica
     `ANSI_X3.4-1968`. È un avviso di Qt.
 
+  I gruppi cercati da udev nell'initramfs sono corretti nel sesto giro.
   L'unità utente `grub-boot-success.service`, che falliva due minuti dopo
   ogni accesso, è corretta nel ramo `windows/correzioni-2`.
 - **Perché**:
-  - udev: probabilmente nell'initramfs mancano i gruppi di sistema, che su
-    ostree stanno in `/usr/lib/group` (nss-altfiles). Da verificare, ma è
-    innocuo;
   - tmpfiles e fchmod: è normale su ostree con composefs. `/home`, `/srv` e
     `/root` sono collegamenti verso `/var`, e la radice è in sola lettura;
   - hostnamed: probabilmente è SELinux. Il nome statico viene scritto lo
     stesso.
 - **Cosa fare**: controllare se succede lo stesso su Fedora Kinoite 45 senza
-  modifiche. Se sì, lasciare stare udev, tmpfiles, hostnamed e l'avviso di
-  Qt.
+  modifiche. Se uno degli errori rimasti dipende da Tumas, la correzione va
+  pianificata a parte. Il caso di hostnamed tocca SELinux e resta all'utente.
 
 ### Traduzioni e interfaccia di Plasma Setup
 
