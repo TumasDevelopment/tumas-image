@@ -325,10 +325,11 @@ nella ISO: tocca solo un caso che in pratica non capita (vedi sotto).
 - **Verificato**: nella ISO di `4abf5ee` `/proc/cmdline`, la voce
   `ostree-1.conf` e `/var/log/anaconda/ks-script-*.log` hanno
   `vconsole.keymap=it`.
-- **Resta da provare**: nell'initramfs `systemd-vconsole-setup` dice "All
-  allocated virtual consoles are busy" e non carica la mappa. Conta per la
-  passphrase di un disco cifrato: va provata un'installazione cifrata con
-  una passphrase con simboli che cambiano tra tastiera americana e italiana.
+- **Verificato con disco cifrato** (ISO di `e38aed4`, QEMU, 06/12/2026):
+  installazione con LUKS e una passphrase con simboli che cambiano tra
+  tastiera americana e italiana. Allo sblocco all'avvio la passphrase,
+  digitata con la tastiera italiana, è accettata. `/etc/vconsole.conf` ha
+  `KEYMAP="it"`.
 
 ### Lo sfondo segue il tema globale
 
@@ -411,6 +412,19 @@ La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
 
 ## Corretto con il sesto giro
 
+`main` di tumas-image `e38aed4` con la grafica di `main` di tumas-artwork
+`4d3a680`. La ISO è stata provata in QEMU il 06/12/2026, con disco cifrato,
+usando `scripts/windows/qemu/ospite/verifica-correzioni-6.sh`.
+
+### Sfondo di Plasma Setup senza logo
+
+- **Era così**: il logo T al centro dello sfondo finiva sotto la scritta di
+  benvenuto e il pulsante di Plasma Setup.
+- **Correzione**: una variante dello sfondo senza logo, solo per la sessione
+  di Plasma Setup.
+- **Verificato**: a vista, nella prima pagina di Plasma Setup lo sfondo non
+  ha il logo.
+
 ### Gruppi di sistema nell'initramfs (errori udev nel journal)
 
 - **Era così**. All'inizio di ogni avvio udev segnalava `Failed to resolve group`
@@ -419,8 +433,16 @@ La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
 - **Correzione**. Dracut include nell'initramfs `/usr/lib/group`, il file dei
   gruppi di sistema usato da nss-altfiles su ostree. La costruzione si ferma
   se il file manca dall'immagine generata.
-- **Da provare con la prossima ISO**. Dopo l'avvio in QEMU, verificare che
-  `journalctl -b -p err` non mostri `Failed to resolve group` per questi gruppi.
+- **Provato: NON basta**. Nella ISO di `e38aed4` `usr/lib/group` è
+  nell'initramfs, ma `journalctl -b -p err` ha ancora 52 righe
+  `Failed to resolve group` di systemd-udevd (gruppi `input`, `video`,
+  `render`, `sgx`, `audio`, `lp`, `disk`, `kvm`). Nell'initramfs ci sono
+  `libnss_altfiles.so.2` e `libnss_files.so.2`, ma manca `etc/nsswitch.conf`.
+  Senza quel file glibc legge solo `/etc/group`, che lì ha 9 righe, e non
+  arriva mai a `/usr/lib/group`. Nel sistema installato `nsswitch.conf` ha
+  `group: files altfiles systemd`. Serve un nuovo compito: mettere
+  nell'initramfs un `nsswitch.conf` con `altfiles`, o in alternativa i
+  gruppi in `etc/group`.
 
 ### Tema globale e tema di avvio Solarized Chiaro
 
@@ -431,10 +453,14 @@ La ISO di `e580f3e` è stata provata in QEMU il 05/12/2026 con
   `build.sh` crea il look-and-feel `org.tumas.solarizedchiaro.desktop` con schema
   `SolarizedChiaro` e sfondo `Solarized` e installa il tema Plymouth
   `solarized-chiaro` fuori dall'initramfs.
-- **Da provare con la prossima ISO**. In QEMU, scegliere “Solarized Chiaro” da
-  Impostazioni > Aspetto > Tema globale e verificare lo schema con
-  `ls /usr/share/color-schemes/SolarizedChiaro.colors`. Selezionare il tema di
-  avvio con `plymouth-set-default-theme -R solarized-chiaro` e riavviare.
+- **Verificato**: nella ISO di `e38aed4` sono installati il look-and-feel
+  `org.tumas.solarizedchiaro.desktop`, lo schema `SolarizedChiaro.colors` e il
+  tema Plymouth `solarized-chiaro`, che compare in
+  `plymouth-set-default-theme --list`. `plasma-apply-lookandfeel -a
+  org.tumas.solarizedchiaro.desktop` applica il tema chiaro.
+- **Non provato**: la scelta del tema di avvio con
+  `plymouth-set-default-theme -R solarized-chiaro` seguita da un riavvio. Su
+  ostree l'initramfs sta in `/usr`, quindi `-R` probabilmente non basta.
 
 ## Ancora da correggere
 
@@ -474,14 +500,12 @@ Le voci sono in ordine di importanza.
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
 
-### Logo dello sfondo sotto la scritta di benvenuto di Plasma Setup
+### Richiesta della passphrase in inglese all'avvio
 
-- **Cosa succede**: nella prima pagina di Plasma Setup il logo T al centro
-  dello sfondo scuro finisce sotto la scritta "Welcome to Plasma Desktop" e
-  il pulsante "Begin Setup".
-- **Cosa fare**: è una scelta estetica, da decidere. Per esempio una
-  variante dello sfondo senza logo solo per Plasma Setup, nella cartella
-  `/usr/share/tumas/plasma-setup` che vede solo quella sessione.
+- **Cosa succede**: con il disco cifrato, la schermata di Plymouth che
+  chiede la passphrase all'avvio ha il testo in inglese.
+- **Cosa fare**: da verificare da dove viene il testo (systemd-cryptsetup o
+  tema Plymouth) e se l'initramfs può avere la lingua italiana.
 
 ### Errori nel journal
 
@@ -496,7 +520,9 @@ Le voci sono in ordine di importanza.
   - `plasmalogin-helper` avvisa che la lingua è `C` con codifica
     `ANSI_X3.4-1968`. È un avviso di Qt.
 
-  I gruppi cercati da udev nell'initramfs sono corretti nel sesto giro.
+  Restano anche 52 righe `Failed to resolve group` di udev nell'initramfs.
+  La correzione del sesto giro non basta: vedi "Gruppi di sistema
+  nell'initramfs".
   L'unità utente `grub-boot-success.service`, che falliva due minuti dopo
   ogni accesso, è corretta nel ramo `windows/correzioni-2`.
 - **Perché**:
