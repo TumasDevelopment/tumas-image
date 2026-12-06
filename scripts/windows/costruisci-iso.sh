@@ -25,11 +25,19 @@ if [[ $EUID -ne 0 ]]; then
     echo "Va eseguito come root: bootc-image-builder vuole Podman con privilegi di root." >&2
     exit 1
 fi
+if ! command -v python3 > /dev/null; then
+    echo "Manca python3 (scripts/windows/prepara-distro.sh configura)." >&2
+    exit 1
+fi
+
+# L'analizzatore fa parte dello script di avvio e serve anche per i commit precedenti.
+radice_avvio="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 mkdir -p "$uscita/log"
 log="$uscita/log/costruzione-$(date +%Y%m%d-%H%M%S).log"
 exec > >(tee -a "$log") 2>&1
 echo "Log completo: $log"
+[[ $log = /* ]] || log="$PWD/$log"
 inizio=$SECONDS
 
 fase() { printf '\n== %s (%d min dall'\''inizio)\n' "$1" $(( (SECONDS - inizio) / 60 )); }
@@ -143,12 +151,18 @@ if [[ $copiata != "$somma" ]]; then
 fi
 mv -f "$uscita/$nome.parziale" "$uscita/$nome"
 printf '%s  %s\n' "$somma" "$nome" > "$uscita/$nome.sha256"
+if ! avvisi="$(
+    cd -- "$radice_avvio" && python3 -I scripts/avvisi-costruzione.py "$log"
+)"; then
+    avvisi="Avvisi noti: non verificati (analisi del log non riuscita)"
+fi
 {
     echo "ISO: $nome"
     echo "SHA256: $somma"
     echo "Dimensione: $(stat -c %s "$iso") byte"
     echo "Etichetta del volume: $(xorriso -indev "$iso" -pvd_info 2> /dev/null | sed -n 's/^Volume Id *: //p')"
     echo "Ritocco: $ritocco"
+    echo "$avvisi"
     echo "Costruita: $(date -u '+%d/%m/%Y %H:%M') UTC"
     echo "tumas-image: $rif_immagine @ $(git log -1 --format='%H %s')"
     echo "tumas-artwork: $rif_grafica @ $(git -C "$lavoro/tumas-artwork" log -1 --format='%H %s')"
