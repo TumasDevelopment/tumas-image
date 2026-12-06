@@ -394,6 +394,8 @@ test "$(echo "$KVER" | wc -l)" -eq 1
 DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER" \
     -f "/usr/lib/modules/$KVER/initramfs.img"
 lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt
+# Ferma la costruzione se nell'initramfs manca il file dei gruppi usato da udev.
+grep -q 'usr/lib/group' /tmp/initramfs.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
 
 ### 8. Primo avvio, account e installatore
