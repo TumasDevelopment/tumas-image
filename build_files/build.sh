@@ -345,12 +345,11 @@ done
 # mette /usr/share/tumas/plasma-setup davanti alle altre cartelle dei dati: lì
 # "Default" ha le immagini scure sia in images/ sia in images_dark/.
 SETUP_SFONDO=/usr/share/tumas/plasma-setup/wallpapers/Default
-mkdir -p "$SETUP_SFONDO/contents"
-ln -sfn /usr/share/wallpapers/TumasIT/metadata.json "$SETUP_SFONDO/metadata.json"
-ln -sfn /usr/share/wallpapers/TumasIT/contents/images_dark "$SETUP_SFONDO/contents/images"
-ln -sfn /usr/share/wallpapers/TumasIT/contents/images_dark "$SETUP_SFONDO/contents/images_dark"
-for f in images/5120x2880.jxl images/1440x2960.jxl images_dark/5120x2880.jxl images_dark/1440x2960.jxl; do
-    test -f "$SETUP_SFONDO/contents/$f"
+SETUP_GENERATO="$ARTWORK/generata/plasma-setup"
+test -f "$SETUP_GENERATO/senza-logo"
+for f in metadata.json contents/images/{5120x2880,1440x2960}.jxl contents/images_dark/{5120x2880,1440x2960}.jxl; do
+    install -Dm644 "$SETUP_GENERATO/wallpapers/Default/$f" "$SETUP_SFONDO/$f"
+    test -s "$SETUP_SFONDO/$f"
 done
 test -f /etc/xdg/plasma-workspace/env/tumas-plasma-setup.sh
 # Se una nuova versione di Plasma Setup cambia i nomi che cerca o il confronto,

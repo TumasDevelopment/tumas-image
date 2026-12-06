@@ -16,8 +16,10 @@ RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools libj
 COPY artwork/palettes /artwork/palettes
 COPY artwork/logos /artwork/logos
 COPY artwork/scripts /artwork/scripts
+COPY build_files/tumas-sfondo-setup.py /tumas-sfondo-setup.py
 RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && python3 -I /artwork/scripts/genera.py /artwork /out \
+    && python3 -I /tumas-sfondo-setup.py /out \
     && bash /artwork/scripts/genera-png.sh /out \
     && python3 -I /artwork/scripts/genera-sistema.py /artwork /out
 
