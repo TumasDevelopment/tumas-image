@@ -440,9 +440,12 @@ usando `scripts/windows/qemu/ospite/verifica-correzioni-6.sh`.
   `libnss_altfiles.so.2` e `libnss_files.so.2`, ma manca `etc/nsswitch.conf`.
   Senza quel file glibc legge solo `/etc/group`, che lì ha 9 righe, e non
   arriva mai a `/usr/lib/group`. Nel sistema installato `nsswitch.conf` ha
-  `group: files altfiles systemd`. Serve un nuovo compito: mettere
-  nell'initramfs un `nsswitch.conf` con `altfiles`, o in alternativa i
-  gruppi in `etc/group`.
+  `group: files altfiles systemd`.
+- **Seconda correzione**. Dracut copia nell'initramfs `/etc/nsswitch.conf`
+  dell'immagine, che usa `altfiles` per i gruppi. La costruzione si ferma se
+  il file manca dall'initramfs o se la riga `group:` non contiene `altfiles`.
+- **Da provare con la prossima ISO**. In QEMU, `journalctl -b -p err` non
+  deve mostrare `Failed to resolve group` di `systemd-udevd`.
 
 ### Tema globale e tema di avvio Solarized Chiaro
 

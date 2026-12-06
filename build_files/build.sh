@@ -396,6 +396,11 @@ DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER
 lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt
 # Ferma la costruzione se nell'initramfs manca il file dei gruppi usato da udev.
 grep -q 'usr/lib/group' /tmp/initramfs.txt
+# Senza nsswitch.conf o senza altfiles per i gruppi, glibc legge solo
+# /etc/group e udev non risolve i gruppi di sistema.
+grep -q 'etc/nsswitch.conf' /tmp/initramfs.txt
+lsinitrd -f etc/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt
+grep -q '^group:.*altfiles' /tmp/nsswitch.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
 
 ### 8. Primo avvio, account e installatore

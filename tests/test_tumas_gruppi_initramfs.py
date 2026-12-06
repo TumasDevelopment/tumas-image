@@ -5,7 +5,7 @@ import unittest
 
 RADICE = Path(__file__).resolve().parents[1]
 CONF = RADICE / "system_files/usr/lib/dracut/dracut.conf.d/50-tumas-gruppi.conf"
-GRUPPI = ("sgx", "audio", "video", "lp", "disk", "kvm")
+GRUPPI = ("input", "video", "render", "sgx", "audio", "lp", "disk", "kvm")
 
 
 class TestGruppiInitramfs(unittest.TestCase):
@@ -13,7 +13,9 @@ class TestGruppiInitramfs(unittest.TestCase):
         righe = CONF.read_text(encoding="utf-8").splitlines()
         commenti = "\n".join(riga for riga in righe if riga.lstrip().startswith("#"))
         impostazioni = [riga for riga in righe if riga.strip() and not riga.lstrip().startswith("#")]
-        self.assertEqual(impostazioni, ['install_items+=" /usr/lib/group "'])
+        self.assertEqual(impostazioni, ['install_items+=" /usr/lib/group /etc/nsswitch.conf "'])
+        self.assertIn("nsswitch.conf", commenti)
+        self.assertIn("altfiles", commenti)
         for gruppo in GRUPPI:
             with self.subTest(gruppo=gruppo):
                 self.assertRegex(commenti, rf"\b{gruppo}\b")
@@ -24,7 +26,15 @@ class TestGruppiInitramfs(unittest.TestCase):
         self.assertEqual(len(sezione), 2)
         righe = sezione[0].splitlines()
         elenco = righe.index('lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt')
-        self.assertIn("grep -q 'usr/lib/group' /tmp/initramfs.txt", righe[elenco + 1:])
+        posizione = elenco
+        for comando in (
+            "grep -q 'usr/lib/group' /tmp/initramfs.txt",
+            "grep -q 'etc/nsswitch.conf' /tmp/initramfs.txt",
+            'lsinitrd -f etc/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt',
+            "grep -q '^group:.*altfiles' /tmp/nsswitch.txt",
+            "grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt",
+        ):
+            posizione = righe.index(comando, posizione + 1)
         self.assertIn(
             'DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER" \\',
             righe[:elenco],
@@ -44,7 +54,11 @@ class TestGruppiInitramfs(unittest.TestCase):
             with self.subTest(gruppo=gruppo):
                 self.assertRegex(corretta, rf"\b{gruppo}\b")
                 self.assertNotRegex(aperta, rf"\b{gruppo}\b")
-        self.assertIn("Da provare con la prossima ISO", corretta)
+        for dettaglio in (
+            "Provato: NON basta", "nsswitch.conf", "altfiles", "Da provare con la prossima ISO",
+            "journalctl -b -p err", "Failed to resolve group",
+        ):
+            self.assertIn(dettaglio, corretta)
         for errore in ("tmpfiles", "fchmod", "hostnamed", "plasmalogin-helper"):
             self.assertIn(errore, aperta)
         self.assertIn("Fedora Kinoite 45 senza modifiche", " ".join(aperta.split()))
