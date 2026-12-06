@@ -441,9 +441,13 @@ usando `scripts/windows/qemu/ospite/verifica-correzioni-6.sh`.
   Senza quel file glibc legge solo `/etc/group`, che lì ha 9 righe, e non
   arriva mai a `/usr/lib/group`. Nel sistema installato `nsswitch.conf` ha
   `group: files altfiles systemd`.
-- **Seconda correzione**. Dracut copia nell'initramfs `/etc/nsswitch.conf`
-  dell'immagine, che usa `altfiles` per i gruppi. La costruzione si ferma se
-  il file manca dall'initramfs o se la riga `group:` non contiene `altfiles`.
+- **Seconda correzione**. Nell'immagine base `/etc/nsswitch.conf` è un
+  collegamento a `/etc/authselect/nsswitch.conf` (`authselect-libs`).
+  Dracut copiava solo il collegamento, che restava appeso nell'initramfs.
+  La costruzione del 06/12 si è fermata al controllo di `altfiles`.
+  Ora dracut copia anche il file vero. La costruzione legge
+  `etc/authselect/nsswitch.conf` dall'initramfs e si ferma se il file
+  manca o se la riga `group:` non contiene `altfiles`.
 - **Da provare con la prossima ISO**. In QEMU, `journalctl -b -p err` non
   deve mostrare `Failed to resolve group` di `systemd-udevd`.
 

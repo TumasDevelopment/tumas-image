@@ -13,9 +13,13 @@ class TestGruppiInitramfs(unittest.TestCase):
         righe = CONF.read_text(encoding="utf-8").splitlines()
         commenti = "\n".join(riga for riga in righe if riga.lstrip().startswith("#"))
         impostazioni = [riga for riga in righe if riga.strip() and not riga.lstrip().startswith("#")]
-        self.assertEqual(impostazioni, ['install_items+=" /usr/lib/group /etc/nsswitch.conf "'])
+        self.assertEqual(impostazioni, [
+            'install_items+=" /usr/lib/group /etc/nsswitch.conf /etc/authselect/nsswitch.conf "',
+        ])
         self.assertIn("nsswitch.conf", commenti)
         self.assertIn("altfiles", commenti)
+        self.assertIn("authselect", commenti)
+        self.assertIn("collegamento", commenti)
         for gruppo in GRUPPI:
             with self.subTest(gruppo=gruppo):
                 self.assertRegex(commenti, rf"\b{gruppo}\b")
@@ -30,11 +34,12 @@ class TestGruppiInitramfs(unittest.TestCase):
         for comando in (
             "grep -q 'usr/lib/group' /tmp/initramfs.txt",
             "grep -q 'etc/nsswitch.conf' /tmp/initramfs.txt",
-            'lsinitrd -f etc/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt',
+            'lsinitrd -f etc/authselect/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt',
             "grep -q '^group:.*altfiles' /tmp/nsswitch.txt",
             "grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt",
         ):
             posizione = righe.index(comando, posizione + 1)
+        self.assertNotIn("lsinitrd -f etc/nsswitch.conf ", testo)
         self.assertIn(
             'DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER" \\',
             righe[:elenco],
@@ -55,8 +60,8 @@ class TestGruppiInitramfs(unittest.TestCase):
                 self.assertRegex(corretta, rf"\b{gruppo}\b")
                 self.assertNotRegex(aperta, rf"\b{gruppo}\b")
         for dettaglio in (
-            "Provato: NON basta", "nsswitch.conf", "altfiles", "Da provare con la prossima ISO",
-            "journalctl -b -p err", "Failed to resolve group",
+            "Provato: NON basta", "nsswitch.conf", "altfiles", "authselect", "collegamento",
+            "Da provare con la prossima ISO", "journalctl -b -p err", "Failed to resolve group",
         ):
             self.assertIn(dettaglio, corretta)
         for errore in ("tmpfiles", "fchmod", "hostnamed", "plasmalogin-helper"):
