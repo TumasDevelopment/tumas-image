@@ -353,6 +353,20 @@ build-raw $target_image=("localhost/" + image_name) $tag=default_tag: && (_build
 [group('Build Virtal Machine Image')]
 build-iso $target_image=("localhost/" + image_name) $tag=default_tag: && (_build-bib target_image tag "iso" "disk_config/iso.toml")
 
+# Ritocca una ISO già prodotta da bootc-image-builder
+[group('Build Virtal Machine Image')]
+ritocca-iso $iso="output/bootiso/install.iso" $target_image=("localhost/" + image_name) $tag=default_tag $nuova="output/bootiso/tumas.iso":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    comando=(scripts/ritocca-iso-immagine.sh "${target_image}:${tag}" "$iso" "$nuova" "$VERSIONE_TUMAS")
+    if (( EUID == 0 )); then
+        "${comando[@]}"
+    else
+        sudo "${comando[@]}"
+        sudo chown -- "$(id -u):$(id -g)" "$nuova"
+    fi
+
 # Rebuild a QCOW2 virtual machine image
 [group('Build Virtal Machine Image')]
 rebuild-qcow2 $target_image=("localhost/" + image_name) $tag=default_tag: && (_rebuild-bib target_image tag "qcow2" "disk_config/disk.toml")
