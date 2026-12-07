@@ -17,8 +17,9 @@
 #   trovare il disco dell'installatore;
 # - mette la versione di Tumas OS nelle voci del menu di avvio;
 # - aggiunge images/product.img, che l'initrd di Anaconda copia sopra
-#   l'installatore: .buildstamp con la versione di Tumas OS (titolo
-#   dell'installatore) e la grafica di Anaconda al posto di quella di Fedora;
+#   l'installatore: .buildstamp con la versione per l'interfaccia di Anaconda
+#   (l'ultimo punto diventa un trattino basso se ci sono almeno due punti)
+#   e la grafica di Anaconda al posto di quella di Fedora;
 # - rifà la partizione EFI aggiunta in coda alla ISO (copia di efiboot.img: è
 #   quella che avviano i PC UEFI);
 # - impianta di nuovo la somma MD5, che la voce "Test this media" controlla.
@@ -41,6 +42,11 @@ done
 for s in xorriso mtype mcopy mdir mdel unsquashfs cpio gzip implantisomd5 checkisomd5 blkid cmp python3; do
     command -v "$s" > /dev/null || errore "manca il programma $s (scripts/windows/prepara-distro.sh configura)."
 done
+if ! versione_interfaccia="$(python3 -I \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../versione-interfaccia.py" "$versione")" \
+    || [[ -z $versione_interfaccia ]]; then
+    errore "non riesco a ricavare la versione per l'interfaccia di Anaconda."
+fi
 
 # La ISO di partenza deve essere quella che questo script conosce: se
 # bootc-image-builder cambia formato, meglio fermarsi che ritoccare a metà.
@@ -113,9 +119,9 @@ fi
 unsquashfs -q -n -d "$lavoro/stage2" "$lavoro/install.img" .buildstamp > /dev/null
 [[ -s $lavoro/stage2/.buildstamp ]] || errore "install.img non contiene .buildstamp."
 install -d -m 755 "$lavoro/product/usr/share/anaconda/pixmaps"
-sed -E "s/^(version[[:space:]]*=[[:space:]]*).*/\1${versione}/" \
+sed -E "s/^(version[[:space:]]*=[[:space:]]*).*/\1${versione_interfaccia}/" \
     "$lavoro/stage2/.buildstamp" > "$lavoro/product/.buildstamp"
-grep -q -x "version = ${versione}" "$lavoro/product/.buildstamp" \
+grep -q -x -F "version = ${versione_interfaccia}" "$lavoro/product/.buildstamp" \
     || errore "non sono riuscito a mettere la versione in .buildstamp."
 for f in "${pixmaps[@]}"; do
     install -m 644 "$grafica/$f" "$lavoro/product/usr/share/anaconda/pixmaps/$f"
@@ -184,8 +190,8 @@ cmp -s "$lavoro/verifica-efi.cfg" "$lavoro/grub-efi.cfg" || errore "EFI/BOOT/gru
 cmp -s "$lavoro/verifica-bios.cfg" "$lavoro/grub-bios.cfg" || errore "boot/grub2/grub.cfg diverso."
 cmp -s "$lavoro/verifica-efiboot.img" "$lavoro/efiboot.img" || errore "images/efiboot.img diverso."
 python3 -I "$(dirname -- "${BASH_SOURCE[0]}")/../controlla-buildstamp.py" \
-    "$lavoro/verifica-product.img" "$versione" \
-    || errore "images/product.img non contiene .buildstamp con la versione $versione."
+    "$lavoro/verifica-product.img" "$versione_interfaccia" \
+    || errore "images/product.img: .buildstamp senza versione $versione_interfaccia."
 cmp -s "$lavoro/verifica-product.img" "$lavoro/product.img" || errore "images/product.img diverso."
 echo "  ok  grub.cfg, efiboot.img e product.img nella ISO nuova"
 gzip -dc "$lavoro/verifica-product.img" | cpio --quiet -t | sed 's/^/        /'
