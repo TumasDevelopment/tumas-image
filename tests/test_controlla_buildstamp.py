@@ -93,6 +93,25 @@ class TestControllaBuildstamp(unittest.TestCase):
         self.immagine.write_bytes(gzip.compress(voce))
         self.verifica_errore("cpio newc non valido o troncato")
 
+    def test_ritocca_iso_scrive_la_versione_interfaccia(self):
+        testo = RITOCCA_ISO.read_text(encoding="utf-8").replace("\\\n", "")
+        calcolo = next(
+            riga for riga in testo.splitlines()
+            if 'versione_interfaccia="$(python3 -I' in riga
+        )
+        self.assertIn('/../versione-interfaccia.py" "$versione"', calcolo)
+        scrittura = next(
+            riga for riga in testo.splitlines()
+            if riga.startswith("sed -E ") and '> "$lavoro/product/.buildstamp"' in riga
+        )
+        self.assertIn(r'\1${versione_interfaccia}/"', scrittura)
+        self.assertLess(testo.index(calcolo), testo.index(scrittura))
+        self.assertIn(
+            'grep -q -x -F "version = ${versione_interfaccia}" '
+            '"$lavoro/product/.buildstamp"',
+            testo,
+        )
+
     def test_ritocca_iso_controlla_la_copia_estratta(self):
         testo = RITOCCA_ISO.read_text(encoding="utf-8")
         chiamata = next(riga for riga in testo.splitlines() if "controlla-buildstamp.py" in riga)
@@ -102,8 +121,9 @@ class TestControllaBuildstamp(unittest.TestCase):
         self.assertLess(testo.index(estrazione), testo.index(chiamata))
         self.assertLess(testo.index(chiamata), testo.index(spostamento))
         argomenti, errore = testo.split(chiamata, 1)[1].splitlines()[1:3]
-        self.assertIn('"$lavoro/verifica-product.img" "$versione"', argomenti)
+        self.assertIn('"$lavoro/verifica-product.img" "$versione_interfaccia"', argomenti)
         self.assertIn(
-            '|| errore "images/product.img non contiene .buildstamp con la versione $versione."',
+            '|| errore "images/product.img: .buildstamp senza versione '
+            '$versione_interfaccia."',
             errore,
         )
