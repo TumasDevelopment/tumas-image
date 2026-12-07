@@ -15,7 +15,8 @@ DATA_BUILD="${DATA_BUILD:-sviluppo}"
 # marchi Fedora per i sistemi derivati. Entrambi forniscono "system-logos".
 dnf5 -y swap fedora-logos generic-logos
 # Font del terminale (Public Sans, font dell'interfaccia, arriva da tumas-artwork).
-dnf5 -y install jetbrains-mono-fonts-all
+# Il tema Plymouth script usa il plugin per mostrare in italiano la richiesta della passphrase.
+dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -373,6 +374,8 @@ cp -a "$SISTEMA/plymouth/." "$TEMA_AVVIO/"
 for f in entry bullet lock capslock keyboard keymap-render; do
     install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$TEMA_AVVIO/$f.png"
 done
+grep -qx 'ModuleName=script' "$TEMA_AVVIO/tumas-it.plymouth"
+test -f "$TEMA_AVVIO/tumas-it.script"
 # Temi di avvio delle altre palette: installati ma non nell'initramfs. Si
 # scelgono con "plymouth-set-default-theme -R <id>", che rigenera l'initramfs.
 for riga in "${TEMI_GLOBALI[@]}"; do
@@ -403,6 +406,8 @@ grep -q 'etc/nsswitch.conf' /tmp/initramfs.txt
 lsinitrd -f etc/authselect/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt
 grep -q '^group:.*altfiles' /tmp/nsswitch.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
+grep -q 'usr/lib64/plymouth/script.so' /tmp/initramfs.txt
+grep -q 'usr/share/plymouth/themes/tumas-it/tumas-it.script' /tmp/initramfs.txt
 
 ### 8. Primo avvio, account e installatore
 # Nei testi italiani di Plasma, "KWallet" e "Portafogli di KDE" diventano
