@@ -88,6 +88,39 @@ jobs:
           types: ${{ matrix.disk-type }}
           additional-args: --use-librepo=True
 
+      - name: Ritocca la ISO con la grafica di Tumas
+        if: matrix.disk-type == 'anaconda-iso' && inputs.platform != 'arm64'
+        shell: bash
+        env:
+          OUTPUT_DIR: ${{ steps.build.outputs.output-directory }}
+        run: |
+          set -euo pipefail
+          ISO="${OUTPUT_DIR}/bootiso/install.iso"
+          NUOVA="${OUTPUT_DIR}/bootiso/tumas.iso"
+          if ! test -s "$ISO"; then
+            echo "ISO originale mancante o vuota: $ISO" >&2
+            exit 1
+          fi
+
+          IMAGE="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          source image-template.env
+          : "${VERSIONE_TUMAS:?VERSIONE_TUMAS mancante o vuota in image-template.env}"
+
+          sudo apt-get update
+          sudo apt-get install -y xorriso mtools cpio squashfs-tools isomd5sum
+          sudo podman image exists "$IMAGE" || sudo podman pull "$IMAGE"
+          sudo scripts/ritocca-iso-immagine.sh "$IMAGE" "$ISO" "$NUOVA" "$VERSIONE_TUMAS"
+          sudo mv -f "$NUOVA" "$ISO"
+          sudo chown "$(id -u):$(id -g)" "$ISO"
+          chmod u+rw "$ISO"
+
+          if [[ -f "${ISO}.sha256" ]]; then
+            sudo chown "$(id -u):$(id -g)" "${ISO}.sha256"
+            chmod u+rw "${ISO}.sha256"
+            cd "$(dirname "$ISO")"
+            sha256sum install.iso > install.iso.sha256
+          fi
+
       - name: Upload disk images and Checksum to Job Artifacts
         if: inputs.upload-to-s3 != true && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
