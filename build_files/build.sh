@@ -370,10 +370,16 @@ ls /usr/share/wallpapers
 TEMA_AVVIO=/usr/share/plymouth/themes/tumas-it
 install -d "$TEMA_AVVIO"
 cp -a "$SISTEMA/plymouth/." "$TEMA_AVVIO/"
-# Immagini del dialogo della password (dischi cifrati): quelle neutre di spinner.
-for f in entry bullet lock capslock keyboard keymap-render; do
+# Per il campo password e i pallini si usa spinner se manca l'immagine del tema.
+for f in entry bullet; do
+    test -f "$SISTEMA/plymouth/$f.png" ||
+        install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$TEMA_AVVIO/$f.png"
+done
+for f in lock capslock keyboard keymap-render; do
     install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$TEMA_AVVIO/$f.png"
 done
+test -f "$TEMA_AVVIO/entry.png"
+test -f "$TEMA_AVVIO/bullet.png"
 grep -qx 'ModuleName=script' "$TEMA_AVVIO/tumas-it.plymouth"
 test -f "$TEMA_AVVIO/tumas-it.script"
 # Temi di avvio delle altre palette: installati ma non nell'initramfs. Si
@@ -384,9 +390,15 @@ for riga in "${TEMI_GLOBALI[@]}"; do
     tema=/usr/share/plymouth/themes/$id
     install -d "$tema"
     cp -a "$ARTWORK/generata/sistema/$id/plymouth/." "$tema/"
-    for f in entry bullet lock capslock keyboard keymap-render; do
+    for f in entry bullet; do
+        test -f "$ARTWORK/generata/sistema/$id/plymouth/$f.png" ||
+            install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$tema/$f.png"
+    done
+    for f in lock capslock keyboard keymap-render; do
         install -m644 "/usr/share/plymouth/themes/spinner/$f.png" "$tema/$f.png"
     done
+    test -f "$tema/entry.png"
+    test -f "$tema/bullet.png"
     grep -qx "ImageDir=$tema" "$tema/$id.plymouth"
 done
 sed -i 's/^Theme=.*/Theme=tumas-it/' /usr/share/plymouth/plymouthd.defaults
@@ -406,6 +418,8 @@ grep -q 'etc/nsswitch.conf' /tmp/initramfs.txt
 lsinitrd -f etc/authselect/nsswitch.conf "/usr/lib/modules/$KVER/initramfs.img" > /tmp/nsswitch.txt
 grep -q '^group:.*altfiles' /tmp/nsswitch.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/throbber-0060.png' /tmp/initramfs.txt
+grep -q 'usr/share/plymouth/themes/tumas-it/entry.png' /tmp/initramfs.txt
+grep -q 'usr/share/plymouth/themes/tumas-it/bullet.png' /tmp/initramfs.txt
 grep -q 'usr/lib64/plymouth/script.so' /tmp/initramfs.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/tumas-it.script' /tmp/initramfs.txt
 
