@@ -61,10 +61,13 @@ class TestGruppiInitramfs(unittest.TestCase):
                 self.assertNotRegex(aperta, rf"\b{gruppo}\b")
         for dettaglio in (
             "Provato: NON basta", "nsswitch.conf", "altfiles", "authselect", "collegamento",
-            "Da provare con la prossima ISO", "journalctl -b -p err", "Failed to resolve group",
+            "Verificato", "07/12/2026", "c808d33", "0 righe",
+            "journalctl -b -p err", "Failed to resolve group",
         ):
             self.assertIn(dettaglio, corretta)
-        for errore in ("tmpfiles", "fchmod", "hostnamed", "plasmalogin-helper"):
+        self.assertNotIn("Da provare con la prossima ISO", corretta)
+        self.assertNotIn("Failed to resolve group", aperta)
+        for errore in ("TDX", "tmpfiles", "fchmod", "hostnamed", "plasmalogin-helper"):
             self.assertIn(errore, aperta)
         self.assertIn("Fedora Kinoite 45 senza modifiche", " ".join(aperta.split()))
 

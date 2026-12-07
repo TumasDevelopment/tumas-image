@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 05/12/2026
+Ultimo aggiornamento: 07/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -448,8 +448,9 @@ usando `scripts/windows/qemu/ospite/verifica-correzioni-6.sh`.
   Ora dracut copia anche il file vero. La costruzione legge
   `etc/authselect/nsswitch.conf` dall'initramfs e si ferma se il file
   manca o se la riga `group:` non contiene `altfiles`.
-- **Da provare con la prossima ISO**. In QEMU, `journalctl -b -p err` non
-  deve mostrare `Failed to resolve group` di `systemd-udevd`.
+- **Verificato**. Nella prova in QEMU del 07/12/2026 con la ISO di `c808d33`
+  e disco cifrato, `journalctl -b -p err` mostra 0 righe
+  `Failed to resolve group` (erano 52 con la ISO di `e38aed4`).
 
 ### Tema globale e tema di avvio Solarized Chiaro
 
@@ -518,6 +519,8 @@ Le voci sono in ordine di importanza.
 
 - **Cosa succede**: `systemctl --failed` non elenca unità di sistema, ma nel
   journal ci sono questi errori:
+  - TDX non è supportato dall'host di prova. Il messaggio dipende dall'host,
+    non da Tumas;
   - tmpfiles dice che `/home`, `/srv` e `/root` "already exists and is not a
     directory";
   - "fchmod() of / failed: Read-only file system";
@@ -527,11 +530,6 @@ Le voci sono in ordine di importanza.
   - `plasmalogin-helper` avvisa che la lingua è `C` con codifica
     `ANSI_X3.4-1968`. È un avviso di Qt.
 
-  Restano anche 52 righe `Failed to resolve group` di udev nell'initramfs.
-  La correzione del sesto giro non basta: vedi "Gruppi di sistema
-  nell'initramfs".
-  L'unità utente `grub-boot-success.service`, che falliva due minuti dopo
-  ogni accesso, è corretta nel ramo `windows/correzioni-2`.
 - **Perché**:
   - tmpfiles e fchmod: è normale su ostree con composefs. `/home`, `/srv` e
     `/root` sono collegamenti verso `/var`, e la radice è in sola lettura;
