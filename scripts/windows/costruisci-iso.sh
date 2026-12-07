@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Costruisce la ISO x86_64 di Tumas OS nella distro WSL di costruzione.
 # Di solito lo lancia scripts/windows/costruisci-iso.ps1, come root.
+# Per impostazione predefinita scarica da ghcr l'immagine pubblicata dalla CI
+# per il commit scelto, con il tag <DEFAULT_TAG>-<commitbreve> (oggi latest-<commitbreve>).
 #
-# Uso: costruisci-iso.sh <tumas-image> <tumas-artwork> <uscita> [rif. immagine] [rif. grafica]
+# Uso: costruisci-iso.sh [--immagine-locale] <tumas-image> <tumas-artwork> <uscita> [rif. immagine] [rif. grafica]
+#   --immagine-locale: costruisce l'immagine in locale invece di scaricarla da ghcr
 #   <tumas-image>, <tumas-artwork>: i repository di Windows visti da WSL (/mnt/d/...)
 #   <uscita>: cartella in cui copiare la ISO, anche questa su Windows
 #   riferimenti: ramo, tag o commit da costruire (predefinito: main)
@@ -13,6 +16,12 @@
 # Dopo bootc-image-builder la ISO passa da scripts/windows/ritocca-iso.sh, che
 # le dà etichetta, versione e grafica di Tumas OS.
 set -euo pipefail
+
+immagine_locale=0
+if [[ ${1:-} == --immagine-locale ]]; then
+    immagine_locale=1
+    shift
+fi
 
 repo_immagine="${1:?indica il repository tumas-image}"
 repo_grafica="${2:?indica il repository tumas-artwork}"
@@ -30,7 +39,7 @@ if ! command -v python3 > /dev/null; then
     exit 1
 fi
 
-# L'analizzatore fa parte dello script di avvio e serve anche per i commit precedenti.
+# Gli helper vengono dalla copia di avvio per funzionare anche con i commit precedenti.
 radice_avvio="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 mkdir -p "$uscita/log"
@@ -70,14 +79,35 @@ aggiorna_copia "$repo_grafica" "$lavoro/tumas-artwork" "$rif_grafica"
 cd "$lavoro/tumas-image"
 # shellcheck source=/dev/null
 source image-template.env
-immagine="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
 base="$(awk 'toupper($1) == "FROM" { ultima = $2 } END { print ultima }' Containerfile)"
 
-fase "Grafica (scripts/prepara-grafica.sh)"
-scripts/prepara-grafica.sh "$lavoro/tumas-artwork"
+if (( immagine_locale )); then
+    fase "Grafica (scripts/prepara-grafica.sh)"
+    scripts/prepara-grafica.sh "$lavoro/tumas-artwork"
 
-fase "Immagine (just build)"
-just build
+    fase "Immagine (just build)"
+    just build
+    immagine="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
+    digest="$(podman image inspect --format '{{.Digest}}' "$immagine")"
+    if [[ -z $digest ]]; then
+        digest="$(podman image inspect --format '{{.Id}}' "$immagine")"
+    fi
+    origine="costruita in locale"
+else
+    fase "Immagine pubblicata dalla CI"
+    commit="$(git rev-parse --short HEAD)"
+    riferimento="$(python3 -I "$radice_avvio/scripts/immagine-pubblicata.py" "$REPO_ORGANIZATION" "$IMAGE_NAME" "$DEFAULT_TAG" "$commit")"
+    if ! podman pull --quiet "$riferimento"; then
+        echo "Impossibile scaricare $riferimento. Aspetta che la CI pubblichi il tag o usa --immagine-locale." >&2
+        exit 1
+    fi
+    if ! digest="$(podman image inspect --format '{{.Digest}}' "$riferimento")" || [[ -z $digest ]]; then
+        echo "Impossibile ottenere il digest dell'immagine pubblicata $riferimento." >&2
+        exit 1
+    fi
+    immagine="$riferimento@$digest"
+    origine="pubblicata dalla CI"
+fi
 
 fase "ISO (bootc-image-builder)"
 rm -rf output
@@ -165,6 +195,7 @@ fi
     echo "$avvisi"
     echo "Costruita: $(date -u '+%d/%m/%Y %H:%M') UTC"
     echo "tumas-image: $rif_immagine @ $(git log -1 --format='%H %s')"
+    echo "Immagine: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$immagine" "$digest") ($origine)"
     echo "tumas-artwork: $rif_grafica @ $(git -C "$lavoro/tumas-artwork" log -1 --format='%H %s')"
     digest_base="$(podman image inspect --format '{{.Digest}}' "$base" 2>/dev/null)" || digest_base='?'
     echo "Immagine base: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$base" "$digest_base")"

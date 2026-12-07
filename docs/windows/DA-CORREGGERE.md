@@ -505,6 +505,25 @@ mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
   richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
   l'accesso riescono.
 
+## Corretto con il giro 0.1.11
+
+### La ISO si costruisce dall'immagine pubblicata dalla CI
+
+- **Era così**. La ISO 0.1.10 conteneva l'immagine costruita sul PC. Il primo
+  `bootc upgrade` scaricava circa 3,1 GB anche a parità di commit.
+- **Correzione**. Per impostazione predefinita lo script scarica da ghcr, con
+  pull anonimo, l'immagine pubblicata per il commit scelto. Il tag unico è
+  `<DEFAULT_TAG>-<commitbreve>` (oggi `latest-<commitbreve>`). È il tag che
+  la CI carica per primo, prima di spostare gli altri. Lo script ha smesso di
+  usare il tag con la data perché la CI e la costruzione della ISO possono
+  cadere in giorni diversi.
+  Se il tag manca, lo script si ferma e propone di aspettare la CI o usare
+  `--immagine-locale`. La ISO usa il digest dell'immagine scaricata. Il
+  `.iso.txt` riporta l'origine e il digest dell'immagine usata.
+- **Workflow della CI**. `.github/workflows/build-disk.yml` usa già
+  `ghcr.io/...:latest` e non è stato modificato.
+- **Da verificare**. La prova effettiva sarà la prossima ISO.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
