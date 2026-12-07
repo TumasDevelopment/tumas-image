@@ -615,6 +615,24 @@ Le voci sono in ordine di importanza.
   ISO, `os-release` e `VERSIONE_TUMAS` conservano i punti (`0.1.9`).
   Da verificare con la prossima ISO.
 
+### bootc-image-builder: la `latest` del 07/12/2026 rompe la costruzione
+
+- **Cosa succede** — Il 07/12/2026 alle 13:01 UTC è uscita una nuova
+  `latest` di bootc-image-builder. Con questa versione due costruzioni
+  della 0.1.9 si sono fermate in `org.osbuild.rpm` con l'errore
+  `error reading from file sha256:ca45de83…`.
+- **Perché** — `BIB_IMAGE` puntava a `:latest`, quindi `podman run --pull=newer`
+  poteva scaricare una versione diversa tra due costruzioni. Con il digest
+  delle ISO 0.1.0–0.1.8,
+  `sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`,
+  la prova diagnostica in WSL sulla stessa immagine ha superato la fase RPM.
+- **Cosa fare** — La 0.1.9 si costruisce con `BIB_IMAGE` fissato a quel digest
+  in `image-template.env` e in `.github/workflows/build-disk.yml`.
+  `tests/test_bib_fisso.py` impedisce il ritorno a `latest` e controlla che
+  i due riferimenti coincidano. Riprovare `latest` solo dopo una pubblicazione
+  corretta. Per aggiornare bootc-image-builder, cambiare il digest in entrambi
+  i file, verificare che una ISO si costruisca e aggiornare il test.
+
 ## Appunti per il futuro
 
 ### Pubblicare l'immagine su ghcr, perché `bootc upgrade` funzioni
