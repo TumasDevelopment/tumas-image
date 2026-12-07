@@ -537,6 +537,35 @@ La prova sarà la prossima immagine pubblicata dalla CI.
   `ghcr.io/...:latest` e non è stato modificato.
 - **Da verificare**. La prova effettiva sarà la prossima ISO.
 
+### Avviso "fstab has been modified" a ogni comando bootc
+
+A ogni comando bootc compariva l'avviso `mount: (hint) your fstab has been
+modified, but systemd still uses the old version`.
+`bootc-fstab-edit.service` riscriveva `/etc/fstab` a ogni avvio.
+In bootc 1.17.1 il generatore avvia il fixup quando trova il marcatore di
+Anaconda e manca quello di bootc, anche se la riga della radice è già
+commentata. [Issue bootc 2592](https://github.com/bootc-dev/bootc/issues/2592)
+
+Nelle nuove installazioni il kickstart commenta la riga della radice e
+inserisce subito sopra, una sola volta, `# Updated by bootc-fstab-edit.service`.
+
+Sui sistemi già installati basta aggiungere la stessa riga a mano. Il comando
+la aggiunge solo se manca, senza richiedere un servizio nell'immagine.
+
+```sh
+grep -qxE '[[:space:]]*# Updated by bootc-fstab-edit[.]service[[:space:]]*' /etc/fstab ||
+  echo '# Updated by bootc-fstab-edit.service' | sudo tee -a /etc/fstab
+```
+
+Il fix upstream incluso in bootc 1.17.4 rende superfluo questo passaggio
+quando `/etc/fstab` ha una riga della radice attiva con l'opzione `ro`.
+Per la radice commentata di Tumas OS il marcatore serve anche in 1.17.4.
+[Sorgente di bootc 1.17.4](https://github.com/bootc-dev/bootc/blob/v1.17.4/crates/lib/src/generator.rs#L38-L64)
+
+La prova sarà con la prossima ISO. Dopo un riavvio, si verifica che il
+servizio non abbia riscritto `/etc/fstab` e che un comando bootc non mostri
+più l'avviso.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

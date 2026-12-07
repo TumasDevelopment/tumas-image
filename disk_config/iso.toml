@@ -18,7 +18,37 @@ bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registr
 # La radice è composefs e la monta l'initramfs: la riga "/" che Anaconda scrive in
 # /etc/fstab fa fallire systemd-remount-fs a ogni avvio. Si commenta, riscrivendo
 # lo stesso file (restano inode ed etichetta SELinux).
-if awk '$1 !~ /^#/ && $2 == "/" { print "# Tumas OS: radice composefs montata da ostree-prepare-root (systemd-remount-fs)"; print "# " $0; next } { print }' /etc/fstab > /tmp/fstab.tumas && test -s /tmp/fstab.tumas; then
+# Il marcatore evita che il generatore di bootc 1.17.1 avvii il fixup a ogni
+# avvio (workaround upstream, issue 2592). Il fix in bootc 1.17.4 riconosce
+# la voce della radice attiva con ro. Qui la voce è commentata.
+if awk '
+  BEGIN {
+    marcatore = "# Updated by bootc-fstab-edit.service"
+    # Legge il file intero per conservare anche un eventuale a capo finale.
+    RS = sprintf("%c", 0)
+  }
+  {
+    totale = split($0, righe, ORS)
+    for (i = 1; i <= totale; i++) {
+      riga = righe[i]
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", riga)
+      if (riga == marcatore)
+        presente = 1
+    }
+    for (i = 1; i <= totale; i++) {
+      $0 = righe[i]
+      if ($1 !~ /^#/ && $2 == "/") {
+        print "# Tumas OS: radice composefs montata da ostree-prepare-root (systemd-remount-fs)"
+        if (!presente) {
+          print marcatore
+          presente = 1
+        }
+        printf "# "
+      }
+      printf "%s%s", $0, (i < totale ? ORS : "")
+    }
+  }
+' /etc/fstab > /tmp/fstab.tumas && test -s /tmp/fstab.tumas; then
   cat /tmp/fstab.tumas > /etc/fstab
 fi
 rm -f /tmp/fstab.tumas
