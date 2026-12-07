@@ -7,13 +7,15 @@
     prepara-ambiente.ps1. Lo script Linux:
       1. aggiorna le copie Linux di tumas-image e tumas-artwork (in /root/TumasOS)
          dai repository di Windows, sul ramo chiesto;
-      2. genera la grafica e costruisce l'immagine con "just build";
+      2. scarica da ghcr l'immagine pubblicata dalla CI per il commit scelto,
+         identificata dal tag <DEFAULT_TAG>-<commitbreve>.
+         Con -ImmagineLocale genera la grafica e costruisce l'immagine con "just build";
       3. crea la ISO con bootc-image-builder e disk_config/iso.toml;
       4. la ritocca con scripts/windows/ritocca-iso.sh: etichetta
          Tumas-S-dvd-x86_64-<versione>, versione di Tumas OS nel menu di avvio e
          nell'installatore, grafica di Anaconda;
       5. copia la ISO nella cartella di uscita, con la somma SHA256 e un file .txt
-         che dice da quali commit viene.
+         che riporta commit, origine e digest dell'immagine usata.
     Si costruiscono solo i commit salvati: le modifiche non salvate restano fuori.
     La prima volta scarica qualche GB di immagini (kinoite:45 e
     bootc-image-builder). Su un PC desktop recente con una connessione veloce
@@ -32,18 +34,25 @@
 .PARAMETER Distro
     Distro WSL di costruzione. Predefinita: TumasOS-build.
 
+.PARAMETER ImmagineLocale
+    Genera la grafica e costruisce l'immagine in locale con "just build".
+
 .EXAMPLE
     .\scripts\windows\costruisci-iso.ps1
 
 .EXAMPLE
     .\scripts\windows\costruisci-iso.ps1 -Ramo proposta/fase-2 -RamoGrafica proposta/fase-2
+
+.EXAMPLE
+    .\scripts\windows\costruisci-iso.ps1 -ImmagineLocale
 #>
 [CmdletBinding()]
 param(
     [string]$Ramo = 'main',
     [string]$RamoGrafica = 'main',
     [string]$Uscita,
-    [string]$Distro = 'TumasOS-build'
+    [string]$Distro = 'TumasOS-build',
+    [switch]$ImmagineLocale
 )
 
 Set-StrictMode -Version Latest
@@ -68,7 +77,9 @@ $script = Get-ScriptWsl (Join-Path $PSScriptRoot 'costruisci-iso.sh')
 $inizio = Get-Date
 Write-Host "Costruisco Tumas OS (tumas-image: $Ramo, tumas-artwork: $RamoGrafica) nella distro $Distro."
 
-& wsl.exe --distribution $Distro --user root -- bash $script `
+$opzioniBash = @()
+if ($ImmagineLocale) { $opzioniBash = @('--immagine-locale') }
+& wsl.exe --distribution $Distro --user root -- bash $script @opzioniBash `
     (ConvertTo-PercorsoWsl $repoImmagine) (ConvertTo-PercorsoWsl $repoGrafica) `
     (ConvertTo-PercorsoWsl $Uscita) $Ramo $RamoGrafica
 if ($LASTEXITCODE -ne 0) {
