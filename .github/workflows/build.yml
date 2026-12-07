@@ -28,7 +28,8 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.brand_name}}-${{ inputs.stream_name }}
-  cancel-in-progress: true
+  # Su main non si annulla una costruzione a metà, tra il caricamento e la firma.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_push:
@@ -38,7 +39,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write
 
     steps:
       # These stage versions are pinned by https://github.com/renovatebot/renovate
@@ -151,9 +151,14 @@ jobs:
           ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
         run: |
           set -euox pipefail
-          for tag in ${ALIAS_TAGS}; do
-            podman push --digestfile=/tmp/digestfile ${IMAGE_NAME}:${tag} ${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
-          done
+          # Prima solo il tag unico di questo commit: gli altri tag, latest
+          # compreso, si spostano dopo la firma e la verifica ("Move alias tags").
+          unico="${DEFAULT_TAG}-$(git rev-parse --short HEAD)"
+          if [[ " ${ALIAS_TAGS} " != *" ${unico} "* ]]; then
+            echo "ERRORE: manca il tag unico ${unico} (albero non pulito?)" >&2
+            exit 1
+          fi
+          podman push --digestfile=/tmp/digestfile ${IMAGE_NAME}:${unico} ${IMAGE_REGISTRY}/${IMAGE_NAME}:${unico}
 
           digest=$(< /tmp/digestfile)
 
@@ -182,4 +187,39 @@ jobs:
           # https://github.com/coreos/rpm-ostree/issues/5509
           # use old bundle format, so we can use newer cosign 3.X.X instead of 2.X.X
           cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY ${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}
+
+      # La firma deve corrispondere a cosign.pub, la chiave che i sistemi
+      # installati usano per accettare gli aggiornamenti.
+      - name: Verify signature
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          DIGEST: ${{ steps.push-image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign verify --key cosign.pub ${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST} > /dev/null
+
+      # Solo ora gli altri tag (latest compreso) puntano alla nuova immagine:
+      # skopeo li copia dal digest firmato e verificato dentro il registro,
+      # senza ricaricare l'immagine. Un run vecchio rilanciato non li sposta.
+      - name: Move alias tags
+        if: vars.PUBBLICA_IMMAGINE == 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
+          DIGEST: ${{ steps.push-image.outputs.digest }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euox pipefail
+          testa=$(git ls-remote origin "refs/heads/${DEFAULT_BRANCH}" | cut -f1)
+          if [[ "${testa}" != "${GITHUB_SHA}" ]]; then
+            echo "::notice::${GITHUB_SHA} non è più la testa di ${DEFAULT_BRANCH}: i tag restano dove sono"
+            exit 0
+          fi
+          command -v skopeo || { sudo apt-get update && sudo apt-get install -y skopeo; }
+          for tag in ${ALIAS_TAGS}; do
+            skopeo copy --preserve-digests docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST} docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
+            if [[ "$(skopeo inspect --raw docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag} | sha256sum | cut -d' ' -f1)" != "${DIGEST#sha256:}" ]]; then
+              echo "ERRORE: ${tag} ha un digest diverso da quello firmato" >&2
+              exit 1
+            fi
+          done
 
