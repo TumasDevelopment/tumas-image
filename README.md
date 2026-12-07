@@ -50,6 +50,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
 | `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL), VM di prova in VMware Workstation e strumenti di prova QEMU e VNC |
 | `docs/windows/` | Riassunto del lavoro su Windows (`RIASSUNTO.md`) e cose rimaste da correggere (`DA-CORREGGERE.md`) |
+| `docs/arm/` | Appunti sulla variante ARM64 provata sul Mac (`APPUNTI-MAC.md`), sospesa fino alla 1.0 x86_64 |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
 
