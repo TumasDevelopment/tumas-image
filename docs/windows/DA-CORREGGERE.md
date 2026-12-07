@@ -466,9 +466,44 @@ usando `scripts/windows/qemu/ospite/verifica-correzioni-6.sh`.
   tema Plymouth `solarized-chiaro`, che compare in
   `plymouth-set-default-theme --list`. `plasma-apply-lookandfeel -a
   org.tumas.solarizedchiaro.desktop` applica il tema chiaro.
-- **Non provato**: la scelta del tema di avvio con
-  `plymouth-set-default-theme -R solarized-chiaro` seguita da un riavvio. Su
-  ostree l'initramfs sta in `/usr`, quindi `-R` probabilmente non basta.
+- **Verificato**: nella prova della ISO 0.1.8,
+  `sudo plymouth-set-default-theme -R solarized-chiaro` scrive
+  `Theme=solarized-chiaro` in `/etc/plymouth/plymouthd.conf`, ma su bootc
+  il comando fallisce perché dracut non può scrivere in `/boot/efi/...`.
+  Su bootc si rigenera l'initramfs con `sudo rpm-ostree initramfs --enable`.
+  Il comando è riuscito e al riavvio è comparsa la richiesta della
+  passphrase in italiano con il tema Solarized Chiaro.
+
+## Corretto con il giro 0.1.8
+
+`main` di tumas-image `c3d1476` con la grafica di `main` di tumas-artwork
+`877317b`. La ISO `tumas-os-0.1.8-20261207-c3d1476-x86_64.iso`, costruita
+il 07/12/2026, è stata provata lo stesso giorno in QEMU con installazione
+da zero e disco cifrato (LUKS). I controlli di `build.sh` sono passati.
+GRUB e l'installatore mostrano "Install Tumas OS 0.1.8" e il `.buildstamp`
+contiene `version = 0.1.8`. Plasma Setup ha creato l'utente, l'accesso è
+riuscito e Konsole mostra "Tumas OS 0.1.8 Alpha". Restano aperti il campo
+della passphrase scuro sul tema chiaro e l'intestazione di Anaconda, che
+mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
+
+### Passphrase in italiano all'avvio
+
+- **Era così**: con il disco cifrato, Plymouth mostrava il testo fisso in
+  inglese fornito da `systemd-cryptsetup`. Il tema `two-step` non aveva un
+  testo proprio per la richiesta.
+- **Correzione**: i temi di avvio usano il plugin `script`, che disegna la
+  richiesta in italiano. `build.sh` installa `plymouth-plugin-script`,
+  controlla `ModuleName=script` in `tumas-it.plymouth` e verifica che
+  `tumas-it.script` sia nel tema. Controlla anche che `script.so` e
+  `tumas-it.script` siano nell'initramfs.
+- **Verificato**: con `tumas-it` compare «Inserisci la passphrase per
+  sbloccare il disco» e lo sblocco con la tastiera italiana riesce.
+  `sudo plymouth-set-default-theme -R solarized-chiaro` fallisce su bootc
+  perché dracut non può scrivere in `/boot/efi/...`. Il comando scrive
+  comunque `Theme=solarized-chiaro` in `/etc/plymouth/plymouthd.conf`.
+  `sudo rpm-ostree initramfs --enable` riesce e, dopo il riavvio, la
+  richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
+  l'accesso riescono.
 
 ## Ancora da correggere
 
@@ -507,20 +542,6 @@ Le voci sono in ordine di importanza.
   2. Ripetere le verifiche di RIASSUNTO.md, più quelle proprie di VMware:
      open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
      VMware.
-
-### Richiesta della passphrase in inglese all'avvio
-
-- **Cosa succede**: con il disco cifrato, la schermata di Plymouth che
-  chiede la passphrase all'avvio ha il testo in inglese.
-- **Perché**: `systemd-cryptsetup` fornisce un testo fisso in inglese. Il tema
-  `two-step` non ha un testo proprio per la richiesta, che quindi resta in inglese.
-- **Correzione**: i temi di avvio passano al plugin `script`, che disegna la
-  richiesta in italiano. `build.sh` installa `plymouth-plugin-script` e controlla
-  che `tumas-it.plymouth` contenga `ModuleName=script` e che nel tema ci sia
-  `tumas-it.script`. Nell'initramfs controlla la presenza di
-  `usr/lib64/plymouth/script.so` e `usr/share/plymouth/themes/tumas-it/tumas-it.script`.
-- **Da provare con la prossima ISO**: avviare il sistema con il disco cifrato
-  e controllare che Plymouth chieda la passphrase in italiano.
 
 ### Errori nel journal
 
@@ -565,6 +586,34 @@ Le voci sono in ordine di importanza.
     si può comunque segnalare il difetto a KDE;
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
+
+### Campo della passphrase scuro sul tema chiaro
+
+- **Cosa succede**: con Solarized Chiaro il campo della passphrase resta
+  grigio scuro. La voce è di importanza bassa.
+- **Perché**: il campo e i pallini usano `entry.png` e `bullet.png` del
+  tema `spinner`, comuni ai temi. `build.sh` li copiava in tutti i temi.
+- **Cosa fare**: correzione in corso nella 0.1.9. In tumas-artwork il task
+  `plymouth-entry-bullet` genera `plymouth/entry.png` (305×34) e
+  `plymouth/bullet.png` (10×10) con i colori della variante. In tumas-image
+  il task T-017 li copia da `spinner` solo se mancano. La sezione 7 di
+  `build.sh` ha già i cicli condizionati per `entry` e `bullet` e quelli
+  incondizionati per `lock`, `capslock`, `keyboard` e `keymap-render`.
+  Da verificare con la prossima ISO, con disco cifrato.
+
+### Versione tagliata nell'intestazione di Anaconda
+
+- **Cosa succede**: l'intestazione di Anaconda mostra "0.1" invece di
+  "0.1.8". GRUB e il `.buildstamp` riportano "0.1.8".
+- **Perché**: `trim_product_version_for_ui` in `pyanaconda/core/product.py`
+  tiene solo le prime due parti se la versione ha almeno due punti. Ad
+  esempio, `8.0.1` diventa `8.0`. La versione viene dalla riga `version`
+  del `.buildstamp`.
+- **Cosa fare**: correzione in corso nella 0.1.9 con il task T-019. Nel solo
+  `.buildstamp` l'ultimo punto diventa un trattino basso (`0.1_9`), così
+  Anaconda dovrebbe mostrare la versione intera. Etichetta, GRUB, nome
+  ISO, `os-release` e `VERSIONE_TUMAS` conservano i punti (`0.1.9`).
+  Da verificare con la prossima ISO.
 
 ## Appunti per il futuro
 
