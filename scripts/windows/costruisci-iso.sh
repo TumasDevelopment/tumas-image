@@ -135,7 +135,7 @@ else
 fi
 
 fase "Copia su Windows"
-# L'etichetta vale per esempio "0.1.9.20261207": versione e data della costruzione.
+# L'etichetta vale per esempio "0.1.10.20261207": versione e data della costruzione.
 versione="$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.version" }}' "$immagine")"
 data="${versione##*.}"
 [[ $data =~ ^[0-9]{8}$ ]] || data="$(date -u +%Y%m%d)"
@@ -166,8 +166,9 @@ fi
     echo "Costruita: $(date -u '+%d/%m/%Y %H:%M') UTC"
     echo "tumas-image: $rif_immagine @ $(git log -1 --format='%H %s')"
     echo "tumas-artwork: $rif_grafica @ $(git -C "$lavoro/tumas-artwork" log -1 --format='%H %s')"
-    echo "Immagine base: $base @ $(podman image inspect --format '{{.Digest}}' "$base" 2>/dev/null || echo '?')"
-    echo "bootc-image-builder: $BIB_IMAGE @ $(podman image inspect --format '{{.Digest}}' "$BIB_IMAGE")"
+    digest_base="$(podman image inspect --format '{{.Digest}}' "$base" 2>/dev/null)" || digest_base='?'
+    echo "Immagine base: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$base" "$digest_base")"
+    echo "bootc-image-builder: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$BIB_IMAGE" "$(podman image inspect --format '{{.Digest}}' "$BIB_IMAGE")")"
 } > "$uscita/$nome.txt"
 
 # La ISO è al sicuro su Windows: libero lo spazio nella distro, comprese le
