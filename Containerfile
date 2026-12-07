@@ -27,6 +27,7 @@ RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
+COPY cosign.pub /cosign.pub
 COPY artwork/icons /artwork/icons
 COPY artwork/fonts /artwork/fonts
 COPY artwork/logos /artwork/logos

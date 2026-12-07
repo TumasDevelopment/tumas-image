@@ -1,0 +1,5 @@
+# Tumas OS: le firme cosign stanno nel registro accanto all'immagine
+# (tag sha256-<digest>.sig). Senza questa voce la verifica non le trova.
+docker:
+  ghcr.io/tumasdevelopment/tumas-os:
+    use-sigstore-attachments: true

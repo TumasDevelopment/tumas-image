@@ -12,7 +12,9 @@ timezone Europe/Rome --utc
 # "vconsole.keymap=" della riga di avvio lo sistema il %post qui sotto.
 keyboard --vckeymap=it --xlayouts=it
 %post
-bootc switch --mutate-in-place --transport registry ghcr.io/tumasdevelopment/tumas-os:latest
+# Gli aggiornamenti verificano la firma cosign di Tumas OS (la policy la mette
+# build.sh in /usr/share/containers/policy.json).
+bootc switch --mutate-in-place --enforce-container-sigpolicy --transport registry ghcr.io/tumasdevelopment/tumas-os:latest
 # La radice è composefs e la monta l'initramfs: la riga "/" che Anaconda scrive in
 # /etc/fstab fa fallire systemd-remount-fs a ogni avvio. Si commenta, riscrivendo
 # lo stesso file (restano inode ed etichetta SELinux).

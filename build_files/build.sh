@@ -555,6 +555,22 @@ systemctl --global enable tumas-konsole-colori.service tumas-konsole-colori.path
 chmod 0755 /usr/libexec/tumas-sfondo-tema
 systemctl --global enable tumas-sfondo-tema.service tumas-sfondo-tema.path
 
+# Aggiornamenti firmati: bootc accetta l'immagine di Tumas OS da ghcr solo con
+# una firma cosign valida della chiave pubblica del repository (cosign.pub).
+# La chiave sta in /usr (sola lettura nel sistema installato), la policy anche;
+# chi vuole regole diverse parte da una copia di /usr/share/containers/policy.json
+# in /etc/containers/policy.json, che prevale: senza la voce di Tumas OS gli
+# aggiornamenti si fermano.
+install -D -m 0644 /ctx/cosign.pub /usr/share/pki/containers/tumas-os.pub
+python3 -I /ctx/tumas-firma-immagine.py /usr/share/containers/policy.json \
+    /usr/share/pki/containers/tumas-os.pub
+# Una policy in /etc dell'immagine prevarrebbe su quella in /usr/share in tutti
+# i sistemi: la costruzione si ferma se l'immagine base ne porta una.
+if [[ -e /etc/containers/policy.json ]]; then
+    echo "ERRORE: l'immagine contiene /etc/containers/policy.json" >&2
+    exit 1
+fi
+
 ### 10. Controlli: nessuna mascotte di KDE rimasta
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)
 if [ -n "$RESTI" ]; then

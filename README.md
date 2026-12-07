@@ -33,6 +33,51 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - schema colori `TumasITScuro` e sfondo `TumasIT`;
   - logo Tumas IT sul menu Start.
 - **Font**: Public Sans per l'interfaccia, JetBrains Mono per il terminale.
+- **Aggiornamenti firmati**: `bootc` accetta l'immagine
+  `ghcr.io/tumasdevelopment/tumas-os` solo con una firma cosign valida della
+  chiave `cosign.pub`, installata in `/usr/share/pki/containers/tumas-os.pub`.
+  - La regola sta in `/usr/share/containers/policy.json` (la scrive
+    `build_files/tumas-firma-immagine.py`). La regola generale diventa
+    `reject`, perché bootc rifiuta la verifica se è `insecureAcceptAnything`;
+    ogni trasporto noto conserva come regola propria la vecchia regola
+    generale, quindi podman e skopeo scaricano le altre immagini come prima.
+  - Un `/etc/containers/policy.json` prevale su quello in `/usr/share`: chi
+    vuole regole diverse parte da una copia di
+    `/usr/share/containers/policy.json`, altrimenti gli aggiornamenti si
+    fermano.
+  - `/etc/containers/registries.d/tumas-os.yaml` dice dove sono le firme nel
+    registro.
+  - L'installatore imposta l'origine con `--enforce-container-sigpolicy`. I
+    sistemi installati prima di questa modifica passano alla verifica, dopo
+    il primo aggiornamento che porta la policy, con:
+    `sudo bootc switch --enforce-container-sigpolicy ghcr.io/tumasdevelopment/tumas-os:latest`.
+    `bootc status` mostra allora `signature: containerPolicy`.
+  - La CI carica prima solo il tag `latest-<commit>`, lo firma, verifica la
+    firma con `cosign.pub` e solo dopo sposta gli altri tag (`latest`
+    compreso), controllando che abbiano tutti il digest firmato.
+  - Nessuna protezione contro il ritorno a immagini vecchie: una firma resta
+    valida per sempre, quindi chi controlla il registro può riproporre
+    un'immagine firmata più vecchia. È una scelta accettata per ora (vedi
+    `tumas-docs/in-sospeso`).
+
+### Cambiare la chiave di firma
+
+La chiave pubblica sta nell'immagine: se cambia di colpo, i sistemi
+installati rifiutano tutti gli aggiornamenti firmati con la chiave nuova.
+Il cambio va fatto in tre passi, con almeno un rilascio in mezzo:
+
+1. Un'immagine, firmata ancora con la chiave vecchia, accetta tutte e due le
+   chiavi: la regola usa `keyPaths` con i due file al posto di `keyPath`
+   (documentato in containers-common 0.70 di Fedora 45: va provato in VM
+   con `bootc upgrade` prima di usarlo).
+2. Quando i sistemi hanno quell'immagine, il segreto `SIGNING_SECRET` passa
+   alla chiave nuova e `cosign.pub` diventa la chiave nuova.
+3. Un rilascio dopo, la regola torna a `keyPath` con la sola chiave nuova.
+
+Se la chiave privata è compromessa i passi restano gli stessi, ma la chiave
+vecchia resta accettata fino al passo 3: va fatto il prima possibile. I
+sistemi fermi a un'immagine che conosce solo la chiave vecchia vanno
+aggiornati a mano: la procedura non è ancora stata provata.
 
 ## File principali
 
