@@ -175,6 +175,10 @@ ostree-rechunk $target_image=image_name $tag=default_tag:
 
     GRAPHROOT="$(podman info --format '{{ '{{.Store.GraphRoot}}' }}')"
 
+    RECHUNK_TMP_DIR="$(mktemp -d)"
+    trap 'rm -rf -- "${RECHUNK_TMP_DIR}"' EXIT
+    podman inspect "${RPM_OSTREE_CHUNKER_IMAGE}" > "${RECHUNK_TMP_DIR}/inspect.json"
+
     podman run --rm --pull=never --privileged \
       --mount=type=image,src="${target_image}:${tag}",target=/rpm-ostree \
       --mount=type=bind,src=${GRAPHROOT},target=/run/host-container-storage,rw \
@@ -187,6 +191,11 @@ ostree-rechunk $target_image=image_name $tag=default_tag:
       --bootc \
       --rootfs /rpm-ostree \
       --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${target_image}:${tag}"
+
+    python3 -I scripts/etichette-rechunk.py "${RECHUNK_TMP_DIR}/inspect.json" \
+      "localhost/${target_image}:${tag}" > "${RECHUNK_TMP_DIR}/Containerfile"
+    podman build --pull=never --tag "localhost/${target_image}:${tag}" \
+      --file "${RECHUNK_TMP_DIR}/Containerfile" "${RECHUNK_TMP_DIR}"
 
 # Generate Default Tag
 [group('Utility')]

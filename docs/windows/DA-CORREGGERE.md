@@ -505,6 +505,21 @@ mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
   richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
   l'accesso riescono.
 
+## Corretto con il giro 0.1.11
+
+### Le etichette OCI si perdono nel rechunk
+
+L'immagine `latest` su ghcr ha solo le etichette `containers.bootc`,
+`ostree.commit` e `ostree.final-diffid`. Sui sistemi aggiornati
+`bootc status` non mostra la riga «Version» perché il rechunk con
+`rpm-ostree compose build-chunked-oci` perde le etichette OCI.
+
+La ricetta `ostree-rechunk` rilegge le etichette dall'immagine prima del
+rechunk e le ripristina ricostruendo solo i metadati, senza scrivere i valori
+a mano. `build.yml` non è stato modificato.
+
+La prova sarà la prossima immagine pubblicata dalla CI.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
