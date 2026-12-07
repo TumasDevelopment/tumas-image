@@ -512,8 +512,15 @@ Le voci sono in ordine di importanza.
 
 - **Cosa succede**: con il disco cifrato, la schermata di Plymouth che
   chiede la passphrase all'avvio ha il testo in inglese.
-- **Cosa fare**: da verificare da dove viene il testo (systemd-cryptsetup o
-  tema Plymouth) e se l'initramfs può avere la lingua italiana.
+- **Perché**: `systemd-cryptsetup` fornisce un testo fisso in inglese. Il tema
+  `two-step` non ha un testo proprio per la richiesta, che quindi resta in inglese.
+- **Correzione**: i temi di avvio passano al plugin `script`, che disegna la
+  richiesta in italiano. `build.sh` installa `plymouth-plugin-script` e controlla
+  che `tumas-it.plymouth` contenga `ModuleName=script` e che nel tema ci sia
+  `tumas-it.script`. Nell'initramfs controlla la presenza di
+  `usr/lib64/plymouth/script.so` e `usr/share/plymouth/themes/tumas-it/tumas-it.script`.
+- **Da provare con la prossima ISO**: avviare il sistema con il disco cifrato
+  e controllare che Plymouth chieda la passphrase in italiano.
 
 ### Errori nel journal
 
