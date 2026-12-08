@@ -14,13 +14,13 @@ sezione 9 «Roadmap», che descrive le fasi da 0 a 8.
   (Prototipo) e `0.2` indica la Fase 2 (Identità visiva). `1.0` indica la
   Fase 7 (rilascio).
 - `0.N.M` indica il giro M di lavoro nella fase N. Ogni giro di correzioni
-  ha la sua ISO. Per esempio, `0.1.10` indica la Fase 1, giro 10.
+  ha la sua ISO. Per esempio, `0.1.11` indica la Fase 1, giro 11.
 
 Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.1.10 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.1.11 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
