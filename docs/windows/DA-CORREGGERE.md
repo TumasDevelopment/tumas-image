@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 07/12/2026
+Ultimo aggiornamento: 08/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -507,6 +507,56 @@ mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
 
 ## Corretto con il giro 0.1.11
 
+### La ISO della CI viene ritoccata
+
+- **Era così**. La CI si fermava alla ISO prodotta da bootc-image-builder,
+  con l'etichetta, la versione e la grafica di Fedora.
+- **Correzione**. In `.github/workflows/build-disk.yml`, `Build disk images`
+  costruisce la ISO con bootc-image-builder. Il passo successivo,
+  `Ritocca la ISO con la grafica di Tumas`, precede
+  `Upload disk images and Checksum to Job Artifacts` ed esegue lo stesso
+  ritocco della costruzione locale quando vale
+  `matrix.disk-type == 'anaconda-iso' && inputs.platform != 'arm64'`.
+  Il passo gira per `amd64` e per le pull request, dove `inputs.platform` è
+  vuoto. Le build `qcow2` e quelle con `platform: arm64` saltano il passo.
+
+  Il passo installa `xorriso`, `mtools`, `cpio`, `squashfs-tools` e
+  `isomd5sum`. Usa la stessa immagine della costruzione,
+  `${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}` (oggi `latest`), e la
+  scarica se manca nello storage Podman di root. Legge `VERSIONE_TUMAS` da
+  `image-template.env` e si ferma se la versione è vuota.
+
+  Usa `${{ steps.build.outputs.output-directory }}` come `OUTPUT_DIR` e
+  passa immagine, `${OUTPUT_DIR}/bootiso/install.iso`,
+  `${OUTPUT_DIR}/bootiso/tumas.iso` e versione a
+  `scripts/ritocca-iso-immagine.sh`. Lo script estrae dall'immagine la
+  grafica in `/usr/share/tumas/installatore` e chiama
+  `scripts/windows/ritocca-iso.sh`.
+
+  Se il ritocco riesce, `tumas.iso` prende il posto di `install.iso`. Il
+  passo assegna il file all'utente del runner e gli dà i permessi di lettura
+  e scrittura. Se esiste `${ISO}.sha256`, rigenera la somma con `sha256sum`.
+  Se il ritocco fallisce, fallisce il workflow.
+
+  Il workflow si avvia con `workflow_dispatch` e con `pull_request` verso
+  `main` sui percorsi `disk_config/disk.toml`, `disk_config/iso.toml` e
+  `.github/workflows/build-disk.yml`. Il passo non aggiunge segreti e i
+  caricamenti restano invariati.
+- **Da verificare**. La prova sarà la prossima ISO costruita dalla CI.
+
+### L'immagine è pubblicata su ghcr e `bootc upgrade` funziona
+
+- **Era così**. Il sistema installato segue `ghcr.io/...:latest` perché il
+  `%post` del kickstart esegue `bootc switch`. Senza un pacchetto pubblico,
+  `bootc upgrade` falliva.
+- **Correzione**. Dal 07/12/2026 la variabile del repository
+  `PUBBLICA_IMMAGINE` vale `true`. Il pacchetto `tumas-os` su ghcr è pubblico.
+- **Verificato**. Il pull anonimo è riuscito senza credenziali. Il 07/12/2026,
+  in una VM installata dalla ISO 0.1.10, sono riusciti
+  `sudo bootc upgrade --check`, `sudo bootc upgrade` con riavvio e
+  `sudo bootc rollback` con riavvio. `bootc status` mostra la versione e
+  l'immagine in uso.
+
 ### Le etichette OCI si perdono nel rechunk
 
 L'immagine `latest` su ghcr ha solo le etichette `containers.bootc`,
@@ -715,34 +765,6 @@ Le voci sono in ordine di importanza.
 
 ## Appunti per il futuro
 
-### Pubblicare l'immagine su ghcr, perché `bootc upgrade` funzioni
-
-- **Cosa succede**: il sistema installato segue
-  `ghcr.io/tumasdevelopment/tumas-os:latest`, perché il `%post` del kickstart
-  fa `bootc switch`. L'immagine però non è pubblicata, quindi
-  `bootc upgrade` fallisce.
-- **Perché**: i repository sono privati e `build.yml` pubblica solo se la
-  variabile del repository `PUBBLICA_IMMAGINE` vale `true`.
-- **Cosa fare**:
-  1. Decidere se il pacchetto su ghcr sarà pubblico o privato. Se è
-     pubblico, i PC non hanno bisogno di credenziali. Se è privato, ogni PC
-     ha bisogno di un token in sola lettura in `/etc/ostree/auth.json`.
-  2. Impostare `PUBBLICA_IMMAGINE=true`.
-  3. In una VM installata dalla ISO, provare `sudo bootc upgrade --check`.
-
-### La ISO della CI non viene ritoccata
-
-- **Cosa succede**: `build-disk.yml`, oggi disattivato, crea la ISO con il
-  solo bootc-image-builder. Quella ISO avrebbe ancora l'etichetta
-  `Fedora-S-dvd-x86_64-45`, il "45" nel menu e la grafica di Fedora
-  nell'installatore.
-- **Perché**: il ritocco (`scripts/windows/ritocca-iso.sh`) è agganciato solo
-  alla costruzione su Windows.
-- **Cosa fare**: quando si riattiva `build-disk.yml`, lanciare
-  `ritocca-iso.sh` dopo bootc-image-builder. Sul runner servono xorriso,
-  mtools, cpio, squashfs-tools e isomd5sum. In alternativa si sposta il
-  ritocco in una ricetta del Justfile, fuori da `scripts/windows/`.
-
 ### Resti di KDE che non si tolgono con un file
 
 - **"Informazioni su KDE"**: nelle applicazioni KDE la voce è nascosta (ramo
@@ -764,12 +786,21 @@ Le voci sono in ordine di importanza.
 
 ### Avviso di bootc-image-builder sul buildstamp
 
-- **Cosa succede**: nella fase dracut dell'installatore bootc-image-builder
-  chiede `install: ["./buildstamp"]`, e dracut-install fallisce senza fermare
-  la costruzione.
-- **Cosa fare**: niente di urgente. Ora il ritocco della ISO mette comunque
-  un `.buildstamp` Tumas in `images/product.img`. Da riguardare con le
-  prossime versioni di bootc-image-builder.
+- **Cosa succede**. L'avviso `dracut-install: ERROR: installing './buildstamp'`
+  compare ancora nella fase dracut senza fermare la costruzione.
+  `scripts/windows/costruisci-iso.sh` lo riconosce nel log con
+  `scripts/avvisi-costruzione.py` e lo riporta nel `.iso.txt` come
+  `Avvisi noti: ...`, distinto dagli errori di costruzione. Se l'analisi del
+  log fallisce, scrive `Avvisi noti: non verificati (...)`.
+- **Perché**. L'avviso nasce a monte, in bootc-image-builder, che non è stato
+  cambiato. `scripts/windows/ritocca-iso.sh` scrive `.buildstamp` in
+  `images/product.img` con la versione per l'interfaccia di Anaconda
+  (`0.1_11` per la 0.1.11). Il trattino basso si usa solo in `.buildstamp`.
+  Lo script estrae `images/product.img` dalla ISO nuova e lo controlla con
+  `scripts/controlla-buildstamp.py`. Se `.buildstamp` manca o la versione è
+  diversa, il ritocco si ferma.
+- **Cosa fare**. Rivedere l'avviso con le prossime versioni di
+  bootc-image-builder. La prova sarà la ISO del 14/12/2026.
 
 ### Prova senza VMware: QEMU nella distro
 
