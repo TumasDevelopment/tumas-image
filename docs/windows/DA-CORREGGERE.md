@@ -566,6 +566,21 @@ La prova sarà con la prossima ISO. Dopo un riavvio, si verifica che il
 servizio non abbia riscritto `/etc/fstab` e che un comando bootc non mostri
 più l'avviso.
 
+### Commit breve sempre di 7 caratteri nella CI e nello script della ISO
+
+Il tag unico dell'immagine pubblicata contiene il commit breve. Quando 7
+caratteri sono ambigui, `git rev-parse --short` può allungare l'abbreviazione.
+La lunghezza dipende da quanti oggetti contiene la copia del repository
+(ridotta in CI, completa sul PC). Se le lunghezze differiscono, lo script
+della ISO cerca un tag che non esiste e si ferma.
+
+La generazione dei tag, la pubblicazione su GHCR, la scelta dell'immagine
+pubblicata e il nome della ISO usano ora `git rev-parse HEAD | cut -c1-7`.
+Il commit breve ha sempre 7 caratteri esadecimali. Nei casi normali i nomi
+dei tag e dei file restano identici.
+
+La prova sarà la ISO del 14/12/2026.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

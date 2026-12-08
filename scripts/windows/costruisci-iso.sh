@@ -80,6 +80,7 @@ cd "$lavoro/tumas-image"
 # shellcheck source=/dev/null
 source image-template.env
 base="$(awk 'toupper($1) == "FROM" { ultima = $2 } END { print ultima }' Containerfile)"
+commit="$(git rev-parse HEAD | cut -c1-7)"
 
 if (( immagine_locale )); then
     fase "Grafica (scripts/prepara-grafica.sh)"
@@ -95,7 +96,6 @@ if (( immagine_locale )); then
     origine="costruita in locale"
 else
     fase "Immagine pubblicata dalla CI"
-    commit="$(git rev-parse --short HEAD)"
     riferimento="$(python3 -I "$radice_avvio/scripts/immagine-pubblicata.py" "$REPO_ORGANIZATION" "$IMAGE_NAME" "$DEFAULT_TAG" "$commit")"
     if ! podman pull --quiet "$riferimento"; then
         echo "Impossibile scaricare $riferimento. Aspetta che la CI pubblichi il tag o usa --immagine-locale." >&2
@@ -169,7 +169,7 @@ fase "Copia su Windows"
 versione="$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.version" }}' "$immagine")"
 data="${versione##*.}"
 [[ $data =~ ^[0-9]{8}$ ]] || data="$(date -u +%Y%m%d)"
-nome="${IMAGE_NAME}-${VERSIONE_TUMAS}-${data}-$(git rev-parse --short HEAD)-x86_64.iso"
+nome="${IMAGE_NAME}-${VERSIONE_TUMAS}-${data}-${commit}-x86_64.iso"
 
 somma="$(sha256sum "$iso" | cut -d' ' -f1)"
 cp "$iso" "$uscita/$nome.parziale"

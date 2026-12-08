@@ -1,0 +1,57 @@
+from pathlib import Path
+import re
+import subprocess
+import unittest
+
+
+RADICE = Path(__file__).resolve().parents[1]
+
+
+class TestCommitBreve(unittest.TestCase):
+    def test_tag_nella_ricetta_just(self):
+        justfile = (RADICE / "Justfile").read_text(encoding="utf-8")
+        ricetta = re.search(r"^generate-build-tags\b[^\n]*\n((?:[ \t][^\n]*\n|\n)*)", justfile, re.MULTILINE)
+        self.assertIsNotNone(ricetta)
+        corpo = ricetta.group(1)
+        righe = [riga.strip() for riga in corpo.splitlines()]
+        self.assertIn("GIT_SHA=$(git rev-parse HEAD | cut -c1-7)", righe)
+        self.assertNotIn("rev-parse --short", corpo)
+        for tag in ("${tag}-${GIT_SHA}", "${tag}-${DATE}-${GIT_SHA}", "${DATE}-${GIT_SHA}"):
+            self.assertIn(f'BUILD_TAGS+=("{tag}")', righe)
+
+    def test_tag_unico_nel_workflow(self):
+        workflow = (RADICE / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        push = workflow.split("\n      - name: Push To GHCR\n", 1)[1]
+        passo = push.split("\n      - ", 1)[0]
+        self.assertIn(
+            '          unico="${DEFAULT_TAG}-$(git rev-parse HEAD | cut -c1-7)"',
+            passo.splitlines(),
+        )
+        self.assertNotIn("rev-parse --short", workflow)
+
+    def test_commit_condiviso_nello_script_iso(self):
+        script = (RADICE / "scripts/windows/costruisci-iso.sh").read_text(encoding="utf-8")
+        definizione = 'commit="$(git rev-parse HEAD | cut -c1-7)"'
+        righe = script.splitlines()
+        self.assertEqual(script.count(definizione), 1)
+        self.assertLess(righe.index(definizione), righe.index("if (( immagine_locale )); then"))
+        self.assertIn(
+            'nome="${IMAGE_NAME}-${VERSIONE_TUMAS}-${data}-${commit}-x86_64.iso"',
+            righe,
+        )
+        self.assertNotIn("rev-parse --short", script)
+
+    def test_primi_sette_caratteri_del_commit_locale(self):
+        esito = subprocess.run(
+            ["git", "-C", str(RADICE), "rev-parse", "HEAD"],
+            check=True, capture_output=True, encoding="utf-8", timeout=10,
+        )
+        self.assertRegex(esito.stdout.strip()[:7], r"\A[0-9a-f]{7}\Z")
+
+    def test_voce_nelle_correzioni_di_windows(self):
+        note = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(encoding="utf-8")
+        sezione = note.split("\n## Corretto con il giro 0.1.11\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn(
+            "### Commit breve sempre di 7 caratteri nella CI e nello script della ISO",
+            sezione.splitlines(),
+        )
