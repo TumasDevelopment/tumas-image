@@ -11,4 +11,4 @@ sorgente="${1:-../tumas-artwork}"
 rm -rf artwork
 mkdir artwork
 git -C "$sorgente" archive --format=tar HEAD | tar -x -C artwork
-echo "Grafica copiata da $sorgente (commit $(git -C "$sorgente" rev-parse --short HEAD))"
+echo "Grafica copiata da $sorgente (commit $(git -C "$sorgente" rev-parse HEAD | cut -c1-7))"

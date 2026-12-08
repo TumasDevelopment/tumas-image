@@ -103,7 +103,7 @@ build $target_image=image_name $tag=default_tag:
     BUILD_ARGS=("--build-arg" "VERSIONE_TUMAS=${VERSIONE_TUMAS}" "--build-arg" "DATA_BUILD=$(date -u +%Y%m%d)")
     LABELS=()
     if [[ -z "$(git status -s)" ]]; then
-        GIT_SHA=$(git rev-parse --short HEAD)
+        GIT_SHA=$(git rev-parse HEAD | cut -c1-7)
         LABELS+=("--label" "io.artifacthub.package.readme-url=https://raw.githubusercontent.com/{{ repo_organization }}/{{ image_name }}/${GIT_SHA}/README.md")
         LABELS+=("--label" "org.opencontainers.image.documentation=https://raw.githubusercontent.com/{{ repo_organization }}/{{ image_name }}/${GIT_SHA}/README.md")
         LABELS+=("--label" "org.opencontainers.image.source=https://github.com/{{ repo_organization }}/{{ image_name }}/blob/${GIT_SHA}/Containerfile")

@@ -579,6 +579,10 @@ pubblicata e il nome della ISO usano ora `git rev-parse HEAD | cut -c1-7`.
 Il commit breve ha sempre 7 caratteri esadecimali. Nei casi normali i nomi
 dei tag e dei file restano identici.
 
+Anche le etichette OCI della ricetta `build` del `Justfile` e il messaggio
+finale di `scripts/prepara-grafica.sh` usano la stessa espressione; nei casi
+normali restano identici.
+
 La prova sarà la ISO del 14/12/2026.
 
 ## Ancora da correggere
