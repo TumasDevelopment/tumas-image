@@ -486,27 +486,6 @@ riuscito e Konsole mostra "Tumas OS 0.1.8 Alpha". Restano aperti il campo
 della passphrase scuro sul tema chiaro e l'intestazione di Anaconda, che
 mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
 
-### Passphrase in italiano all'avvio
-
-- **Era così**: con il disco cifrato, Plymouth mostrava il testo fisso in
-  inglese fornito da `systemd-cryptsetup`. Il tema `two-step` non aveva un
-  testo proprio per la richiesta.
-- **Correzione**: i temi di avvio usano il plugin `script`, che disegna la
-  richiesta in italiano. `build.sh` installa `plymouth-plugin-script`,
-  controlla `ModuleName=script` in `tumas-it.plymouth` e verifica che
-  `tumas-it.script` sia nel tema. Controlla anche che `script.so` e
-  `tumas-it.script` siano nell'initramfs.
-- **Verificato**: con `tumas-it` compare «Inserisci la passphrase per
-  sbloccare il disco» e lo sblocco con la tastiera italiana riesce.
-  `sudo plymouth-set-default-theme -R solarized-chiaro` fallisce su bootc
-  perché dracut non può scrivere in `/boot/efi/...`. Il comando scrive
-  comunque `Theme=solarized-chiaro` in `/etc/plymouth/plymouthd.conf`.
-  `sudo rpm-ostree initramfs --enable` riesce e, dopo il riavvio, la
-  richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
-  l'accesso riescono.
-
-## Corretto con il giro 0.1.11
-
 ### La ISO della CI viene ritoccata
 
 - **Era così**. La CI si fermava alla ISO prodotta da bootc-image-builder,
@@ -543,6 +522,27 @@ mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
   `.github/workflows/build-disk.yml`. Il passo non aggiunge segreti e i
   caricamenti restano invariati.
 - **Da verificare**. La prova sarà la prossima ISO costruita dalla CI.
+
+### Passphrase in italiano all'avvio
+
+- **Era così**: con il disco cifrato, Plymouth mostrava il testo fisso in
+  inglese fornito da `systemd-cryptsetup`. Il tema `two-step` non aveva un
+  testo proprio per la richiesta.
+- **Correzione**: i temi di avvio usano il plugin `script`, che disegna la
+  richiesta in italiano. `build.sh` installa `plymouth-plugin-script`,
+  controlla `ModuleName=script` in `tumas-it.plymouth` e verifica che
+  `tumas-it.script` sia nel tema. Controlla anche che `script.so` e
+  `tumas-it.script` siano nell'initramfs.
+- **Verificato**: con `tumas-it` compare «Inserisci la passphrase per
+  sbloccare il disco» e lo sblocco con la tastiera italiana riesce.
+  `sudo plymouth-set-default-theme -R solarized-chiaro` fallisce su bootc
+  perché dracut non può scrivere in `/boot/efi/...`. Il comando scrive
+  comunque `Theme=solarized-chiaro` in `/etc/plymouth/plymouthd.conf`.
+  `sudo rpm-ostree initramfs --enable` riesce e, dopo il riavvio, la
+  richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
+  l'accesso riescono.
+
+## Corretto con il giro 0.1.11
 
 ### L'immagine è pubblicata su ghcr e `bootc upgrade` funziona
 
