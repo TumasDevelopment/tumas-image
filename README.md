@@ -4,6 +4,7 @@ La ricetta di **Tumas OS**: un'immagine [bootc](https://github.com/bootc-dev/boo
 basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 [ublue-os/image-template](https://github.com/ublue-os/image-template).
 
+Per chi ha già installato Tumas OS: [Guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md).
 ## Versione
 
 La versione di Tumas OS e il nome della ISO seguono `tumas-docs/PIANO.md`,
