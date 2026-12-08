@@ -5,6 +5,7 @@ basata su Fedora Kinoite 45 (KDE Plasma), costruita a partire dal modello
 [ublue-os/image-template](https://github.com/ublue-os/image-template).
 
 Per chi ha già installato Tumas OS: [Guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md).
+
 ## Versione
 
 La versione di Tumas OS e il nome della ISO seguono `tumas-docs/PIANO.md`,
@@ -68,17 +69,31 @@ installati rifiutano tutti gli aggiornamenti firmati con la chiave nuova.
 Il cambio va fatto in tre passi, con almeno un rilascio in mezzo:
 
 1. Un'immagine, firmata ancora con la chiave vecchia, accetta tutte e due le
-   chiavi: la regola usa `keyPaths` con i due file al posto di `keyPath`
-   (documentato in containers-common 0.70 di Fedora 45: va provato in VM
-   con `bootc upgrade` prima di usarlo).
+   chiavi: la regola usa `keyPaths` con i due file al posto di `keyPath`.
 2. Quando i sistemi hanno quell'immagine, il segreto `SIGNING_SECRET` passa
    alla chiave nuova e `cosign.pub` diventa la chiave nuova.
 3. Un rilascio dopo, la regola torna a `keyPath` con la sola chiave nuova.
 
 Se la chiave privata è compromessa i passi restano gli stessi, ma la chiave
-vecchia resta accettata fino al passo 3: va fatto il prima possibile. I
-sistemi fermi a un'immagine che conosce solo la chiave vecchia vanno
-aggiornati a mano: la procedura non è ancora stata provata.
+vecchia resta accettata fino al passo 3: va fatto il prima possibile.
+
+I sistemi fermi a un'immagine che conosce solo la chiave vecchia si
+aggiornano a mano, una volta:
+
+1. si copia `/usr/share/containers/policy.json` in
+   `/etc/containers/policy.json` e, nella regola di
+   `ghcr.io/tumasdevelopment/tumas-os`, si mette la chiave nuova (salvata in
+   `/etc/pki/containers/`) in `keyPath`, o insieme alla vecchia in `keyPaths`;
+2. `sudo bootc upgrade`;
+3. si cancellano `/etc/containers/policy.json` e la chiave copiata, poi si
+   riavvia: da lì vale di nuovo la regola dell'immagine.
+
+Provato l'08/12/2026 in QEMU, su un sistema installato dalla ISO 0.1.10, con
+chiavi usa e getta e un registro locale: `keyPaths` con due chiavi accetta
+le immagini firmate con l'una o con l'altra e rifiuta una terza chiave; la
+regola con la sola chiave nuova rifiuta la vecchia; il passaggio a mano con
+`/etc/containers/policy.json` funziona e, tolto il file, torna a valere la
+regola dell'immagine.
 
 ## File principali
 

@@ -45,4 +45,23 @@ Dopo il riavvio l'avviso sparisce.
 
 ## Verifica della firma degli aggiornamenti
 
-Questa sezione la completa Claude.
+Le immagini di Tumas OS sono firmate. Dalla 0.1.11 l'installatore imposta il
+sistema in modo che `bootc upgrade` installi solo immagini firmate con la
+chiave di Tumas OS e rifiuti le altre.
+
+Per controllare, esegui `bootc status`: deve comparire
+`signature: containerPolicy`.
+
+Se il sistema è stato installato prima della 0.1.11, aggiornalo una volta con
+`sudo bootc upgrade` e riavvia; poi attiva la verifica con:
+
+```sh
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/tumasdevelopment/tumas-os:latest
+```
+
+Riavvia e controlla di nuovo con `bootc status`.
+
+Non creare un file `/etc/containers/policy.json`: prevale sulla regola
+dell'immagine e può fermare gli aggiornamenti.
+
+Provato il 07/12/2026 e l'08/12/2026 in QEMU.

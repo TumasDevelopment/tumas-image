@@ -47,10 +47,16 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione_riferimento = self.corpo_sezione(riferimento.decode("utf-8"), VOCE_FSTAB)
         self.assertEqual(self.blocco_sh(sezione_guida), self.blocco_sh(sezione_riferimento))
 
-    def test_segnaposto_per_la_firma(self):
+    def test_sezione_della_firma(self):
         _, titolo, corpo = self.guida.partition(f"\n{TITOLI[3]}\n")
         self.assertTrue(titolo, "Intestazione della firma mancante")
-        self.assertEqual(corpo.strip(" \n"), "Questa sezione la completa Claude.")
+        self.assertNotIn("Questa sezione la completa Claude.", corpo)
+        self.assertIn("`signature: containerPolicy`", corpo)
+        self.assertIn(
+            "sudo bootc switch --enforce-container-sigpolicy "
+            "ghcr.io/tumasdevelopment/tumas-os:latest",
+            self.blocco_sh(corpo),
+        )
 
     def test_temi_installati(self):
         sezione = self.corpo_sezione(self.guida, TITOLI[1])
