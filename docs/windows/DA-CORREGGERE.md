@@ -725,7 +725,10 @@ Anche le etichette OCI della ricetta `build` del `Justfile` e il messaggio
 finale di `scripts/prepara-grafica.sh` usano la stessa espressione; nei casi
 normali restano identici.
 
-La prova sarà la ISO del 14/12/2026.
+Prova riuscita con la ISO 0.1.11 del 09/12/2026
+(`tumas-os-0.1.11-20261209-0322b9d-x86_64.iso`) e l'immagine
+`ghcr.io/tumasdevelopment/tumas-os:latest-0322b9d`, entrambe con il commit
+breve `0322b9d` di 7 caratteri.
 
 ## Giro 0.2.1 (Fase 2, Layout Tumas)
 
@@ -757,6 +760,34 @@ occupa un quarto dello schermo. Il pannello resta traslucido.
 - Trascinare una finestra in alto, ai bordi laterali e ai quattro angoli.
   Controllare che si massimizzi, occupi metà schermo o un quarto dello
   schermo rispettivamente e che il pannello resti traslucido.
+
+## Giro 0.2.2 (Fase 2, Tumas Palette, prima parte)
+
+In una VM installata, verificare i tre temi globali preparati in questo giro
+(Tumas IT Chiaro, Tumas Development Chiaro e Tumas Foundation Scuro), il
+cambio automatico giorno e notte, il comando provvisorio `tumas-palette` e i
+colori delle app GTK.
+
+### Temi globali
+
+Aprire Impostazioni > Aspetto > Tema globale. Controllare che i tre temi
+siano presenti e applicarli uno alla volta.
+
+### Cambio automatico giorno e notte
+
+Controllare che il cambio automatico sia spento di serie. Attivarlo da
+Impostazioni > Aspetto > Tema globale e verificare che usi le varianti
+chiara e scura già abbinate per Tumas IT.
+
+### Comando provvisorio per la palette
+
+Usare `tumas-palette` per cambiare palette e variante e controllare che
+entrambe le scelte vengano applicate.
+
+### Colori delle app GTK
+
+Aprire un'app GTK dopo il cambio e verificare che usi i colori della
+palette selezionata.
 
 ## Ancora da correggere
 
@@ -877,7 +908,9 @@ Le voci sono in ordine di importanza.
   `scripts/controlla-buildstamp.py`. Se `.buildstamp` manca o la versione è
   diversa, il ritocco si ferma.
 - **Cosa fare**. Rivedere l'avviso con le prossime versioni di
-  bootc-image-builder. La prova sarà la ISO del 14/12/2026.
+  bootc-image-builder. Nella prova della ISO 0.1.11 del 09/12/2026, l'avviso
+  buildstamp di dracut è comparso una volta ed è stato segnalato come
+  avviso noto e innocuo. L'intestazione di Anaconda mostrava `0.1_11`.
 
 ### Prova senza VMware: QEMU nella distro
 
