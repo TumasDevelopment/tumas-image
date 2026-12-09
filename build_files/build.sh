@@ -255,6 +255,11 @@ Theme=tumas
 
 [KDE]
 LookAndFeelPackage=org.tumas.tumasit.desktop
+# Il modulo lookandfeelautoswitcher di Plasma usa la coppia chiara e scura di Tumas IT.
+# Il cambio automatico resta disattivato finché l'utente non lo attiva in Tema globale.
+DefaultLightLookAndFeel=org.tumas.tumasitchiaro.desktop
+DefaultDarkLookAndFeel=org.tumas.tumasit.desktop
+AutomaticLookAndFeel=false
 SingleClick=false
 widgetStyle=Breeze
 
@@ -583,6 +588,17 @@ if [[ -e /etc/containers/policy.json ]]; then
 fi
 
 ### 10. Controlli: nessuna mascotte di KDE rimasta
+for chiave in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
+    tema=$(awk -v prefisso="$chiave=" '
+        /^\[/ { in_kde = ($0 == "[KDE]") }
+        in_kde && index($0, prefisso) == 1 { print substr($0, length(prefisso) + 1) }
+    ' /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals)
+    if [[ -z "$tema" || ! -d "/usr/share/plasma/look-and-feel/$tema" ]]; then
+        echo "ERRORE: $chiave è assente, vuota o indica un tema globale inesistente: $tema" >&2
+        exit 1
+    fi
+done
+
 RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)
 if [ -n "$RESTI" ]; then
     echo "File con Konqi o Katie ancora presenti:" >&2
