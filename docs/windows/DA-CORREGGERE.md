@@ -623,7 +623,10 @@ La ricetta `ostree-rechunk` rilegge le etichette dall'immagine prima del
 rechunk e le ripristina ricostruendo solo i metadati, senza scrivere i valori
 a mano. `build.yml` non è stato modificato.
 
-La prova sarà la prossima immagine pubblicata dalla CI.
+La ISO 0.1.11 è stata costruita dall'immagine pubblicata dalla CI.
+`bootc status` mostra la versione `0.1.11.20261209`. L'immagine pubblicata
+e quella installata hanno la stessa configurazione, quindi le etichette
+OCI sono conservate.
 
 ### La ISO si costruisce dall'immagine pubblicata dalla CI
 
@@ -640,7 +643,28 @@ La prova sarà la prossima immagine pubblicata dalla CI.
   `.iso.txt` riporta l'origine e il digest dell'immagine usata.
 - **Workflow della CI**. `.github/workflows/build-disk.yml` usa già
   `ghcr.io/...:latest` e non è stato modificato.
-- **Da verificare**. La prova effettiva sarà la prossima ISO.
+- **Verificato**. Il 09/12/2026 è stata costruita sul PC la ISO
+  `tumas-os-0.1.11-20261209-0322b9d-x86_64.iso` da `main` di tumas-image
+  (`0322b9d`), con la grafica di `main` di tumas-artwork (`6349f9b`) e
+  l'immagine della CI `ghcr.io/tumasdevelopment/tumas-os:latest-0322b9d`
+  (`sha256:ea56368b...`). In QEMU l'installazione è arrivata fino a
+  `Completato` in Plasma Setup, con disco cifrato e passphrase in italiano.
+  L'accesso è riuscito, con zero unità fallite sia di sistema sia utente.
+
+  Subito dopo l'installazione, `bootc status` mostra la stessa versione
+  `0.1.11.20261209` con digest `sha256:e9624640...`. Il confronto dei
+  manifest mostra la stessa configurazione (`sha256:7a99e80b1171...`) e 128
+  layer in entrambe le immagini. Di questi, 28 (circa 1,4 GB) hanno un
+  digest diverso perché bootc-image-builder li ricomprime in gzip nel
+  passaggio dallo storage di Podman alla cartella `container/` della ISO.
+
+  `bootc upgrade --check` rileva questi 28 layer e `bootc upgrade` riesce
+  in 25 secondi con la firma verificata. Con la ISO 0.1.10 il primo
+  aggiornamento scaricava circa 3,1 GB. Dopo il riavvio il sistema parte
+  da `sha256:ea56368b...`, con `sha256:e9624640...` come rollback, e
+  `bootc upgrade --check` risponde `No changes`. La differenza di digest
+  è innocua e si accetta. La ricompressione avviene in bootc-image-builder,
+  al di fuori degli script di Tumas.
 
 ### Avviso "fstab has been modified" a ogni comando bootc
 
@@ -667,9 +691,22 @@ quando `/etc/fstab` ha una riga della radice attiva con l'opzione `ro`.
 Per la radice commentata di Tumas OS il marcatore serve anche in 1.17.4.
 [Sorgente di bootc 1.17.4](https://github.com/bootc-dev/bootc/blob/v1.17.4/crates/lib/src/generator.rs#L38-L64)
 
-La prova sarà con la prossima ISO. Dopo un riavvio, si verifica che il
-servizio non abbia riscritto `/etc/fstab` e che un comando bootc non mostri
-più l'avviso.
+Con la ISO 0.1.11, `/etc/fstab` contiene il marcatore
+`# Updated by bootc-fstab-edit.service` subito sopra la riga commentata
+della radice. `bootc-fstab-edit.service` non è partito (`ConditionResult=no`)
+e i comandi bootc non mostrano più l'avviso `fstab has been modified`.
+
+### La verifica della firma è attiva dall'installazione
+
+- **Era così**. Il sistema installato seguiva l'immagine su ghcr senza
+  verificare la firma finché non si eseguiva a mano
+  `bootc switch --enforce-container-sigpolicy`.
+- **Correzione**. Il kickstart esegue `bootc switch` con
+  `--enforce-container-sigpolicy`, come descritto nel [README.md](../../README.md).
+- **Verificato**. Con la ISO 0.1.11 il file di origine contiene
+  `ostree-image-signed:docker://...` e `bootc status` mostra
+  `ghcr.io/tumasdevelopment/tumas-os:latest` con `signature: containerPolicy`
+  fin dall'installazione.
 
 ### Commit breve sempre di 7 caratteri nella CI e nello script della ISO
 
