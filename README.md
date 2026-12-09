@@ -36,6 +36,8 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - logo Tumas IT sul menu Start;
   - temi chiari e scuri per ogni palette (Tumas IT, Solarized, Tumas Development
     e Tumas Foundation) e comando provvisorio `tumas-palette`;
+  - avvio, accesso e blocco schermo seguono la palette. Con `sudo`,
+    `tumas-palette avvio` cambia il tema di avvio e lo sfondo dell'accesso;
   - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
     si scelgono in Impostazioni > Colori, senza tema globale né tema di avvio;
   - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.

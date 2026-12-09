@@ -14,20 +14,25 @@ Provato il 07/12/2026 in QEMU.
 
 ## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)
 
-Il tema predefinito è `tumas-it` ed è già nell'initramfs, che il sistema usa
-all'avvio. Gli altri temi installati sono `solarized`, `solarized-chiaro`,
-`tumas-net` e `tumas-org`. Per usare uno di questi temi, serve un initramfs
-locale perché i loro file non sono inclusi in quello predefinito.
+Per il desktop e lo sfondo del blocco schermo, usa
+`tumas-palette PALETTE chiaro|scuro`. Scegli una palette tra `tumas-it`,
+`solarized`, `tumas-net` e `tumas-org` e una variante tra `chiaro` e `scuro`.
+Per esempio, esegui `tumas-palette solarized scuro`. In modalità `auto`,
+il blocco schermo segue la variante applicata in quel momento.
 
-1. Esegui `sudo plymouth-set-default-theme nome-del-tema`, sostituendo
-   `nome-del-tema` con il nome del tema scelto.
-2. Esegui `sudo rpm-ostree initramfs --enable`.
-3. Riavvia il computer.
+Per coordinare lo sfondo della schermata di accesso e il tema di avvio,
+usa `sudo tumas-palette avvio PALETTE chiaro|scuro`. Per esempio, esegui
+`sudo tumas-palette avvio solarized scuro` e riavvia. Le modifiche si vedono
+dal riavvio successivo, anche nella schermata della passphrase del disco
+cifrato.
 
-Con `--enable`, il sistema rigenera l'initramfs locale a ogni aggiornamento.
-Per annullare la modifica, esegui `sudo rpm-ostree initramfs --disable` e riavvia.
+I temi di avvio `tumas-it`, `solarized`, `solarized-chiaro`, `tumas-net` e
+`tumas-org` sono già nell'initramfs. Il parametro del kernel
+`plymouth.splash=ID` seleziona il tema senza rigenerare l'initramfs.
+Senza il parametro si usa `tumas-it`.
 
-Provato il 07/12/2026.
+Per ripristinare lo sfondo di accesso e il tema di avvio predefiniti,
+esegui `sudo tumas-palette avvio tumas-it scuro` e riavvia.
 
 ## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11
 

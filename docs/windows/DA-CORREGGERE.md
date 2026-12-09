@@ -796,6 +796,36 @@ schemi `TumasAltoContrastoScuro` e `TumasAltoContrastoChiaro` compaiano
 nell'elenco. Selezionarli uno alla volta e verificare che ciascuno venga
 applicato.
 
+## Giro 0.2.3 (Fase 2, avvio e accesso coordinati)
+
+In una VM installata, verificare che il tema di avvio, lo sfondo della
+schermata di accesso e quello del blocco schermo seguano la palette scelta.
+
+### Tema di avvio
+
+- Avviare la VM senza `plymouth.splash` e verificare che il tema sia `tumas-it`.
+- Al riavvio, premere `e` nel menu di GRUB e aggiungere
+  `plymouth.splash=solarized` alla riga del kernel. Avviare con `Ctrl+X` e
+  verificare che compaia Solarized senza rigenerare l'initramfs.
+
+Il parametro corretto è `plymouth.splash`. Il parametro `plymouth.theme`
+non esiste.
+
+### Blocco schermo
+
+Eseguire `tumas-palette solarized chiaro`, bloccare lo schermo e controllare
+che lo sfondo segua la variante chiara. Ripetere con
+`tumas-palette solarized scuro`. Poi eseguire `tumas-palette solarized auto`
+e verificare che lo sfondo del blocco segua la variante applicata in quel
+momento.
+
+### Schermata di accesso e tema di avvio
+
+Eseguire `sudo tumas-palette avvio solarized scuro` e riavviare. Controllare
+che il tema di avvio e lo sfondo della schermata di accesso siano Solarized.
+Per verificare il ripristino, eseguire `sudo tumas-palette avvio tumas-it scuro`
+e riavviare. Controllare che entrambi tornino a Tumas IT.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
