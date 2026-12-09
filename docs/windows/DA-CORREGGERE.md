@@ -789,6 +789,13 @@ entrambe le scelte vengano applicate.
 Aprire un'app GTK dopo il cambio e verificare che usi i colori della
 palette selezionata.
 
+### Schemi ad alto contrasto
+
+Nella VM installata, aprire Impostazioni > Colori e verificare che gli
+schemi `TumasAltoContrastoScuro` e `TumasAltoContrastoChiaro` compaiano
+nell'elenco. Selezionarli uno alla volta e verificare che ciascuno venga
+applicato.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

@@ -617,10 +617,10 @@ if [ -n "$RESTI" ]; then
     echo "$RESTI" >&2
     exit 1
 fi
-# Nei cataloghi italiani del portafogli non deve più comparire "KWallet".
 # kde-gtk-config applica i colori dello schema KDE scelto (e quindi della
 # palette) alle app GTK che usano il tema Breeze, fornito per GTK 3 e GTK 4.
 rpm -q kde-gtk-config breeze-gtk-gtk3 breeze-gtk-gtk4
+# Nei cataloghi italiani del portafogli non deve più comparire "KWallet".
 python3 -I /ctx/tumas-portafogli-mo.py --controlla "${CATALOGHI_PORTAFOGLI[@]}"
 
 ### 11. Pulizia

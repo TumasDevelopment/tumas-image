@@ -18,7 +18,13 @@ class TestPaletteGTK(unittest.TestCase):
         )
         self.assertIn(controllo_portafogli, righe)
         indice = righe.index(controllo_portafogli)
-        self.assertEqual(righe[indice - 1], "rpm -q " + " ".join(PACCHETTI_GTK))
+        self.assertEqual(
+            righe[indice - 2 : indice],
+            [
+                "rpm -q " + " ".join(PACCHETTI_GTK),
+                '# Nei cataloghi italiani del portafogli non deve più comparire "KWallet".',
+            ],
+        )
 
     def test_i_pacchetti_gtk_non_vengono_rimossi(self):
         sezione, _ = self.testo.split("\n### 1.", 1)[1].split("\n### 2.", 1)

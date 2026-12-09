@@ -36,6 +36,8 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - logo Tumas IT sul menu Start;
   - temi chiari e scuri per ogni palette (Tumas IT, Solarized, Tumas Development
     e Tumas Foundation) e comando provvisorio `tumas-palette`;
+  - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
+    si scelgono in Impostazioni > Colori, senza tema globale né tema di avvio;
   - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.
 - **Font**: Public Sans per l'interfaccia, JetBrains Mono per il terminale.
 - **Aggiornamenti firmati**: `bootc` accetta l'immagine
