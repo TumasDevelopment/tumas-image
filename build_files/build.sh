@@ -148,6 +148,11 @@ grep -rlE 'start-here-kde-fedora|fedora-logo-icon' "$LNF" \
 sed -i 's/writeConfig("icon", "start-here")/writeConfig("icon", "tumas-os")/' \
     "$LNF"/contents/plasmoidsetupscripts/*.js
 grep -q 'writeConfig("icon", "tumas-os")' "$LNF/contents/plasmoidsetupscripts/org.kde.plasma.kickoff.js"
+# Layout iniziale di Tumas IT, ereditato anche dai temi delle altre palette.
+install -m644 /usr/share/tumas/plasma/tumas-layout.js "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"
+grep -qF 'panel.floating' "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"
+grep -qF 'org.kde.plasma.icontasks' "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"
+if grep -q 'loadTemplate(' "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js"; then false; fi
 cat > "$LNF/metadata.json" << 'EOF'
 {
     "KPackageStructure": "Plasma/LookAndFeel",
@@ -213,6 +218,7 @@ for riga in "${TEMI_GLOBALI[@]}"; do
     test -f "/usr/share/wallpapers/$sfondo/metadata.json"
     dest="/usr/share/plasma/look-and-feel/$lnf"
     cp -a "$LNF" "$dest"
+    cmp -s "$LNF/contents/layouts/org.kde.plasma.desktop-layout.js" "$dest/contents/layouts/org.kde.plasma.desktop-layout.js"
     rm -rf "$dest/contents/splash"
     cp -a "$ARTWORK/generata/sistema/$id/splash" "$dest/contents/splash"
     sed -i -e "s/^ColorScheme=.*/ColorScheme=$schema/" \
