@@ -35,10 +35,10 @@ Per ripristinare lo sfondo di accesso e il tema di avvio predefiniti,
 esegui `sudo tumas-palette avvio tumas-it scuro` e riavvia.
 
 L'immagine include `tumasd`, il servizio di sistema per gli aggiornamenti,
-il ritorno alla versione precedente e il tema di avvio. Il comando provvisorio
-`sudo tumas-palette avvio PALETTE chiaro|scuro` resta in uso fino a quando un
-aggiornamento successivo introdurrà `tumas theme avvio PALETTE chiaro|scuro`
-per sostituirlo.
+il ritorno alla versione precedente e il tema di avvio. Per cambiare il tema
+di avvio, usa `tumas theme avvio PALETTE chiaro|scuro`, che chiede la
+password di amministratore. La modifica è attiva dal riavvio successivo.
+Il comando `sudo tumas-palette avvio PALETTE chiaro|scuro` resta disponibile.
 
 ## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11
 

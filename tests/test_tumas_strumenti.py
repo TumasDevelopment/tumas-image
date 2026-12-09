@@ -22,15 +22,17 @@ class TestTumasStrumenti(unittest.TestCase):
         self.assertIn("RUN cd /strumenti && cargo build --release --locked", strumenti)
         self.assertFalse(any("strumenti" in riga for riga in contesto if riga.startswith("COPY ")))
         copie = [
-            "COPY --from=strumenti /strumenti/target/release/tumas /usr/bin/tumas",
-            "COPY --from=strumenti /strumenti/target/release/tumasd /usr/libexec/tumasd",
-            "COPY --from=strumenti /strumenti/crates/tumasd/dati/tumasd.service "
+            "COPY --from=strumenti --chmod=0755 /strumenti/target/release/tumas "
+            "/usr/bin/tumas",
+            "COPY --from=strumenti --chmod=0755 /strumenti/target/release/tumasd "
+            "/usr/libexec/tumasd",
+            "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/tumasd.service "
             "/usr/lib/systemd/system/tumasd.service",
-            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service "
+            "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service "
             "/usr/share/dbus-1/system-services/net.tumas.Tumasd1.service",
-            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf "
+            "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf "
             "/usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf",
-            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy "
+            "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy "
             "/usr/share/polkit-1/actions/net.tumas.tumasd.policy",
         ]
         self.assertEqual([riga for riga in testo.splitlines() if riga.startswith("COPY --from=strumenti ")], copie)
@@ -42,6 +44,22 @@ class TestTumasStrumenti(unittest.TestCase):
         for copia in copie:
             self.assertLess(inizio, sistema.index(copia))
             self.assertLess(sistema.index(copia), fine)
+
+    def test_containerfile_imposta_i_permessi_dei_file_di_tumasd(self):
+        righe = (RADICE / "Containerfile").read_text(encoding="utf-8").splitlines()
+        copie = [riga for riga in righe if riga.startswith("COPY --from=strumenti ")]
+        self.assertEqual(len(copie), 6)
+        binari = ("/strumenti/target/release/tumas", "/strumenti/target/release/tumasd")
+        for copia in copie:
+            with self.subTest(copia=copia):
+                campi = copia.split()
+                self.assertEqual(len(campi), 5)
+                _, _, flag, sorgente, _ = campi
+                if sorgente in binari:
+                    self.assertEqual(flag, "--chmod=0755")
+                else:
+                    self.assertTrue(sorgente.startswith("/strumenti/crates/tumasd/dati/"))
+                    self.assertEqual(flag, "--chmod=0644")
 
     def test_build_controlla_la_versione_dopo_os_release(self):
         righe = (RADICE / "build_files/build.sh").read_text(encoding="utf-8").splitlines()
@@ -70,14 +88,44 @@ class TestTumasStrumenti(unittest.TestCase):
         ]
         self.assertEqual(controlli[confronto + 1:confronto + 1 + len(attesi)], attesi)
 
-    def test_guida_ricorda_il_comando_provvisorio(self):
+    def test_build_controlla_i_permessi_dei_file_di_tumasd(self):
+        righe = (RADICE / "build_files/build.sh").read_text(encoding="utf-8").splitlines()
+        inizio = next(i for i, riga in enumerate(righe) if riga.startswith("### 10. Controlli"))
+        fine = righe.index("### 11. Pulizia")
+        controlli = righe[inizio:fine]
+        esistenza = [
+            "test -x /usr/libexec/tumasd",
+            "test -f /usr/lib/systemd/system/tumasd.service",
+            "test -f /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service",
+            "test -f /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf",
+            "test -f /usr/share/polkit-1/actions/net.tumas.tumasd.policy",
+        ]
+        ultimo = controlli.index(esistenza[-1])
+        self.assertEqual(controlli[ultimo + 1 - len(esistenza):ultimo + 1], esistenza)
+        permessi = [
+            'test "$(stat -c %a /usr/bin/tumas)" = 755',
+            'test "$(stat -c %a /usr/libexec/tumasd)" = 755',
+            'test "$(stat -c %a /usr/lib/systemd/system/tumasd.service)" = 644',
+            'test "$(stat -c %a /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service)" = 644',
+            'test "$(stat -c %a /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf)" = 644',
+            'test "$(stat -c %a /usr/share/polkit-1/actions/net.tumas.tumasd.policy)" = 644',
+        ]
+        self.assertTrue(controlli[ultimo + 1].startswith("# "))
+        self.assertEqual(controlli[ultimo + 2:ultimo + 2 + len(permessi)], permessi)
+
+    def test_guida_spiega_i_due_comandi_del_tema_di_avvio(self):
         guida = (RADICE / "docs/GUIDA-SISTEMA-INSTALLATO.md").read_text(encoding="utf-8")
         _, titolo, testo = guida.partition("\n## Cambiare il tema di avvio")
         self.assertTrue(titolo)
         sezione = testo.split("\n## ", 1)[0]
-        self.assertIn("`tumasd`", sezione)
-        self.assertIn("`sudo tumas-palette avvio PALETTE chiaro|scuro`", sezione)
-        self.assertIn("`tumas theme avvio PALETTE chiaro|scuro`", sezione)
+        paragrafo = sezione.rsplit("\n\n", 1)[-1]
+        self.assertIn("`tumasd`", paragrafo)
+        self.assertIn("`sudo tumas-palette avvio PALETTE chiaro|scuro`", paragrafo)
+        self.assertIn("`tumas theme avvio PALETTE chiaro|scuro`", paragrafo)
+        self.assertIn("password di amministratore", paragrafo)
+        self.assertIn("dal riavvio successivo", paragrafo)
+        self.assertNotIn("introdurrà", paragrafo)
+        self.assertNotIn("provvisorio", paragrafo)
 
     def test_workflow_fa_il_checkout_prima_del_build(self):
         self.assertIn("strumenti/", (RADICE / ".gitignore").read_text(encoding="utf-8").splitlines())
