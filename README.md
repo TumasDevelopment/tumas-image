@@ -34,6 +34,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - look-and-feel "Tumas IT" (`org.tumas.tumasit.desktop`);
   - schema colori `TumasITScuro` e sfondo `TumasIT`;
   - logo Tumas IT sul menu Start.
+  - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.
 - **Font**: Public Sans per l'interfaccia, JetBrains Mono per il terminale.
 - **Aggiornamenti firmati**: `bootc` accetta l'immagine
   `ghcr.io/tumasdevelopment/tumas-os` solo con una firma cosign valida della

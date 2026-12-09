@@ -690,6 +690,37 @@ normali restano identici.
 
 La prova sarà la ISO del 14/12/2026.
 
+## Giro 0.2.1 (Fase 2, Layout Tumas)
+
+Il giro apre la Fase 2 (Identità visiva). Le modifiche sono sul ramo
+`fase-2` e devono ancora entrare in `main`. La verifica si farà installando
+in una VM la prossima ISO costruita da `fase-2`.
+
+### Layout Tumas
+
+Per i nuovi utenti, la barra è in basso, fluttuante e centrata, con sole
+icone. Da sinistra a destra ci sono il menu Start con il logo della palette,
+le applicazioni, un separatore, l'area di notifica e l'orologio. Il pager e
+«Mostra desktop» sono assenti. I pannelli degli utenti esistenti restano
+come sono.
+
+### Ancoraggio delle finestre
+
+Trascinando una finestra al bordo superiore la si massimizza. Ai bordi
+laterali la finestra si affianca occupando metà schermo, agli angoli
+occupa un quarto dello schermo. Il pannello resta traslucido.
+
+### Verifica a mano nella VM installata
+
+- Accedere con un nuovo utente e controllare la posizione della barra,
+  l'ordine degli elementi, il logo della palette e l'assenza del pager e di
+  «Mostra desktop».
+- Su un'installazione aggiornata, accedere con un utente già presente e
+  controllare che il suo pannello sia rimasto come prima.
+- Trascinare una finestra in alto, ai bordi laterali e ai quattro angoli.
+  Controllare che si massimizzi, occupi metà schermo o un quarto dello
+  schermo rispettivamente e che il pannello resti traslucido.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
