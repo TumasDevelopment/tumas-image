@@ -93,6 +93,9 @@ class TestCommitBreve(unittest.TestCase):
             "dei tag e dei file restano identici. "
             "Anche le etichette OCI della ricetta `build` del `Justfile` e il messaggio finale di "
             "`scripts/prepara-grafica.sh` usano la stessa espressione; nei casi normali restano identici. "
-            "La prova sarà la ISO del 14/12/2026.",
+            "Prova riuscita con la ISO 0.1.11 del 09/12/2026 "
+            "(`tumas-os-0.1.11-20261209-0322b9d-x86_64.iso`) e l'immagine "
+            "`ghcr.io/tumasdevelopment/tumas-os:latest-0322b9d`, entrambe con il commit "
+            "breve `0322b9d` di 7 caratteri.",
             " ".join(voce.split()),
         )
