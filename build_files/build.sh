@@ -410,8 +410,7 @@ test -f "$TEMA_AVVIO/entry.png"
 test -f "$TEMA_AVVIO/bullet.png"
 grep -qx 'ModuleName=script' "$TEMA_AVVIO/tumas-it.plymouth"
 test -f "$TEMA_AVVIO/tumas-it.script"
-# Temi di avvio delle altre palette: installati ma non nell'initramfs. Si
-# scelgono con "plymouth-set-default-theme -R <id>", che rigenera l'initramfs.
+# Temi di avvio delle altre palette.
 for riga in "${TEMI_GLOBALI[@]}"; do
     IFS='|' read -r id _ <<< "$riga"
     test -f "$ARTWORK/generata/sistema/$id/plymouth/$id.plymouth"
@@ -431,10 +430,24 @@ for riga in "${TEMI_GLOBALI[@]}"; do
 done
 sed -i 's/^Theme=.*/Theme=tumas-it/' /usr/share/plymouth/plymouthd.defaults
 grep -q '^Theme=tumas-it$' /usr/share/plymouth/plymouthd.defaults
-# Il tema sta nell'initramfs: si rigenera con gli stessi argomenti di Kinoite.
+# Tutti i temi di avvio sono nell'initramfs. Si scelgono all'avvio con il
+# parametro del kernel plymouth.splash=ID. Senza parametro si usa tumas-it.
+ID_TEMI=(tumas-it)
+for riga in "${TEMI_GLOBALI[@]}"; do
+    ID_TEMI+=("${riga%%|*}")
+done
+FILE_TEMI=()
+for id in "${ID_TEMI[@]}"; do
+    file_tema=$(find "/usr/share/plymouth/themes/$id" -type f)
+    test -n "$file_tema"
+    while IFS= read -r file; do
+        FILE_TEMI+=("$file")
+    done <<< "$file_tema"
+done
 KVER=$(ls /usr/lib/modules)
 test "$(echo "$KVER" | wc -l)" -eq 1
 DRACUT_NO_XATTR=1 dracut --reproducible --add ostree --no-hostonly --kver "$KVER" \
+    --install "${FILE_TEMI[*]}" \
     -f "/usr/lib/modules/$KVER/initramfs.img"
 lsinitrd "/usr/lib/modules/$KVER/initramfs.img" > /tmp/initramfs.txt
 # Ferma la costruzione se nell'initramfs manca il file dei gruppi usato da udev.
@@ -450,6 +463,14 @@ grep -q 'usr/share/plymouth/themes/tumas-it/entry.png' /tmp/initramfs.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/bullet.png' /tmp/initramfs.txt
 grep -q 'usr/lib64/plymouth/script.so' /tmp/initramfs.txt
 grep -q 'usr/share/plymouth/themes/tumas-it/tumas-it.script' /tmp/initramfs.txt
+grep -q 'usr/share/plymouth/themes/tumas-it/tumas-it.plymouth' /tmp/initramfs.txt
+for riga in "${TEMI_GLOBALI[@]}"; do
+    IFS='|' read -r id _ <<< "$riga"
+    grep -q " usr/share/plymouth/themes/$id/$id\.plymouth$" /tmp/initramfs.txt
+    grep -q " usr/share/plymouth/themes/$id/$id\.script$" /tmp/initramfs.txt
+    grep -q " usr/share/plymouth/themes/$id/entry\.png$" /tmp/initramfs.txt
+    grep -q " usr/share/plymouth/themes/$id/bullet\.png$" /tmp/initramfs.txt
+done
 
 ### 8. Primo avvio, account e installatore
 # Nei testi italiani di Plasma, "KWallet" e "Portafogli di KDE" diventano
