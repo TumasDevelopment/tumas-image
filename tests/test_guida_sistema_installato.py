@@ -10,6 +10,7 @@ TITOLI = (
     "## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)",
     '## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11',
     "## Verifica della firma degli aggiornamenti",
+    "## Installare applicazioni",
 )
 VOCE_FSTAB = '### Avviso "fstab has been modified" a ogni comando bootc'
 COLLEGAMENTO = (
@@ -69,3 +70,47 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         righe = readme.splitlines()
         self.assertEqual(righe.count(COLLEGAMENTO), 1)
         self.assertLess(righe.index(COLLEGAMENTO), righe.index("## Versione"))
+
+    def test_readme_descrive_gli_strumenti_tumas(self):
+        readme = (RADICE / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("comando provvisorio", readme)
+        for voce in (
+            "tumas theme set", "tumas theme avvio", "tumas install",
+            "tumas-palette", "tumasd",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, readme)
+
+    def test_guida_spiega_aggiornamenti_e_applicazioni(self):
+        aggiornamenti = self.corpo_sezione(self.guida, TITOLI[0])
+        for comando in ("tumas update", "tumas rollback"):
+            with self.subTest(comando=comando):
+                self.assertIn(comando, aggiornamenti)
+
+        applicazioni = self.corpo_sezione(self.guida, TITOLI[-1])
+        for voce in ("tumas install", "org.gnome.Calculator"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, applicazioni)
+
+    def test_da_correggere_ha_il_giro_0_3(self):
+        documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(
+            encoding="utf-8"
+        )
+        intestazioni = re.findall(r"^## .+$", documento, re.MULTILINE)
+        titolo = "## Giro 0.3 (Fase 3, strumenti Tumas)"
+        self.assertEqual(intestazioni.count(titolo), 1)
+        self.assertEqual(intestazioni[intestazioni.index(titolo) + 1], "## Ancora da correggere")
+
+        sezione = self.corpo_sezione(documento, titolo)
+        for voce in (
+            "tumas versione", "tumas stato", "tumas theme elenco",
+            "tumas theme set", "tumas theme avvio", "tumas update",
+            "tumas rollback", "tumas install", "tumas remove", "tumas list",
+            "tumas search", "docs/DA-PROVARE.md",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+        for giro in ("0.2.1", "0.2.2", "0.2.3"):
+            with self.subTest(giro=giro):
+                self.assertRegex(documento, rf"(?m)^## Giro {re.escape(giro)}\b")

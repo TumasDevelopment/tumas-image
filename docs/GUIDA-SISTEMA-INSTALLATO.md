@@ -12,13 +12,21 @@
 
 Provato il 07/12/2026 in QEMU.
 
+`tumas update` esegue la stessa operazione di `sudo bootc upgrade`, mentre
+`tumas rollback` equivale a `sudo bootc rollback`. Entrambi passano da
+`tumasd`, chiedono la password di amministratore tramite polkit e hanno
+effetto dal riavvio successivo. `bootc` resta utilizzabile.
+
 ## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)
 
-Per il desktop e lo sfondo del blocco schermo, usa
-`tumas-palette PALETTE chiaro|scuro`. Scegli una palette tra `tumas-it`,
-`solarized`, `tumas-net` e `tumas-org` e una variante tra `chiaro` e `scuro`.
-Per esempio, esegui `tumas-palette solarized scuro`. In modalità `auto`,
-il blocco schermo segue la variante applicata in quel momento.
+Per il desktop e lo sfondo del blocco schermo, il comando principale è
+`tumas theme set PALETTE chiaro|scuro|auto` e si usa senza privilegi.
+Scegli una palette tra `tumas-it`, `solarized`, `tumas-net` e `tumas-org` e
+una variante tra `chiaro` e `scuro`. Per esempio, esegui
+`tumas theme set solarized scuro`. In modalità `auto`, il blocco schermo
+segue la variante applicata in quel momento. Il comando
+`tumas-palette PALETTE chiaro|scuro` resta disponibile con le stesse funzioni
+di prima.
 
 Per coordinare lo sfondo della schermata di accesso e il tema di avvio,
 usa `sudo tumas-palette avvio PALETTE chiaro|scuro`. Per esempio, esegui
@@ -76,3 +84,15 @@ Non creare un file `/etc/containers/policy.json`: prevale sulla regola
 dell'immagine e può fermare gli aggiornamenti.
 
 Provato il 07/12/2026 e l'08/12/2026 in QEMU.
+
+## Installare applicazioni
+
+- `tumas install ID` installa un'applicazione Flatpak dal remoto di sistema
+  Flathub. Per esempio, esegui `tumas install org.gnome.Calculator`.
+- `tumas remove ID` disinstalla l'applicazione.
+- `tumas list` elenca le applicazioni installate.
+- `tumas search TESTO` cerca nel catalogo.
+
+I comandi chiamano direttamente `flatpak`. Per installare e disinstallare
+serve l'autenticazione di amministratore. Per un utente `wheel` in una
+sessione locale e attiva, la password non serve.

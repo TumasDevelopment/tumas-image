@@ -35,9 +35,12 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - schema colori `TumasITScuro` e sfondo `TumasIT`;
   - logo Tumas IT sul menu Start;
   - temi chiari e scuri per ogni palette (Tumas IT, Solarized, Tumas Development
-    e Tumas Foundation) e comando provvisorio `tumas-palette`;
-  - avvio, accesso e blocco schermo seguono la palette. Con `sudo`,
-    `tumas-palette avvio` cambia il tema di avvio e lo sfondo dell'accesso;
+    e Tumas Foundation). Il comando principale è `tumas theme set` e
+    `tumas-palette` resta disponibile;
+  - avvio, accesso e blocco schermo seguono la palette. Per cambiare il tema
+    di avvio usa `tumas theme avvio`, che chiede la password di amministratore.
+    `sudo tumas-palette avvio` resta disponibile per cambiare il tema di avvio
+    e lo sfondo dell'accesso;
   - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
     si scelgono in Impostazioni > Colori, senza tema globale né tema di avvio;
   - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.
@@ -68,6 +71,13 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
     valida per sempre, quindi chi controlla il registro può riproporre
     un'immagine firmata più vecchia. È una scelta accettata per ora (vedi
     `tumas-docs/in-sospeso`).
+- **Strumenti Tumas**: l'immagine include il comando `tumas` (`/usr/bin/tumas`)
+  e il servizio `tumasd` (`/usr/libexec/tumasd`) da `tumas-strumenti`.
+  Per le informazioni sul sistema usa `tumas versione` e `tumas stato`. Per i
+  temi usa `tumas theme elenco`, `tumas theme set` e `tumas theme avvio`.
+  Per gli aggiornamenti usa `tumas update` e `tumas rollback`. Per le app
+  Flatpak usa `tumas install`, `tumas remove`, `tumas list` e `tumas search`.
+  Per i dettagli, vedi il README del repository `tumas-strumenti`.
 
 ### Cambiare la chiave di firma
 

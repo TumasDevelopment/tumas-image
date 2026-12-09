@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 09/12/2026
+Ultimo aggiornamento: 10/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -826,6 +826,27 @@ Eseguire `sudo tumas-palette avvio solarized scuro` e riavviare. Controllare
 che il tema di avvio e lo sfondo della schermata di accesso siano Solarized.
 Per verificare il ripristino, eseguire `sudo tumas-palette avvio tumas-it scuro`
 e riavviare. Controllare che entrambi tornino a Tumas IT.
+
+## Giro 0.3 (Fase 3, strumenti Tumas)
+
+Eseguire a mano le prove in una VM installata con l'immagine della Fase 3.
+Per i passi dettagliati, vedere `docs/DA-PROVARE.md` nel repository
+`tumas-strumenti`.
+
+- Eseguire `tumas versione`, `tumas stato` e `tumas stato --json`.
+- Eseguire `tumas theme elenco`, poi usare `tumas theme set` e controllare
+  che la scelta si applichi al desktop e al blocco schermo.
+- Eseguire `tumas theme avvio` e verificare che chieda la password di
+  amministratore e che il tema cambi dal riavvio successivo.
+- Eseguire `tumas update` e `tumas rollback`, verificare la richiesta di
+  autenticazione di polkit e controllare l'effetto dal riavvio successivo.
+  Verificare che `bootc` resti utilizzabile.
+- Provare `tumas install` e `tumas remove` in una sessione locale e attiva
+  con un utente `wheel` e con un utente fuori dal gruppo `wheel`. Verificare
+  che la password di amministratore venga chiesta solo al secondo.
+- Eseguire `tumas list` e `tumas search` e controllare che mostrino le app
+  installate e i risultati della ricerca nel catalogo.
+- Verificare che `tumas-palette` resti disponibile.
 
 ## Ancora da correggere
 
