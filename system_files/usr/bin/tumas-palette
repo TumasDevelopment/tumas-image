@@ -1,0 +1,69 @@
+#!/bin/bash
+# Comando provvisorio per le palette. In Fase 3 lo sostituirà il comando tumas.
+# In modalità auto si usa la variante chiara dalle 07:00 incluse alle 19:00
+# escluse, secondo l'ora locale. Se l'ora manca o non è valida, si usa la scura.
+set -euo pipefail
+
+if [[ $# -eq 0 || ( $# -eq 1 && $1 == elenco ) ]]; then
+    printf '%s: chiara e scura\n' tumas-it solarized tumas-net tumas-org
+    exit 0
+fi
+
+if [[ $# -ne 2 ]]; then
+    printf 'Uso: tumas-palette [elenco | PALETTE {chiaro,scuro,auto}]\n' >&2
+    exit 1
+fi
+
+case "$1" in
+    tumas-it)
+        chiara=org.tumas.tumasitchiaro.desktop
+        scura=org.tumas.tumasit.desktop
+        ;;
+    solarized)
+        chiara=org.tumas.solarizedchiaro.desktop
+        scura=org.tumas.solarized.desktop
+        ;;
+    tumas-net)
+        chiara=org.tumas.tumasdevelopmentchiaro.desktop
+        scura=org.tumas.tumasdevelopment.desktop
+        ;;
+    tumas-org)
+        chiara=org.tumas.tumasfoundation.desktop
+        scura=org.tumas.tumasfoundationscuro.desktop
+        ;;
+    *)
+        printf 'Palette sconosciuta: %s\n' "$1" >&2
+        exit 1
+        ;;
+esac
+
+scrivi_configurazione() {
+    kwriteconfig6 --file kdeglobals --group KDE --key "$1" "$2"
+}
+
+case "$2" in
+    chiaro|scuro)
+        variante=$chiara
+        if [[ $2 == scuro ]]; then
+            variante=$scura
+        fi
+        plasma-apply-lookandfeel -a "$variante"
+        scrivi_configurazione AutomaticLookAndFeel false
+        ;;
+    auto)
+        scrivi_configurazione DefaultLightLookAndFeel "$chiara"
+        scrivi_configurazione DefaultDarkLookAndFeel "$scura"
+        scrivi_configurazione AutomaticLookAndFeel true
+
+        variante=$scura
+        if ora=$(date +%H 2>/dev/null) && [[ $ora =~ ^[0-9]{1,2}$ ]] &&
+            (( 10#$ora >= 7 && 10#$ora < 19 )); then
+            variante=$chiara
+        fi
+        plasma-apply-lookandfeel -a "$variante"
+        ;;
+    *)
+        printf 'Variante sconosciuta: %s\n' "$2" >&2
+        exit 1
+        ;;
+esac
