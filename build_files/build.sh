@@ -180,6 +180,11 @@ Image=TumasIT
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 
+[kwinrc][Windows]
+ElectricBorderMaximize=true
+ElectricBorderTiling=true
+ElectricBorderCornerRatio=0.25
+
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
