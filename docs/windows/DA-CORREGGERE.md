@@ -1,6 +1,6 @@
 # Da correggere
 
-Ultimo aggiornamento: 08/12/2026
+Ultimo aggiornamento: 09/12/2026
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
@@ -482,9 +482,9 @@ il 07/12/2026, è stata provata lo stesso giorno in QEMU con installazione
 da zero e disco cifrato (LUKS). I controlli di `build.sh` sono passati.
 GRUB e l'installatore mostrano "Install Tumas OS 0.1.8" e il `.buildstamp`
 contiene `version = 0.1.8`. Plasma Setup ha creato l'utente, l'accesso è
-riuscito e Konsole mostra "Tumas OS 0.1.8 Alpha". Restano aperti il campo
+riuscito e Konsole mostra "Tumas OS 0.1.8 Alpha". Restavano aperti il campo
 della passphrase scuro sul tema chiaro e l'intestazione di Anaconda, che
-mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
+mostrava "0.1". Le due correzioni sono arrivate con la 0.1.9.
 
 ### La ISO della CI viene ritoccata
 
@@ -541,6 +541,61 @@ mostra "0.1". Le due correzioni sono in corso nella 0.1.9.
   `sudo rpm-ostree initramfs --enable` riesce e, dopo il riavvio, la
   richiesta compare in italiano con il tema Solarized Chiaro. Lo sblocco e
   l'accesso riescono.
+
+## Corretto con il giro 0.1.9
+
+`main` di tumas-image `96f841f` con la grafica di `main` di tumas-artwork
+`6349f9b`. La ISO `tumas-os-0.1.9-20261207-96f841f-x86_64.iso`, costruita
+il 07/12/2026, è stata provata lo stesso giorno in QEMU con installazione
+da zero e disco cifrato.
+
+### Campo della passphrase scuro sul tema chiaro
+
+- **Era così**. Con Solarized Chiaro il campo della passphrase restava
+  grigio scuro. La voce è di importanza bassa.
+- **Perché**. Il campo e i pallini usavano `entry.png` e `bullet.png` del
+  tema `spinner`, che `build.sh` copiava in tutti i temi.
+- **Correzione**. In tumas-artwork il task `plymouth-entry-bullet` ha
+  introdotto `plymouth/entry.png` (305×34) e `plymouth/bullet.png` (10×10)
+  con i colori della variante. In tumas-image il task T-017 ha modificato
+  `build.sh` per copiarli da `spinner` solo se mancavano.
+- **Verificato**. Con `tumas-it` il campo era viola scuro con bordo e
+  pallini ciano. Dopo `plymouth-set-default-theme solarized-chiaro`,
+  `rpm-ostree initramfs --enable` e il riavvio, il campo era chiaro con
+  bordo e pallini blu. Lo sblocco del disco è riuscito con entrambi i temi.
+
+### Versione tagliata nell'intestazione di Anaconda
+
+- **Era così**. L'intestazione di Anaconda mostrava "0.1" invece di
+  "0.1.8". GRUB e il `.buildstamp` riportavano "0.1.8".
+- **Perché**. `trim_product_version_for_ui` in `pyanaconda/core/product.py`
+  teneva solo le prime due parti della versione letta dal `.buildstamp`
+  quando conteneva almeno due punti. Ad esempio, `8.0.1` diventava `8.0`.
+- **Correzione**. Con T-019, nel solo `.buildstamp` l'ultimo punto è stato
+  sostituito da un trattino basso.
+- **Verificato**. La 0.1.9 mostrava `INSTALLAZIONE TUMAS OS 0.1_9` e la
+  0.1.10 mostrava `INSTALLAZIONE TUMAS OS 0.1_10`. GRUB, l'etichetta del
+  volume e `os-release` hanno conservato i punti.
+
+### bootc-image-builder: la `latest` del 07/12/2026 rompe la costruzione
+
+- **Era così**. Il 07/12/2026 alle 13:01 UTC è uscita una nuova `latest`
+  di bootc-image-builder. Con questa versione due costruzioni della 0.1.9
+  si sono fermate in `org.osbuild.rpm` con l'errore
+  `error reading from file sha256:ca45de83…`.
+- **Perché**. `BIB_IMAGE` puntava a `:latest`, quindi `podman run --pull=newer`
+  poteva scaricare una versione diversa tra due costruzioni. Con il digest
+  delle ISO 0.1.0–0.1.8,
+  `sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`,
+  la prova diagnostica in WSL sulla stessa immagine ha superato la fase RPM.
+- **Correzione**. Con T-020, `BIB_IMAGE` è stato fissato a quel digest in
+  `image-template.env` e in `.github/workflows/build-disk.yml`.
+  `tests/test_bib_fisso.py` impedisce il ritorno a `latest` e controlla che
+  i due riferimenti coincidano.
+- **Verificato**. Con il digest fissato si sono costruite le ISO 0.1.9 e 0.1.10.
+- **Aggiornamento del digest**. Riprovare `latest` solo dopo una pubblicazione
+  corretta. Per aggiornare bootc-image-builder, cambiare il digest in entrambi
+  i file, verificare che una ISO si costruisca e aggiornare il test.
 
 ## Corretto con il giro 0.1.11
 
@@ -717,52 +772,6 @@ Le voci sono in ordine di importanza.
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
 
-### Campo della passphrase scuro sul tema chiaro
-
-- **Cosa succede**: con Solarized Chiaro il campo della passphrase resta
-  grigio scuro. La voce è di importanza bassa.
-- **Perché**: il campo e i pallini usano `entry.png` e `bullet.png` del
-  tema `spinner`, comuni ai temi. `build.sh` li copiava in tutti i temi.
-- **Cosa fare**: correzione in corso nella 0.1.9. In tumas-artwork il task
-  `plymouth-entry-bullet` genera `plymouth/entry.png` (305×34) e
-  `plymouth/bullet.png` (10×10) con i colori della variante. In tumas-image
-  il task T-017 li copia da `spinner` solo se mancano. La sezione 7 di
-  `build.sh` ha già i cicli condizionati per `entry` e `bullet` e quelli
-  incondizionati per `lock`, `capslock`, `keyboard` e `keymap-render`.
-  Da verificare con la prossima ISO, con disco cifrato.
-
-### Versione tagliata nell'intestazione di Anaconda
-
-- **Cosa succede**: l'intestazione di Anaconda mostra "0.1" invece di
-  "0.1.8". GRUB e il `.buildstamp` riportano "0.1.8".
-- **Perché**: `trim_product_version_for_ui` in `pyanaconda/core/product.py`
-  tiene solo le prime due parti se la versione ha almeno due punti. Ad
-  esempio, `8.0.1` diventa `8.0`. La versione viene dalla riga `version`
-  del `.buildstamp`.
-- **Cosa fare**: correzione in corso nella 0.1.9 con il task T-019. Nel solo
-  `.buildstamp` l'ultimo punto diventa un trattino basso (`0.1_9`), così
-  Anaconda dovrebbe mostrare la versione intera. Etichetta, GRUB, nome
-  ISO, `os-release` e `VERSIONE_TUMAS` conservano i punti (`0.1.9`).
-  Da verificare con la prossima ISO.
-
-### bootc-image-builder: la `latest` del 07/12/2026 rompe la costruzione
-
-- **Cosa succede** — Il 07/12/2026 alle 13:01 UTC è uscita una nuova
-  `latest` di bootc-image-builder. Con questa versione due costruzioni
-  della 0.1.9 si sono fermate in `org.osbuild.rpm` con l'errore
-  `error reading from file sha256:ca45de83…`.
-- **Perché** — `BIB_IMAGE` puntava a `:latest`, quindi `podman run --pull=newer`
-  poteva scaricare una versione diversa tra due costruzioni. Con il digest
-  delle ISO 0.1.0–0.1.8,
-  `sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`,
-  la prova diagnostica in WSL sulla stessa immagine ha superato la fase RPM.
-- **Cosa fare** — La 0.1.9 si costruisce con `BIB_IMAGE` fissato a quel digest
-  in `image-template.env` e in `.github/workflows/build-disk.yml`.
-  `tests/test_bib_fisso.py` impedisce il ritorno a `latest` e controlla che
-  i due riferimenti coincidano. Riprovare `latest` solo dopo una pubblicazione
-  corretta. Per aggiornare bootc-image-builder, cambiare il digest in entrambi
-  i file, verificare che una ISO si costruisca e aggiornare il test.
-
 ## Appunti per il futuro
 
 ### Resti di KDE che non si tolgono con un file
@@ -827,3 +836,6 @@ Le voci sono in ordine di importanza.
 - **Cosa fare**: una volta, da amministratore,
   `Add-LocalGroupMember -Group '__vmware__' -Member "$env:USERDOMAIN\$env:USERNAME"`,
   poi uscire da Windows e rientrare. Riguarda il PC, non il repository.
+- **Aggiornamento del 09/12/2026**. L'utente del PC di prova è stato
+  aggiunto al gruppo `__vmware__`. L'appartenenza vale dal successivo
+  accesso a Windows.
