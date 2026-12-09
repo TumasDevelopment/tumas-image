@@ -800,6 +800,7 @@ applicato.
 
 In una VM installata, verificare che il tema di avvio, lo sfondo della
 schermata di accesso e quello del blocco schermo seguano la palette scelta.
+La versione dell'immagine è 0.2.3.
 
 ### Tema di avvio
 
