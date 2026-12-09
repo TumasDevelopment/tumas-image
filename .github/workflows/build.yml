@@ -9,6 +9,7 @@
 #
 # Segreti usati:
 #   ARTWORK_DEPLOY_KEY  chiave SSH in sola lettura per TumasDevelopment/tumas-artwork
+#   STRUMENTI_DEPLOY_KEY chiave SSH in sola lettura per TumasDevelopment/tumas-strumenti
 #   SIGNING_SECRET      chiave privata cosign (solo quando si pubblica)
 name: Build container image
 on:
@@ -53,6 +54,14 @@ jobs:
           repository: TumasDevelopment/tumas-artwork
           path: artwork
           ssh-key: ${{ secrets.ARTWORK_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - name: Checkout tumas-strumenti
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: TumasDevelopment/tumas-strumenti
+          path: strumenti
+          ssh-key: ${{ secrets.STRUMENTI_DEPLOY_KEY }}
           persist-credentials: false
 
       - name: Maximize build space

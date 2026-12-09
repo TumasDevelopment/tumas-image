@@ -75,6 +75,10 @@ sudoif command *args:
     }
     sudoif {{ command }} {{ args }}
 
+[group('Utility')]
+prepara-strumenti ramo="main":
+    scripts/prepara-strumenti.sh ../tumas-strumenti {{ quote(ramo) }}
+
 # This Justfile recipe builds a container image using Podman.
 #
 # Arguments:

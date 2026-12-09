@@ -23,7 +23,14 @@ RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && bash /artwork/scripts/genera-png.sh /out \
     && python3 -I /artwork/scripts/genera-sistema.py /artwork /out
 
-# Fase 2: contesto per build.sh. Non finisce nell'immagine finale.
+# Fase 2: compila tumas dai sorgenti di tumas-strumenti.
+FROM registry.fedoraproject.org/fedora:45 AS strumenti
+RUN dnf5 install -y --setopt=install_weak_deps=False rust cargo \
+    && dnf5 clean all
+COPY strumenti /strumenti
+RUN cd /strumenti && cargo build --release --locked
+
+# Fase 3: contesto per build.sh. Non finisce nell'immagine finale.
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
@@ -33,10 +40,12 @@ COPY artwork/fonts /artwork/fonts
 COPY artwork/logos /artwork/logos
 COPY --from=grafica /out /artwork/generata
 
-# Fase 3: il sistema.
+# Fase 4: il sistema.
 FROM quay.io/fedora-ostree-desktops/kinoite:45
 ARG VERSIONE_TUMAS
 ARG DATA_BUILD
+
+COPY --from=strumenti /strumenti/target/release/tumas /usr/bin/tumas
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \

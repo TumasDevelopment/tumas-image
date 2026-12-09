@@ -644,6 +644,10 @@ rpm -q kde-gtk-config breeze-gtk-gtk3 breeze-gtk-gtk4
 # Nei cataloghi italiani del portafogli non deve più comparire "KWallet".
 python3 -I /ctx/tumas-portafogli-mo.py --controlla "${CATALOGHI_PORTAFOGLI[@]}"
 
+test -x /usr/bin/tumas
+tumas versione > /tmp/tumas-versione.txt
+grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt
+
 ### 11. Pulizia
 dnf5 clean all
 # Stato di dnf che non deve finire nell'immagine (segnalato da bootc container lint).

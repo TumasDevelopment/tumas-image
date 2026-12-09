@@ -4,7 +4,7 @@
 # Per impostazione predefinita scarica da ghcr l'immagine pubblicata dalla CI
 # per il commit scelto, con il tag <DEFAULT_TAG>-<commitbreve> (oggi latest-<commitbreve>).
 #
-# Uso: costruisci-iso.sh [--immagine-locale] <tumas-image> <tumas-artwork> <uscita> [rif. immagine] [rif. grafica]
+# Uso: costruisci-iso.sh [--immagine-locale] <tumas-image> <tumas-artwork> <uscita> [rif. immagine] [rif. grafica] [rif. strumenti]
 #   --immagine-locale: costruisce l'immagine in locale invece di scaricarla da ghcr
 #   <tumas-image>, <tumas-artwork>: i repository di Windows visti da WSL (/mnt/d/...)
 #   <uscita>: cartella in cui copiare la ISO, anche questa su Windows
@@ -25,9 +25,11 @@ fi
 
 repo_immagine="${1:?indica il repository tumas-image}"
 repo_grafica="${2:?indica il repository tumas-artwork}"
+repo_strumenti="$(dirname "$repo_grafica")/tumas-strumenti"
 uscita="${3:?indica la cartella di uscita}"
 rif_immagine="${4:-main}"
 rif_grafica="${5:-main}"
+rif_strumenti="${6:-main}"
 lavoro=/root/TumasOS
 
 if [[ $EUID -ne 0 ]]; then
@@ -36,6 +38,10 @@ if [[ $EUID -ne 0 ]]; then
 fi
 if ! command -v python3 > /dev/null; then
     echo "Manca python3 (scripts/windows/prepara-distro.sh configura)." >&2
+    exit 1
+fi
+if [[ ! -d "$repo_strumenti" ]]; then
+    echo "Non trovo $repo_strumenti. Clona tumas-strumenti accanto a tumas-artwork." >&2
     exit 1
 fi
 
@@ -75,6 +81,7 @@ fase "Copie Linux dei repository"
 mkdir -p "$lavoro"
 aggiorna_copia "$repo_immagine" "$lavoro/tumas-image" "$rif_immagine"
 aggiorna_copia "$repo_grafica" "$lavoro/tumas-artwork" "$rif_grafica"
+aggiorna_copia "$repo_strumenti" "$lavoro/tumas-strumenti" "$rif_strumenti"
 
 cd "$lavoro/tumas-image"
 # shellcheck source=/dev/null
@@ -85,6 +92,9 @@ commit="$(git rev-parse HEAD | cut -c1-7)"
 if (( immagine_locale )); then
     fase "Grafica (scripts/prepara-grafica.sh)"
     scripts/prepara-grafica.sh "$lavoro/tumas-artwork"
+
+    fase "Strumenti (scripts/prepara-strumenti.sh)"
+    scripts/prepara-strumenti.sh "$lavoro/tumas-strumenti" HEAD
 
     fase "Immagine (just build)"
     just build
@@ -197,6 +207,7 @@ fi
     echo "tumas-image: $rif_immagine @ $(git log -1 --format='%H %s')"
     echo "Immagine: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$immagine" "$digest") ($origine)"
     echo "tumas-artwork: $rif_grafica @ $(git -C "$lavoro/tumas-artwork" log -1 --format='%H %s')"
+    echo "tumas-strumenti: $rif_strumenti @ $(git -C "$lavoro/tumas-strumenti" log -1 --format='%H %s')"
     digest_base="$(podman image inspect --format '{{.Digest}}' "$base" 2>/dev/null)" || digest_base='?'
     echo "Immagine base: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$base" "$digest_base")"
     echo "bootc-image-builder: $(python3 -I "$radice_avvio/scripts/riferimento-immagine.py" "$BIB_IMAGE" "$(podman image inspect --format '{{.Digest}}' "$BIB_IMAGE")")"
