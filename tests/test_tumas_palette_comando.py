@@ -1,5 +1,7 @@
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +17,19 @@ PALETTE = {
     "tumas-net": ("org.tumas.tumasdevelopmentchiaro.desktop", "org.tumas.tumasdevelopment.desktop"),
     "tumas-org": ("org.tumas.tumasfoundation.desktop", "org.tumas.tumasfoundationscuro.desktop"),
 }
+CARTELLE_SFONDI = {
+    "tumas-it": "TumasIT",
+    "solarized": "Solarized",
+    "tumas-net": "TumasDevelopment",
+    "tumas-org": "TumasFoundation",
+}
+ID_PLYMOUTH = {
+    "tumas-it": ("tumas-it", "tumas-it"),
+    "solarized": ("solarized-chiaro", "solarized"),
+    "tumas-net": ("tumas-net", "tumas-net"),
+    "tumas-org": ("tumas-org", "tumas-org"),
+}
+ELIMINAZIONI_PLYMOUTH = ("tumas-it", "solarized", "solarized-chiaro", "tumas-net", "tumas-org")
 
 COMANDO_FINTO = """\
 import json
@@ -36,6 +51,22 @@ def scrittura(chiave, valore):
     return ["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", chiave, valore]
 
 
+def uri_sfondo(nome, variante):
+    immagini = {"chiaro": "images", "scuro": "images_dark"}[variante]
+    return f"file:///usr/share/wallpapers/{CARTELLE_SFONDI[nome]}/contents/{immagini}/3840x2160.png"
+
+
+def scritture_blocco_schermo(nome, variante):
+    return [
+        [
+            "kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter",
+            "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
+            "--key", chiave, uri_sfondo(nome, variante),
+        ]
+        for chiave in ("Image", "PreviewImage")
+    ]
+
+
 class TestTumasPaletteComando(unittest.TestCase):
     def setUp(self):
         temporanea = tempfile.TemporaryDirectory(prefix="tumas-palette-")
@@ -44,8 +75,9 @@ class TestTumasPaletteComando(unittest.TestCase):
         self.bin = self.cartella / "bin"
         self.casa = self.cartella / "casa"
         self.config = self.cartella / "config"
+        self.plasmalogin = self.cartella / "plasmalogin.conf.d"
         self.registro = self.cartella / "chiamate.jsonl"
-        for cartella in (self.bin, self.casa, self.config):
+        for cartella in (self.bin, self.casa, self.config, self.plasmalogin):
             cartella.mkdir()
 
         self.bash = shutil.which("bash")
@@ -54,21 +86,25 @@ class TestTumasPaletteComando(unittest.TestCase):
             sys.executable and not any(carattere.isspace() for carattere in sys.executable),
             f"Il percorso dell'interprete Python deve essere senza spazi: {sys.executable!r}",
         )
-        for nome in ("plasma-apply-lookandfeel", "kwriteconfig6", "date"):
+        for nome in ("plasma-apply-lookandfeel", "kwriteconfig6", "date", "rpm-ostree"):
             comando = self.bin / nome
             comando.write_text(f"#!{sys.executable} -I\n{COMANDO_FINTO}", encoding="utf-8")
             comando.chmod(0o700)
 
-    def avvia(self, *argomenti, ora="12", esito_date=0):
+    def avvia(self, *argomenti, ora="12", esito_date=0, euid=None):
         self.registro.unlink(missing_ok=True)
+        path = os.environ.get("PATH", "/usr/bin:/bin")
         ambiente = {
-            "PATH": str(self.bin),
+            "PATH": f"{self.bin}{os.pathsep}{path}",
             "HOME": str(self.casa),
             "XDG_CONFIG_HOME": str(self.config),
             "PROVA_REGISTRO": str(self.registro),
             "PROVA_ORA": ora,
             "PROVA_ESITO_DATE": str(esito_date),
+            "TUMAS_PALETTE_CONF_PLASMALOGIN": str(self.plasmalogin),
         }
+        if euid is not None:
+            ambiente["TUMAS_PALETTE_EUID_PROVA"] = str(euid)
         return subprocess.run(
             [self.bash, str(SCRIPT), *argomenti], cwd=self.cartella, env=ambiente,
             stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=10,
@@ -88,7 +124,8 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertEqual(esito.returncode, 0, esito.stderr)
                 self.assertEqual(
                     esito.stdout.splitlines(),
-                    [f"{nome}: chiara e scura" for nome in PALETTE],
+                    [f"{nome}: chiara e scura" for nome in PALETTE]
+                    + ["Per avvio e accesso: sudo tumas-palette avvio PALETTE {chiaro,scuro}"],
                 )
                 self.verifica_chiamate()
 
@@ -101,6 +138,7 @@ class TestTumasPaletteComando(unittest.TestCase):
                     self.verifica_chiamate(
                         ["plasma-apply-lookandfeel", "-a", tema],
                         scrittura("AutomaticLookAndFeel", "false"),
+                        *scritture_blocco_schermo(nome, variante),
                     )
 
     def verifica_auto(self, nome, ora, esito_date, di_giorno):
@@ -113,12 +151,14 @@ class TestTumasPaletteComando(unittest.TestCase):
             scrittura("AutomaticLookAndFeel", "true"),
             ["date", "+%H"],
             ["plasma-apply-lookandfeel", "-a", chiara if di_giorno else scura],
+            *scritture_blocco_schermo(nome, "chiaro" if di_giorno else "scuro"),
         )
 
     def test_auto_configura_ogni_palette(self):
         for nome in PALETTE:
-            with self.subTest(palette=nome):
-                self.verifica_auto(nome, "12", 0, di_giorno=True)
+            for ora, di_giorno in (("12", True), ("22", False)):
+                with self.subTest(palette=nome, ora=ora):
+                    self.verifica_auto(nome, ora, 0, di_giorno)
 
     def test_auto_orari_e_ora_non_disponibile(self):
         casi = (
@@ -148,3 +188,73 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertNotEqual(esito.returncode, 0)
                 self.assertIn(messaggio, esito.stderr)
                 self.verifica_chiamate()
+
+    def test_avvio_senza_root(self):
+        esito = self.avvia("avvio", "tumas-it", "chiaro", euid=1000)
+        self.assertNotEqual(esito.returncode, 0)
+        self.assertIn("sudo", esito.stderr)
+        self.verifica_chiamate()
+        self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
+    def test_avvio_come_root(self):
+        configurazione = self.plasmalogin / "50-tumas-palette.conf"
+        for nome, (chiaro, scuro) in ID_PLYMOUTH.items():
+            for variante, plymouth_id in (("chiaro", chiaro), ("scuro", scuro)):
+                with self.subTest(palette=nome, variante=variante):
+                    esito = self.avvia("avvio", nome, variante, euid=0)
+                    self.assertEqual(esito.returncode, 0, esito.stderr)
+                    self.assertIn("avvio e accesso", esito.stdout)
+                    self.assertIn("prossimo riavvio", esito.stdout)
+                    sfondo = uri_sfondo(nome, variante)
+                    self.assertEqual(
+                        configurazione.read_bytes(),
+                        (
+                            "[Greeter]\nWallpaperPlugin=org.kde.image\n\n"
+                            "[Greeter][Wallpaper][org.kde.image][General]\n"
+                            f"Image={sfondo}\nPreviewImage={sfondo}\n"
+                        ).encode("utf-8"),
+                    )
+                    self.assertEqual(configurazione.stat().st_mode & 0o777, 0o644)
+                    self.assertEqual(list(self.plasmalogin.iterdir()), [configurazione])
+                    self.verifica_chiamate([
+                        "rpm-ostree", "kargs",
+                        *(f"--delete-if-present=plymouth.splash={id_vecchio}"
+                          for id_vecchio in ELIMINAZIONI_PLYMOUTH),
+                        f"--append=plymouth.splash={plymouth_id}",
+                    ])
+
+    def test_argomenti_non_validi_di_avvio(self):
+        casi = (
+            (("avvio",), "Uso"),
+            (("avvio", "chiaro"), "Uso"),
+            (("avvio", "tumas-it"), "Uso"),
+            (("avvio", "tumas-it", "auto"), "Variante sconosciuta"),
+            (("avvio", "sconosciuta", "chiaro"), "Palette sconosciuta"),
+        )
+        for argomenti, messaggio in casi:
+            with self.subTest(argomenti=argomenti):
+                esito = self.avvia(*argomenti, euid=1000)
+                self.assertNotEqual(esito.returncode, 0)
+                self.assertIn(messaggio, esito.stderr)
+                self.assertIn("avvio PALETTE {chiaro,scuro}", esito.stderr)
+                self.verifica_chiamate()
+                self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
+    def test_avvio_id_plymouth_e_controllo_euid(self):
+        sorgente = SCRIPT.read_text(encoding="utf-8")
+        build = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
+        temi = re.search(r"^TEMI_GLOBALI=\(\n(.*?)^\)", build, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(temi)
+        id_validi = {"tumas-it", *re.findall(r'^\s*"([^|]+)\|', temi[1], re.MULTILINE)}
+
+        assegnazioni = set(re.findall(r'^\s*plymouth_id=[\'\"]?([^\s\'\"]+)', sorgente, re.MULTILINE))
+        kernel = set(re.findall(r'--(?:delete-if-present|append)=plymouth\.splash=([^\s\'\"]+)', sorgente))
+        self.assertTrue(assegnazioni)
+        self.assertIn("$plymouth_id", kernel)
+        kernel.remove("$plymouth_id")
+        self.assertTrue(kernel)
+        self.assertLessEqual(assegnazioni | kernel, id_validi)
+        self.assertRegex(
+            sorgente,
+            r"(?m)^\s*if \[\[ \$\{TUMAS_PALETTE_EUID_PROVA-\$EUID\} != 0 \]\]; then$",
+        )

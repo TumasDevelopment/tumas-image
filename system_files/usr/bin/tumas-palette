@@ -2,68 +2,143 @@
 # Comando provvisorio per le palette. In Fase 3 lo sostituirà il comando tumas.
 # In modalità auto si usa la variante chiara dalle 07:00 incluse alle 19:00
 # escluse, secondo l'ora locale. Se l'ora manca o non è valida, si usa la scura.
+# In modalità auto il blocco schermo resta sulla variante applicata in quel momento.
 set -euo pipefail
 
 if [[ $# -eq 0 || ( $# -eq 1 && $1 == elenco ) ]]; then
     printf '%s: chiara e scura\n' tumas-it solarized tumas-net tumas-org
+    printf 'Per avvio e accesso: sudo tumas-palette avvio PALETTE {chiaro,scuro}\n'
     exit 0
 fi
 
-if [[ $# -ne 2 ]]; then
-    printf 'Uso: tumas-palette [elenco | PALETTE {chiaro,scuro,auto}]\n' >&2
+uso() {
+    printf 'Uso: tumas-palette [elenco | PALETTE {chiaro,scuro,auto} | avvio PALETTE {chiaro,scuro}]\n' >&2
     exit 1
+}
+
+avvio=false
+if [[ $1 == avvio ]]; then
+    [[ $# -eq 3 ]] || uso
+    avvio=true
+    shift
 fi
+[[ $# -eq 2 ]] || uso
 
 case "$1" in
     tumas-it)
         chiara=org.tumas.tumasitchiaro.desktop
         scura=org.tumas.tumasit.desktop
+        cartella_sfondo=TumasIT
+        plymouth_id=tumas-it
         ;;
     solarized)
         chiara=org.tumas.solarizedchiaro.desktop
         scura=org.tumas.solarized.desktop
+        cartella_sfondo=Solarized
+        plymouth_id=solarized
+        if [[ $2 == chiaro ]]; then
+            plymouth_id=solarized-chiaro
+        fi
         ;;
     tumas-net)
         chiara=org.tumas.tumasdevelopmentchiaro.desktop
         scura=org.tumas.tumasdevelopment.desktop
+        cartella_sfondo=TumasDevelopment
+        plymouth_id=tumas-net
         ;;
     tumas-org)
         chiara=org.tumas.tumasfoundation.desktop
         scura=org.tumas.tumasfoundationscuro.desktop
+        cartella_sfondo=TumasFoundation
+        plymouth_id=tumas-org
         ;;
     *)
         printf 'Palette sconosciuta: %s\n' "$1" >&2
-        exit 1
+        uso
         ;;
 esac
+
+variante=$2
+case "$variante" in
+    chiaro|scuro) ;;
+    auto)
+        if [[ $avvio == true ]]; then
+            printf 'Variante sconosciuta per avvio: %s\n' "$variante" >&2
+            uso
+        fi
+        ;;
+    *)
+        printf 'Variante sconosciuta: %s\n' "$variante" >&2
+        uso
+        ;;
+esac
+
+uri_sfondo() {
+    local immagini=images
+    if [[ $1 == scuro ]]; then
+        immagini=images_dark
+    fi
+    printf 'file:///usr/share/wallpapers/%s/contents/%s/3840x2160.png' "$cartella_sfondo" "$immagini"
+}
+
+if [[ $avvio == true ]]; then
+    # TUMAS_PALETTE_EUID_PROVA sostituisce EUID solo per i test.
+    if [[ ${TUMAS_PALETTE_EUID_PROVA-$EUID} != 0 ]]; then
+        printf 'Per modificare avvio e accesso, rilancia il comando con sudo.\n' >&2
+        exit 1
+    fi
+
+    # TUMAS_PALETTE_CONF_PLASMALOGIN sostituisce la cartella solo per i test.
+    cartella_conf=${TUMAS_PALETTE_CONF_PLASMALOGIN:-/etc/plasmalogin.conf.d}
+    sfondo=$(uri_sfondo "$variante")
+    temporaneo=$(mktemp -- "$cartella_conf/.50-tumas-palette.conf.XXXXXX")
+    trap 'rm -f -- "$temporaneo"' EXIT
+    printf '[Greeter]\nWallpaperPlugin=org.kde.image\n\n[Greeter][Wallpaper][org.kde.image][General]\nImage=%s\nPreviewImage=%s\n' \
+        "$sfondo" "$sfondo" > "$temporaneo"
+    chmod 644 -- "$temporaneo"
+    mv -T -- "$temporaneo" "$cartella_conf/50-tumas-palette.conf"
+    trap - EXIT
+
+    rpm-ostree kargs \
+        --delete-if-present=plymouth.splash=tumas-it \
+        --delete-if-present=plymouth.splash=solarized \
+        --delete-if-present=plymouth.splash=solarized-chiaro \
+        --delete-if-present=plymouth.splash=tumas-net \
+        --delete-if-present=plymouth.splash=tumas-org \
+        "--append=plymouth.splash=$plymouth_id"
+    printf 'Le modifiche ad avvio e accesso saranno attive dal prossimo riavvio.\n'
+    exit 0
+fi
 
 scrivi_configurazione() {
     kwriteconfig6 --file kdeglobals --group KDE --key "$1" "$2"
 }
 
-case "$2" in
-    chiaro|scuro)
-        variante=$chiara
-        if [[ $2 == scuro ]]; then
-            variante=$scura
-        fi
-        plasma-apply-lookandfeel -a "$variante"
-        scrivi_configurazione AutomaticLookAndFeel false
-        ;;
-    auto)
-        scrivi_configurazione DefaultLightLookAndFeel "$chiara"
-        scrivi_configurazione DefaultDarkLookAndFeel "$scura"
-        scrivi_configurazione AutomaticLookAndFeel true
+automatica=false
+if [[ $variante == auto ]]; then
+    automatica=true
+    scrivi_configurazione DefaultLightLookAndFeel "$chiara"
+    scrivi_configurazione DefaultDarkLookAndFeel "$scura"
+    scrivi_configurazione AutomaticLookAndFeel true
 
-        variante=$scura
-        if ora=$(date +%H 2>/dev/null) && [[ $ora =~ ^[0-9]{1,2}$ ]] &&
-            (( 10#$ora >= 7 && 10#$ora < 19 )); then
-            variante=$chiara
-        fi
-        plasma-apply-lookandfeel -a "$variante"
-        ;;
-    *)
-        printf 'Variante sconosciuta: %s\n' "$2" >&2
-        exit 1
-        ;;
-esac
+    variante=scuro
+    if ora=$(date +%H 2>/dev/null) && [[ $ora =~ ^[0-9]{1,2}$ ]] &&
+        (( 10#$ora >= 7 && 10#$ora < 19 )); then
+        variante=chiaro
+    fi
+fi
+
+tema=$chiara
+if [[ $variante == scuro ]]; then
+    tema=$scura
+fi
+plasma-apply-lookandfeel -a "$tema"
+if [[ $automatica == false ]]; then
+    scrivi_configurazione AutomaticLookAndFeel false
+fi
+
+sfondo=$(uri_sfondo "$variante")
+for chiave in Image PreviewImage; do
+    kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+        --group org.kde.image --group General --key "$chiave" "$sfondo"
+done
