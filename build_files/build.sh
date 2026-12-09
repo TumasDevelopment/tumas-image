@@ -198,10 +198,8 @@ theme=Breeze
 Theme=org.tumas.tumasit.desktop
 EOF
 
-# Temi globali delle altre palette (Impostazioni > Aspetto > Tema globale), uno
-# per palette: copie di Tumas IT con splash, schema colori e sfondo propri. Lo
-# schema è quello della variante della grafica di sistema ([sistema] della
-# palette); l'altra variante resta sceglibile tra gli schemi colore.
+# Temi globali associati alla grafica di sistema (Impostazioni > Aspetto >
+# Tema globale): copie di Tumas IT con splash, schema colori e sfondo propri.
 # Formato: id della grafica | Id del look-and-feel | nome | schema | sfondo.
 # Ogni cartella di generata/sistema deve avere la sua riga: una palette nuova
 # senza riga ferma la costruzione.
@@ -216,8 +214,9 @@ for d in "$ARTWORK"/generata/sistema/*/; do
     [ "$id" = tumas-it ] && continue
     printf '%s\n' "${TEMI_GLOBALI[@]}" | grep -q "^$id|"
 done
-for riga in "${TEMI_GLOBALI[@]}"; do
-    IFS='|' read -r id lnf nome schema sfondo <<< "$riga"
+installa_tema_globale() {
+    local id lnf nome schema sfondo dest
+    IFS='|' read -r id lnf nome schema sfondo <<< "$1"
     test -d "$ARTWORK/generata/sistema/$id/splash"
     test -f "/usr/share/color-schemes/$schema.colors"
     test -f "/usr/share/wallpapers/$sfondo/metadata.json"
@@ -238,6 +237,19 @@ for riga in "${TEMI_GLOBALI[@]}"; do
         "$dest/metadata.json"
     grep -qF "\"Id\": \"$lnf\"" "$dest/metadata.json"
     grep -qF "\"Name\": \"$nome\"" "$dest/metadata.json"
+}
+for riga in "${TEMI_GLOBALI[@]}"; do
+    installa_tema_globale "$riga"
+done
+
+# Varianti con lo stesso splash della grafica di sistema e l'altro schema colori.
+VARIANTI_GLOBALI=(
+    "tumas-it|org.tumas.tumasitchiaro.desktop|Tumas IT Chiaro|TumasITChiaro|TumasIT"
+    "tumas-net|org.tumas.tumasdevelopmentchiaro.desktop|Tumas Development Chiaro|TumasDevelopmentChiaro|TumasDevelopment"
+    "tumas-org|org.tumas.tumasfoundationscuro.desktop|Tumas Foundation Scuro|TumasFoundationScuro|TumasFoundation"
+)
+for riga in "${VARIANTI_GLOBALI[@]}"; do
+    installa_tema_globale "$riga"
 done
 
 ### 6. Impostazioni predefinite di KDE (i file di kde-settings di Fedora)

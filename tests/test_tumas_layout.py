@@ -90,8 +90,9 @@ class TestTumasLayout(unittest.TestCase):
 
     def test_controllo_del_layout_nelle_copie_dei_temi(self):
         sezione = self.build.split("\n### 5.", 1)[1].split("\n### 6.", 1)[0]
-        ciclo = sezione.split('for riga in "${TEMI_GLOBALI[@]}"; do\n', 1)[1]
-        comandi = ciclo.split("\ndone", 1)[0].splitlines()
+        righe = sezione.splitlines()
+        inizio = righe.index("installa_tema_globale() {") + 1
+        comandi = righe[inizio:righe.index("}", inizio)]
         copia = comandi.index('    cp -a "$LNF" "$dest"')
         controllo = f'    cmp -s "$LNF/{PERCORSO_LAYOUT}" "$dest/{PERCORSO_LAYOUT}"'
         self.assertIn(controllo, comandi[copia + 1:])

@@ -29,10 +29,16 @@ class TestKWinPredefiniti(unittest.TestCase):
 
     def test_le_palette_ereditano_le_impostazioni_kwin(self):
         righe = self.dopo_defaults.splitlines()
+        inizio_funzione = righe.index("installa_tema_globale() {") + 1
+        fine_funzione = righe.index("}", inizio_funzione)
+        funzione = righe[inizio_funzione:fine_funzione]
+        self.assertIn('cp -a "$LNF" "$dest"', [riga.strip() for riga in funzione])
+        self.assertNotIn("ElectricBorder", "\n".join(funzione))
+
         inizio = righe.index('for riga in "${TEMI_GLOBALI[@]}"; do') + 1
         fine = righe.index("done", inizio)
         ciclo = righe[inizio:fine]
-        self.assertIn('cp -a "$LNF" "$dest"', [riga.strip() for riga in ciclo])
+        self.assertIn('installa_tema_globale "$riga"', [riga.strip() for riga in ciclo])
         self.assertNotIn("ElectricBorder", "\n".join(ciclo))
 
     def test_tema_plasma_predefinito(self):
