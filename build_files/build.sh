@@ -647,6 +647,11 @@ python3 -I /ctx/tumas-portafogli-mo.py --controlla "${CATALOGHI_PORTAFOGLI[@]}"
 test -x /usr/bin/tumas
 tumas versione > /tmp/tumas-versione.txt
 grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt
+test -x /usr/libexec/tumasd
+test -f /usr/lib/systemd/system/tumasd.service
+test -f /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service
+test -f /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf
+test -f /usr/share/polkit-1/actions/net.tumas.tumasd.policy
 
 ### 11. Pulizia
 dnf5 clean all

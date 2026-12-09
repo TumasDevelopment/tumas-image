@@ -6,7 +6,7 @@ RADICE = Path(__file__).resolve().parents[1]
 
 
 class TestTumasStrumenti(unittest.TestCase):
-    def test_containerfile_compila_e_copia_solo_il_binario(self):
+    def test_containerfile_compila_e_copia_binari_e_file_di_sistema(self):
         testo = (RADICE / "Containerfile").read_text(encoding="utf-8")
         fasi = [fase.splitlines() for fase in testo.split("\nFROM ")[1:]]
         self.assertEqual([fase[0] for fase in fasi], [
@@ -21,10 +21,27 @@ class TestTumasStrumenti(unittest.TestCase):
         self.assertIn("COPY strumenti /strumenti", strumenti)
         self.assertIn("RUN cd /strumenti && cargo build --release --locked", strumenti)
         self.assertFalse(any("strumenti" in riga for riga in contesto if riga.startswith("COPY ")))
-        copia = "COPY --from=strumenti /strumenti/target/release/tumas /usr/bin/tumas"
-        self.assertEqual([riga for riga in sistema if riga.startswith("COPY ") and "strumenti" in riga], [copia])
-        self.assertLess(sistema.index("ARG DATA_BUILD"), sistema.index(copia))
-        self.assertLess(sistema.index(copia), sistema.index("    /ctx/build.sh"))
+        copie = [
+            "COPY --from=strumenti /strumenti/target/release/tumas /usr/bin/tumas",
+            "COPY --from=strumenti /strumenti/target/release/tumasd /usr/libexec/tumasd",
+            "COPY --from=strumenti /strumenti/crates/tumasd/dati/tumasd.service "
+            "/usr/lib/systemd/system/tumasd.service",
+            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service "
+            "/usr/share/dbus-1/system-services/net.tumas.Tumasd1.service",
+            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf "
+            "/usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf",
+            "COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy "
+            "/usr/share/polkit-1/actions/net.tumas.tumasd.policy",
+        ]
+        self.assertEqual([riga for riga in testo.splitlines() if riga.startswith("COPY --from=strumenti ")], copie)
+        inizio = sistema.index("ARG DATA_BUILD")
+        fine = sistema.index("    /ctx/build.sh")
+        self.assertEqual([
+            riga for riga in sistema if riga.startswith("COPY ") and "strumenti" in riga
+        ], copie)
+        for copia in copie:
+            self.assertLess(inizio, sistema.index(copia))
+            self.assertLess(sistema.index(copia), fine)
 
     def test_build_controlla_la_versione_dopo_os_release(self):
         righe = (RADICE / "build_files/build.sh").read_text(encoding="utf-8").splitlines()
@@ -37,6 +54,30 @@ class TestTumasStrumenti(unittest.TestCase):
         confronto = controlli.index('grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt')
         self.assertLess(eseguibile, versione)
         self.assertLess(versione, confronto)
+
+    def test_build_controlla_tumasd_e_i_file_di_sistema(self):
+        righe = (RADICE / "build_files/build.sh").read_text(encoding="utf-8").splitlines()
+        inizio = next(i for i, riga in enumerate(righe) if riga.startswith("### 10. Controlli"))
+        fine = righe.index("### 11. Pulizia")
+        controlli = righe[inizio:fine]
+        confronto = controlli.index('grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt')
+        attesi = [
+            "test -x /usr/libexec/tumasd",
+            "test -f /usr/lib/systemd/system/tumasd.service",
+            "test -f /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service",
+            "test -f /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf",
+            "test -f /usr/share/polkit-1/actions/net.tumas.tumasd.policy",
+        ]
+        self.assertEqual(controlli[confronto + 1:confronto + 1 + len(attesi)], attesi)
+
+    def test_guida_ricorda_il_comando_provvisorio(self):
+        guida = (RADICE / "docs/GUIDA-SISTEMA-INSTALLATO.md").read_text(encoding="utf-8")
+        _, titolo, testo = guida.partition("\n## Cambiare il tema di avvio")
+        self.assertTrue(titolo)
+        sezione = testo.split("\n## ", 1)[0]
+        self.assertIn("`tumasd`", sezione)
+        self.assertIn("`sudo tumas-palette avvio PALETTE chiaro|scuro`", sezione)
+        self.assertIn("`tumas theme avvio PALETTE chiaro|scuro`", sezione)
 
     def test_workflow_fa_il_checkout_prima_del_build(self):
         self.assertIn("strumenti/", (RADICE / ".gitignore").read_text(encoding="utf-8").splitlines())

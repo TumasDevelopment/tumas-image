@@ -23,7 +23,7 @@ RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && bash /artwork/scripts/genera-png.sh /out \
     && python3 -I /artwork/scripts/genera-sistema.py /artwork /out
 
-# Fase 2: compila tumas dai sorgenti di tumas-strumenti.
+# Fase 2: compila tumas e tumasd dai sorgenti di tumas-strumenti.
 FROM registry.fedoraproject.org/fedora:45 AS strumenti
 RUN dnf5 install -y --setopt=install_weak_deps=False rust cargo \
     && dnf5 clean all
@@ -46,6 +46,11 @@ ARG VERSIONE_TUMAS
 ARG DATA_BUILD
 
 COPY --from=strumenti /strumenti/target/release/tumas /usr/bin/tumas
+COPY --from=strumenti /strumenti/target/release/tumasd /usr/libexec/tumasd
+COPY --from=strumenti /strumenti/crates/tumasd/dati/tumasd.service /usr/lib/systemd/system/tumasd.service
+COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service
+COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf
+COPY --from=strumenti /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy /usr/share/polkit-1/actions/net.tumas.tumasd.policy
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
