@@ -43,6 +43,47 @@ dnf5 -y remove plasma-welcome plasma-welcome-fedora plasma-drkonqi \
 ### 2. File di sistema del repository (dopo i pacchetti, così nessuna rimozione li cancella)
 cp -avf /ctx/system_files/. /
 
+# Imposta tumas compat come predefinito per i file Windows.
+MIMEAPPS=/usr/share/applications/mimeapps.list
+TIPI_MIME_WINDOWS=(application/x-ms-dos-executable application/x-msdownload application/x-msi application/x-ms-shortcut)
+sorgente_mimeapps=/dev/null
+if [[ -e "$MIMEAPPS" ]]; then sorgente_mimeapps=$MIMEAPPS; fi
+mimeapps_aggiornato=$(mktemp)
+awk -F '[[:blank:]]*=' -v tipi="${TIPI_MIME_WINDOWS[*]}" '
+    BEGIN {
+        n = split(tipi, ordinati, " ")
+        for (i = 1; i <= n; i++) windows[ordinati[i]] = 1
+    }
+    function scrivi_associazioni(   i) {
+        for (i = 1; i <= n; i++) print ordinati[i] "=tumas-compat.desktop;"
+    }
+    /^[[:blank:]]*\[/ {
+        nei_predefiniti = ($0 ~ /^[[:blank:]]*\[Default Applications\][[:space:]]*$/)
+        print
+        if (nei_predefiniti && !associazioni_scritte) {
+            scrivi_associazioni()
+            associazioni_scritte = 1
+        }
+        next
+    }
+    nei_predefiniti && NF > 1 {
+        tipo = $1
+        sub(/^[[:blank:]]+/, "", tipo)
+        if (tipo in windows) next
+    }
+    { print }
+    END {
+        if (!associazioni_scritte) {
+            if (NR) print ""
+            print "[Default Applications]"
+            scrivi_associazioni()
+        }
+    }
+' "$sorgente_mimeapps" > "$mimeapps_aggiornato"
+# Scrive attraverso un eventuale collegamento simbolico.
+cat "$mimeapps_aggiornato" > "$MIMEAPPS"
+rm "$mimeapps_aggiornato"
+
 ### 3. Identità del sistema (os-release)
 # ID e VERSION_ID restano "fedora" e "45": li usano dnf, bootc-image-builder e
 # altri strumenti. Cambia solo ciò che vede l'utente.
@@ -662,6 +703,31 @@ famiglie_font=$(fc-list : family)
 grep -qw Carlito <<< "$famiglie_font"
 grep -qw Caladea <<< "$famiglie_font"
 if rpm -q wine-desktop > /dev/null; then echo "ERRORE: l'immagine contiene wine-desktop" >&2; exit 1; fi
+
+test -f /usr/share/applications/tumas-compat.desktop
+grep -Fxq 'Exec=tumas compat run %f' /usr/share/applications/tumas-compat.desktop
+grep -Fxq 'NoDisplay=true' /usr/share/applications/tumas-compat.desktop
+grep -Fxq 'MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;' \
+    /usr/share/applications/tumas-compat.desktop
+if command -v desktop-file-validate > /dev/null; then
+    desktop-file-validate /usr/share/applications/tumas-compat.desktop
+fi
+awk -v tipi="${TIPI_MIME_WINDOWS[*]}" '
+    /^[[:blank:]]*\[/ {
+        nei_predefiniti = ($0 ~ /^[[:blank:]]*\[Default Applications\][[:space:]]*$/)
+    }
+    nei_predefiniti { presenti[$0] = 1 }
+    END {
+        n = split(tipi, windows, " ")
+        for (i = 1; i <= n; i++) {
+            if (!((windows[i] "=tumas-compat.desktop;") in presenti)) {
+                print "ERRORE: associazione predefinita mancante per " windows[i] > "/dev/stderr"
+                esito = 1
+            }
+        }
+        exit esito
+    }
+' "$MIMEAPPS"
 
 test -x /usr/bin/tumas
 tumas versione > /tmp/tumas-versione.txt
