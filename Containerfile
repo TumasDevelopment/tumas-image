@@ -65,6 +65,7 @@ COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/tumasd.service 
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy /usr/share/polkit-1/actions/net.tumas.tumasd.policy
+COPY --from=strumenti --chmod=0644 /strumenti/crates/tumas/dati/compat/programmi.toml /usr/share/tumas/compat/programmi.toml
 COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-center /usr/bin/tumas-center
 COPY --from=center --chmod=0644 /center-install/usr/share/applications/net.tumas.Center.desktop /usr/share/applications/net.tumas.Center.desktop
 COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-benvenuto /usr/bin/tumas-benvenuto

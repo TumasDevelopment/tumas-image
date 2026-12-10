@@ -35,6 +35,8 @@ class TestTumasStrumenti(unittest.TestCase):
             "/usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf",
             "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy "
             "/usr/share/polkit-1/actions/net.tumas.tumasd.policy",
+            "COPY --from=strumenti --chmod=0644 /strumenti/crates/tumas/dati/compat/programmi.toml "
+            "/usr/share/tumas/compat/programmi.toml",
         ]
         self.assertEqual([riga for riga in testo.splitlines() if riga.startswith("COPY --from=strumenti ")], copie)
         inizio = sistema.index("ARG DATA_BUILD")
@@ -49,7 +51,7 @@ class TestTumasStrumenti(unittest.TestCase):
     def test_containerfile_imposta_i_permessi_dei_file_di_tumasd(self):
         righe = (RADICE / "Containerfile").read_text(encoding="utf-8").splitlines()
         copie = [riga for riga in righe if riga.startswith("COPY --from=strumenti ")]
-        self.assertEqual(len(copie), 6)
+        self.assertEqual(len(copie), 7)
         binari = ("/strumenti/target/release/tumas", "/strumenti/target/release/tumasd")
         for copia in copie:
             with self.subTest(copia=copia):
@@ -58,8 +60,15 @@ class TestTumasStrumenti(unittest.TestCase):
                 _, _, flag, sorgente, _ = campi
                 if sorgente in binari:
                     self.assertEqual(flag, "--chmod=0755")
+                elif sorgente == "/strumenti/crates/tumas/dati/compat/programmi.toml":
+                    self.assertEqual(flag, "--chmod=0644")
                 else:
-                    self.assertTrue(sorgente.startswith("/strumenti/crates/tumasd/dati/"))
+                    prefisso = "/strumenti/crates/tumasd/dati/"
+                    self.assertTrue(sorgente.startswith(prefisso))
+                    self.assertIn(sorgente[len(prefisso):], (
+                        "tumasd.service", "net.tumas.Tumasd1.service",
+                        "net.tumas.Tumasd1.conf", "net.tumas.tumasd.policy",
+                    ))
                     self.assertEqual(flag, "--chmod=0644")
 
     def test_build_controlla_la_versione_dopo_os_release(self):
@@ -112,7 +121,13 @@ class TestTumasStrumenti(unittest.TestCase):
             'test "$(stat -c %a /usr/share/polkit-1/actions/net.tumas.tumasd.policy)" = 644',
         ]
         self.assertTrue(controlli[ultimo + 1].startswith("# "))
-        self.assertEqual(controlli[ultimo + 2:ultimo + 2 + len(permessi)], permessi)
+        self.assertIn("programmi Windows", controlli[ultimo + 1])
+        self.assertEqual(controlli[ultimo + 2:ultimo + 4], [
+            "test -f /usr/share/tumas/compat/programmi.toml",
+            "test -r /usr/share/tumas/compat/programmi.toml",
+        ])
+        self.assertTrue(controlli[ultimo + 4].startswith("# I permessi "))
+        self.assertEqual(controlli[ultimo + 5:ultimo + 5 + len(permessi)], permessi)
 
     def test_guida_spiega_i_due_comandi_del_tema_di_avvio(self):
         guida = (RADICE / "docs/GUIDA-SISTEMA-INSTALLATO.md").read_text(encoding="utf-8")

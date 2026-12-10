@@ -769,6 +769,9 @@ test -f /usr/lib/systemd/system/tumasd.service
 test -f /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service
 test -f /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf
 test -f /usr/share/polkit-1/actions/net.tumas.tumasd.policy
+# La lista curata dei programmi Windows deve essere presente e leggibile.
+test -f /usr/share/tumas/compat/programmi.toml
+test -r /usr/share/tumas/compat/programmi.toml
 # I permessi devono essere indipendenti dal clone (con umask 002 i dati erano a 0664).
 test "$(stat -c %a /usr/bin/tumas)" = 755
 test "$(stat -c %a /usr/libexec/tumasd)" = 755
