@@ -126,6 +126,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         )
         self.assertIsNotNone(voce_readme, "Voce Strumenti Tumas mancante")
         descrizione = " ".join(voce_readme.group().split())
+        inizio_benvenuto = descrizione.find("Tumas Benvenuto")
+        self.assertNotEqual(
+            inizio_benvenuto, -1, "Tumas Benvenuto mancante nella voce Strumenti Tumas",
+        )
+        benvenuto_readme = descrizione[inizio_benvenuto:]
         benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[6]).split())
 
         for voce in (
@@ -134,7 +139,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "App consigliate", "pagina finale", "`~/.config/tumas/benvenuto-fatto`",
         ):
             with self.subTest(voce=voce):
-                self.assertIn(voce, descrizione)
+                self.assertIn(voce, benvenuto_readme)
                 self.assertIn(voce, benvenuto)
         self.assertIn("docs/DA-PROVARE.md", benvenuto)
         self.assertIn("polkit", benvenuto)
@@ -165,6 +170,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
 
         benvenuto = self.corpo_sezione(sezione, "### Tumas Benvenuto")
         benvenuto = " ".join(benvenuto.split())
+        self.assertIn(
+            "Riaprire Tumas Benvenuto dalla voce di menu «Benvenuto in Tumas OS» "
+            "del menu delle applicazioni.",
+            benvenuto,
+        )
         sottosezioni = re.findall(r"^### .+$", sezione, re.MULTILINE)
         self.assertLess(
             sottosezioni.index("### Tumas Center"),

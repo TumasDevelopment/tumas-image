@@ -133,8 +133,8 @@ Quando premi «Inizia», la procedura salva il file
 `~/.config/tumas/benvenuto-fatto` e si chiude. Se `XDG_CONFIG_HOME` è impostata,
 usa `$XDG_CONFIG_HOME/tumas/benvenuto-fatto`. A ogni accesso a Plasma l'app
 si avvia automaticamente ed esce subito se trova il file.
-Nella sessione di Plasma Setup resta inattiva. Per riaprirla dopo averla
-completata, usa la voce «Benvenuto in Tumas OS» nel menu delle applicazioni.
+Nella sessione di Plasma Setup resta inattiva. Tumas Benvenuto si riapre dalla
+voce di menu «Benvenuto in Tumas OS» del menu delle applicazioni.
 
 Tumas Benvenuto gira senza privilegi e usa il comando `tumas`. Per Flatpak,
 polkit chiede la password di amministratore quando serve. Per i dettagli, vedi

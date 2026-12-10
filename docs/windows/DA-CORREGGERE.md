@@ -876,8 +876,8 @@ Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
 - Provare le pagine Aspetto, App consigliate e la pagina finale. Completare
   con «Inizia» e verificare che esista `~/.config/tumas/benvenuto-fatto` e che
   la procedura resti chiusa al successivo accesso.
-- Riaprire la procedura dal menu delle applicazioni alla voce
-  «Benvenuto in Tumas OS».
+- Riaprire Tumas Benvenuto dalla voce di menu «Benvenuto in Tumas OS» del menu
+  delle applicazioni.
 
 Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
 `tumas-strumenti`, sezione «Tumas Benvenuto».
