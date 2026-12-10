@@ -1,0 +1,16 @@
+# Imposta l'orologio in ora locale una volta sola, se il PC ha Windows.
+# Il file marcatore evita di ripetere il controllo a ogni avvio.
+[Unit]
+Description=Orologio in ora locale quando c'è Windows
+ConditionPathExists=!/var/lib/tumas/.orologio-windows
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/mkdir -p /var/lib/tumas
+ExecStart=/usr/libexec/tumas-orologio-windows
+ExecStartPost=/usr/bin/touch /var/lib/tumas/.orologio-windows
+
+[Install]
+WantedBy=multi-user.target

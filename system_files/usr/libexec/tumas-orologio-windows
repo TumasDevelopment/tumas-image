@@ -1,0 +1,12 @@
+#!/bin/bash
+# Windows tiene l'orologio del PC in ora locale; Linux lo tiene in UTC.
+# Se nel PC c'è Windows (partizione riservata Microsoft o partizione
+# BitLocker), imposta l'orologio in ora locale come Windows. Le partizioni
+# solo NTFS non contano: possono essere dischi di dati.
+set -euo pipefail
+
+dispositivi=$(lsblk -n -o PARTTYPE,FSTYPE 2>/dev/null || true)
+if grep -Ei 'e3c9e316-0b5c-4db8-817d-f92df00215ae|bitlocker' <<< "$dispositivi" > /dev/null; then
+    timedatectl set-local-rtc 1
+    echo "Windows rilevato: orologio impostato in ora locale (RTC locale)."
+fi

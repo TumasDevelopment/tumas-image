@@ -654,6 +654,9 @@ systemctl --global enable tumas-konsole-colori.service tumas-konsole-colori.path
 # Sfondo del desktop che segue il tema globale, per ogni utente (vedi lo script).
 chmod 0755 /usr/libexec/tumas-sfondo-tema
 systemctl --global enable tumas-sfondo-tema.service tumas-sfondo-tema.path
+# Orologio in ora locale se il PC ha Windows (vedi lo script).
+chmod 0755 /usr/libexec/tumas-orologio-windows
+systemctl enable tumas-orologio-windows.service
 
 # Aggiornamenti firmati: bootc accetta l'immagine di Tumas OS da ghcr solo con
 # una firma cosign valida della chiave pubblica del repository (cosign.pub).
@@ -740,6 +743,9 @@ if ! modulo_ntsync=$(find "/usr/lib/modules/$KVER" -type f -name 'ntsync.ko*' -p
     echo "ERRORE: modulo ntsync.ko non trovato per il kernel $KVER" >&2
     exit 1
 fi
+# Lo script e il servizio dell'orologio con Windows devono esserci.
+test -x /usr/libexec/tumas-orologio-windows
+test -f /usr/lib/systemd/system/tumas-orologio-windows.service
 
 test -f /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'Exec=tumas compat run %f' /usr/share/applications/tumas-compat.desktop
