@@ -832,6 +832,7 @@ e riavviare. Controllare che entrambi tornino a Tumas IT.
 Eseguire a mano le prove in una VM installata con l'immagine della Fase 3.
 Per i passi dettagliati, vedere `docs/DA-PROVARE.md` nel repository
 `tumas-strumenti`.
+La versione dell'immagine è 0.3.5.
 
 - Eseguire `tumas versione`, `tumas stato` e `tumas stato --json`.
 - Eseguire `tumas theme elenco`, poi usare `tumas theme set` e controllare

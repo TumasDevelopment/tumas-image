@@ -175,7 +175,7 @@ else
 fi
 
 fase "Copia su Windows"
-# L'etichetta vale per esempio "0.2.3.AAAAMMGG": versione e data della costruzione.
+# L'etichetta vale per esempio "0.3.5.AAAAMMGG": versione e data della costruzione.
 versione="$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.version" }}' "$immagine")"
 data="${versione##*.}"
 [[ $data =~ ^[0-9]{8}$ ]] || data="$(date -u +%Y%m%d)"
