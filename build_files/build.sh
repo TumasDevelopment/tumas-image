@@ -34,6 +34,39 @@ dnf5 -y install --setopt=install_weak_deps=False \
 dnf5 -y install --setopt=install_weak_deps=False \
     remmina remmina-plugins-rdp remmina-plugins-vnc remmina-plugins-secret \
     adcli sssd-ad oddjob-mkhomedir
+
+# WinBoat si aggiorna manualmente: cambiare versione, URL, nome dell'RPM e
+# impronta SHA256, poi ricostruire l'immagine.
+WINBOAT_VERSIONE=0.9.2
+WINBOAT_URL=https://github.com/winboat-org/winboat/releases/download/v0.9.2/winboat-0.9.2-x86_64.rpm
+WINBOAT_SHA256=748dd6cdffe860cf96fc9a1eb34ed8fb9aa035f02f16b385fb1bd97540a2bdf1
+WINBOAT_RPM=/tmp/winboat-0.9.2-x86_64.rpm
+
+# WinBoat usa podman-compose per gestire il container Windows.
+dnf5 -y install --setopt=install_weak_deps=False podman-compose
+curl -fsSL --retry 3 "$WINBOAT_URL" -o "$WINBOAT_RPM"
+printf '%s  %s\n' "$WINBOAT_SHA256" "$WINBOAT_RPM" | sha256sum -c
+
+# L'RPM scrive in /opt, che su bootc rimanda a /var/opt. I file del programma
+# devono stare in /usr per essere aggiornati da bootc upgrade.
+if ! opt_destinazione=$(readlink /opt); then
+    echo "ERRORE: /opt deve essere un collegamento simbolico" >&2
+    exit 1
+fi
+rm /opt
+mkdir /opt
+dnf5 -y install "$WINBOAT_RPM"
+rm "$WINBOAT_RPM"
+mv -T /opt/winboat /usr/lib/winboat
+rmdir /opt
+ln -sT "$opt_destinazione" /opt
+
+ln -sfnT /usr/lib/winboat/winboat /usr/bin/winboat
+sed -i -E 's@^Exec=/opt/winboat/winboat([[:blank:]]|$)@Exec=/usr/bin/winboat\1@' \
+    /usr/share/applications/winboat.desktop
+# I namespace utente di Fedora permettono di rimuovere il SUID dello scriptlet.
+chmod 0755 /usr/lib/winboat/chrome-sandbox
+
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -752,6 +785,38 @@ if ! grep -qx 'DefaultZone=FedoraWorkstation' /etc/firewalld/firewalld.conf; the
 if ! rpm -q udisks2 xdg-user-dirs ntfs-3g; then echo "ERRORE: mancano pacchetti per Tumas Migra" >&2; exit 1; fi
 if ! modulo_ntfs3=$(find "/usr/lib/modules/$KVER" -type f -name 'ntfs3.ko*' -print -quit) || [[ -z "$modulo_ntfs3" ]]; then
     echo "ERRORE: modulo ntfs3.ko non trovato per il kernel $KVER" >&2
+    exit 1
+fi
+
+# Verifica l'installazione di WinBoat e i suoi percorsi su bootc.
+if ! rpm -q podman podman-compose freerdp winboat; then
+    echo "ERRORE: mancano pacchetti per WinBoat" >&2
+    exit 1
+fi
+if ! test -x /usr/lib/winboat/winboat; then
+    echo "ERRORE: /usr/lib/winboat/winboat manca o non è eseguibile" >&2
+    exit 1
+fi
+if ! test "$(stat -c %a /usr/lib/winboat/chrome-sandbox)" = 755; then
+    echo "ERRORE: /usr/lib/winboat/chrome-sandbox deve avere permessi 0755" >&2
+    exit 1
+fi
+if ! test -f /usr/lib/tmpfiles.d/tumas-winboat.conf || \
+    ! grep -qxF 'L+ /var/opt/winboat - - - - /usr/lib/winboat' /usr/lib/tmpfiles.d/tumas-winboat.conf; then
+    echo "ERRORE: manca la direttiva tmpfiles per /var/opt/winboat" >&2
+    exit 1
+fi
+if ! test -L /opt; then
+    echo "ERRORE: il collegamento simbolico /opt non è stato ripristinato" >&2
+    exit 1
+fi
+if ! test -f /usr/share/applications/winboat.desktop || \
+    ! grep -q '^Exec=/usr/bin/winboat\([[:blank:]]\|$\)' /usr/share/applications/winboat.desktop; then
+    echo "ERRORE: la voce di menu di WinBoat deve avviare /usr/bin/winboat" >&2
+    exit 1
+fi
+if ! test "$(readlink -f /usr/bin/winboat)" = /usr/lib/winboat/winboat; then
+    echo "ERRORE: /usr/bin/winboat deve puntare a /usr/lib/winboat/winboat" >&2
     exit 1
 fi
 
