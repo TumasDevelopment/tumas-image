@@ -193,3 +193,75 @@ si aprono solo in lettura.
   l'orologio in ora locale. Esegui `timedatectl` e verifica che compaia
   `RTC in local TZ: yes`. Per tornare a UTC, esegui
   `sudo timedatectl set-local-rtc 0`.
+
+## Reti Windows
+
+Samba (`smb`, `nmb`) e krdp sono spenti di serie. Il firewall usa la zona
+`FedoraWorkstation` con le porte 445 e 3389 chiuse.
+
+### Cartelle e stampanti di altri PC
+
+In Dolphin apri la voce Rete oppure digita `smb://nome-pc` nella barra degli
+indirizzi. Per aggiungere una stampante condivisa, apri Impostazioni di
+sistema e scegli Stampanti. Il client Samba e il supporto per la stampa sono
+già installati. Non serve attivare servizi né modificare il firewall.
+
+### Condividere le proprie cartelle
+
+La condivisione è spenta di serie. Le unità `smb` e `nmb` non sono abilitate
+e la porta 445 è chiusa. Per attivare la condivisione esegui questi comandi,
+sostituendo `NOMEUTENTE` con il tuo nome utente.
+
+```bash
+sudo systemctl enable --now smb
+sudo firewall-cmd --permanent --add-service=samba
+sudo firewall-cmd --reload
+sudo usermod -aG usershares NOMEUTENTE
+```
+
+Esci e rientra nella sessione. In Dolphin fai clic con il tasto destro sulla
+cartella, apri Proprietà e scegli Condivisione.
+
+Per disattivare la condivisione e richiudere la porta esegui questi comandi.
+
+```bash
+sudo systemctl disable --now smb
+sudo firewall-cmd --permanent --remove-service=samba
+sudo firewall-cmd --reload
+```
+
+### Collegarsi a un PC Windows
+
+In Remmina scegli il protocollo RDP e inserisci il nome o l'indirizzo del PC
+Windows. Sul PC Windows deve essere attivo il Desktop remoto, disponibile
+nelle edizioni Pro. Puoi salvare le password nel portafoglio tramite Secret
+Service (`remmina-plugins-secret`).
+
+### Farsi controllare da remoto
+
+Apri Impostazioni di sistema e scegli Desktop remoto (krdp). Imposta un
+utente e una password dedicati. La porta 3389 è chiusa di serie. Aprila solo
+su reti fidate.
+
+```bash
+sudo firewall-cmd --permanent --add-port=3389/tcp
+sudo firewall-cmd --reload
+```
+
+Per disattivare il Desktop remoto torna alla stessa schermata. Per richiudere
+la porta esegui questi comandi.
+
+```bash
+sudo firewall-cmd --permanent --remove-port=3389/tcp
+sudo firewall-cmd --reload
+```
+
+### Active Directory
+
+I pacchetti `realmd`, `adcli`, `sssd-ad` e `oddjob-mkhomedir` sono già
+nell'immagine. Sostituisci `DOMINIO` con il nome del dominio, cercalo con
+`realm discover DOMINIO` e unisciti con
+`sudo realm join -U amministratore DOMINIO`. Accedi con `utente@dominio`.
+Per uscire dal dominio esegui `sudo realm leave`.
+
+L'operazione è manuale. La versione guidata è prevista nella PRO.

@@ -957,6 +957,34 @@ Secure Boot attivo. I passaggi sono nella
   `powercfg /h off` da amministratore, arrestare Windows e verificare che la
   scrittura sia di nuovo disponibile.
 
+## Giro 0.4.4 (Fase 4, reti Windows)
+
+La versione dell'immagine è 0.4.4.
+
+L'immagine include il client Samba e il supporto per la stampa condivisa,
+Remmina con i plugin RDP, VNC e Secret Service, e i pacchetti per Active
+Directory (`realmd`, `adcli`, `sssd-ad`, `oddjob-mkhomedir`). Samba (`smb`,
+`nmb`) e krdp sono spenti di serie. Il firewall usa la zona
+`FedoraWorkstation` con le porte 445 e 3389 chiuse.
+
+Seguire i passaggi della
+[guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
+per queste prove a mano.
+
+- Aprire una cartella condivisa di un PC Windows in Dolphin dalla voce Rete
+  o con `smb://nome-pc`, poi leggere e scrivere un file di prova.
+- Aggiungere una stampante condivisa da un PC Windows e stampare una pagina
+  di prova.
+- Condividere una cartella con i comandi della guida e verificare che un PC
+  Windows la veda. Poi richiudere la condivisione e verificare che la cartella
+  non sia più raggiungibile.
+- Collegarsi a un PC Windows con Remmina (RDP) e verificare che la password
+  si salvi nel portafoglio.
+- Farsi controllare da un PC Windows con il Desktop remoto di Plasma (krdp)
+  dopo avere aperto la porta 3389, poi richiuderla.
+- Se c'è un dominio di prova, eseguire `realm discover DOMINIO` e verificare
+  che trovi il dominio.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

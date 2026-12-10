@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.3 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.4 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -103,6 +103,14 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   `tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode.
   `tumas compat lista` mostra la lista curata in
   `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
+- **Reti Windows**: il client Samba e il supporto per la stampa condivisa
+  permettono di aprire le cartelle dei PC Windows da Dolphin e di usare le
+  loro stampanti condivise. Remmina si collega ai PC Windows con RDP.
+  L'immagine include `realmd`, `adcli`, `sssd-ad` e `oddjob-mkhomedir` per
+  Active Directory. Samba (`smb`, `nmb`) e krdp sono spenti di serie. Il
+  firewall usa la zona `FedoraWorkstation` con le porte 445 e 3389 chiuse.
+  La [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
+  spiega come attivare e disattivare i servizi e come richiudere le porte.
 
 ### Cambiare la chiave di firma
 
