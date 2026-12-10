@@ -17,6 +17,13 @@ dnf5 -y swap fedora-logos generic-logos
 # Font del terminale (Public Sans, font dell'interfaccia, arriva da tumas-artwork).
 # Il tema Plymouth script usa il plugin per mostrare in italiano la richiesta della passphrase.
 dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script
+# Wine e font metricamente compatibili con Calibri e Cambria.
+# wine-core x86_64 include WoW64 per i programmi a 32 bit: i pacchetti i686
+# non servono e il metapacchetto wine li trascinerebbe nell'immagine.
+# wine-desktop aggiungerebbe voci di menu e assocerebbe gli .exe a Wine anziché a tumas compat.
+dnf5 -y install --setopt=install_weak_deps=False \
+    wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
+    google-carlito-fonts google-crosextra-caladea-fonts
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -643,6 +650,18 @@ fi
 rpm -q kde-gtk-config breeze-gtk-gtk3 breeze-gtk-gtk4
 # Nei cataloghi italiani del portafogli non deve più comparire "KWallet".
 python3 -I /ctx/tumas-portafogli-mo.py --controlla "${CATALOGHI_PORTAFOGLI[@]}"
+
+# Verifica Wine 11, il supporto a 32 bit e i font per i documenti.
+rpm -q wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
+    google-carlito-fonts google-crosextra-caladea-fonts
+wine --version | grep '^wine-11\.' > /dev/null
+test -d /usr/lib64/wine-wow64/wine/i386-windows
+pacchetti_installati=$(rpm -qa --qf '%{NAME}.%{ARCH}\n')
+if grep -q '\.i686$' <<< "$pacchetti_installati"; then echo "ERRORE: l'immagine contiene pacchetti i686" >&2; exit 1; fi
+famiglie_font=$(fc-list : family)
+grep -qw Carlito <<< "$famiglie_font"
+grep -qw Caladea <<< "$famiglie_font"
+if rpm -q wine-desktop > /dev/null; then echo "ERRORE: l'immagine contiene wine-desktop" >&2; exit 1; fi
 
 test -x /usr/bin/tumas
 tumas versione > /tmp/tumas-versione.txt
