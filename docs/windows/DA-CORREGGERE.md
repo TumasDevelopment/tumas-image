@@ -904,7 +904,9 @@ Prove da fare in una VM installata con l'immagine di questo giro.
 Dopo la costruzione, misurare sul sistema di build le dimensioni delle
 immagini prima e dopo l'aggiunta di Wine. Usare
 `podman image inspect --format '{{.Size}}'` con il riferimento di ciascuna
-immagine e confrontare i valori in byte. La misura resta da fare.
+immagine e confrontare i valori in byte. La misura del 10/12/2026 in WSL con podman
+ha rilevato 7,78 GB per la Fase 3 e 10,05 GB con Wine, circa 2,3 GB in più
+sull'immagine non compressa.
 
 La compatibilità non è garantita per anti-cheat a livello di kernel,
 Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi

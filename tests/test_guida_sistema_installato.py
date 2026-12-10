@@ -244,7 +244,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "«Esegui programma Windows»", "`tumas compat run`", "Bottles da Flatpak",
             "`tumas install com.usebottles.bottles`", "verificare che si avvii",
             "immagini prima e dopo", "`podman image inspect --format '{{.Size}}'`",
-            "La misura resta da fare.", *LIMITI_COMPAT,
+            "10/12/2026 in WSL con podman", "7,78 GB", "10,05 GB", *LIMITI_COMPAT,
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)

@@ -48,7 +48,7 @@ cp -avf /ctx/system_files/. /
 
 # Imposta tumas compat come predefinito per i file Windows.
 MIMEAPPS=/usr/share/applications/mimeapps.list
-TIPI_MIME_WINDOWS=(application/x-ms-dos-executable application/x-msdownload application/x-msi application/x-ms-shortcut)
+TIPI_MIME_WINDOWS=(application/x-ms-dos-executable application/x-msdownload application/x-msi)
 sorgente_mimeapps=/dev/null
 if [[ -e "$MIMEAPPS" ]]; then sorgente_mimeapps=$MIMEAPPS; fi
 mimeapps_aggiornato=$(mktemp)
@@ -739,7 +739,7 @@ fi
 test -f /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'Exec=tumas compat run %f' /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'NoDisplay=true' /usr/share/applications/tumas-compat.desktop
-grep -Fxq 'MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;' \
+grep -Fxq 'MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;' \
     /usr/share/applications/tumas-compat.desktop
 if command -v desktop-file-validate > /dev/null; then
     desktop-file-validate /usr/share/applications/tumas-compat.desktop

@@ -137,7 +137,7 @@ regola dell'immagine.
 | `Containerfile` | Cinque fasi (grafica generata dalle palette, strumenti, Tumas Center, contesto, sistema) |
 | `build_files/build.sh` | Tutte le modifiche al sistema |
 | `system_files/` | File copiati così come sono nel sistema (per esempio `/etc/xdg/kcm-about-distrorc`) |
-| `tests/` | Test degli script di `system_files/` e di `build_files/` (escluso `build.sh`) con la libreria standard di Python 3.11 o successivo (non entrano nell'immagine). Dalla radice del repository, eseguire `python3 -B -m unittest discover -s tests`. |
+| `tests/` | Test degli script di `system_files/` e di `build_files/` (compreso `build.sh`) con la libreria standard di Python 3.11 o successivo (non entrano nell'immagine). Dalla radice del repository, eseguire `python3 -B -m unittest discover -s tests`. |
 | `tests/mutazioni/` | Prove a mutazioni. Dalla radice del repository, eseguire `python3 -I -B tests/mutazioni/mutazioni-avatar.py .` e `python3 -I -B tests/mutazioni/mutazioni-lingua-setup.py .`. |
 | `image-template.env` | Nome dell'immagine e parametri della costruzione |
 | `disk_config/` | Configurazione di dischi e ISO per bootc-image-builder |

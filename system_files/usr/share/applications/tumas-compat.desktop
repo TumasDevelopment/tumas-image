@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Esegui programma Windows
-Comment=Avvia un programma Windows con Wine
+Comment=Avvia un programma Windows con Bottles o Wine.
 Exec=tumas compat run %f
 Terminal=false
 NoDisplay=true
 Categories=System;
-MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;

@@ -1,6 +1,7 @@
 import configparser
 import re
 import shlex
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -12,7 +13,6 @@ TIPI_MIME = (
     "application/x-ms-dos-executable",
     "application/x-msdownload",
     "application/x-msi",
-    "application/x-ms-shortcut",
 )
 PACCHETTI = {
     "wine-core", "wine-common", "wine-mono", "mingw32-wine-gecko",
@@ -89,12 +89,16 @@ class TestTumasCompat(unittest.TestCase):
         self.assertIsNotNone(scrittura, "Programma AWK delle associazioni mancante")
         self.assertIn('cat "$mimeapps_aggiornato" > "$MIMEAPPS"', self.build.splitlines())
 
+        awk = shutil.which("awk")
+        if awk is None:
+            self.skipTest("awk non è disponibile nel PATH")
+
         associazioni = {tipo: "tumas-compat.desktop;" for tipo in TIPI_MIME}
         for sorgente in ("", "[Default Applications]\napplication/x-msi=wine.desktop;\n"):
             with self.subTest(sorgente=sorgente):
                 risultato = subprocess.run(
-                    ["awk", "-F", scrittura[1], "-v", "tipi=" + " ".join(tipi_mime), scrittura[2]],
-                    input=sorgente, text=True, capture_output=True, check=True,
+                    [awk, "-F", scrittura[1], "-v", "tipi=" + " ".join(tipi_mime), scrittura[2]],
+                    input=sorgente, text=True, capture_output=True, check=True, timeout=30,
                 )
                 mimeapps = configparser.ConfigParser(interpolation=None)
                 mimeapps.read_string(risultato.stdout)
