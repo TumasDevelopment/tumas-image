@@ -713,6 +713,11 @@ if ! rpm -ql steam-devices | grep -E '^/usr/lib/udev/rules\.d/[^/]+\.rules$' > /
     exit 1
 fi
 test -x /usr/bin/gamemoded
+# La voce di Windows nel menu di avvio, solo se Windows è installato.
+test -f /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
+grep -qF 'bootmgfw.efi' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
+grep -qF 'chainloader' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
+grub2-script-check /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 
 # Verifica il caricamento all'avvio, i permessi di /dev/ntsync e il modulo del kernel.
 if ! test -f /usr/lib/modules-load.d/ntsync.conf || ! awk -v attesa=ntsync '
