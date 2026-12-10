@@ -670,6 +670,20 @@ ldd /usr/bin/tumas-center > /tmp/tumas-center-ldd.txt
 test "$?" -eq 0
 rpm -q kf6-kirigami qt6-qtdeclarative > /dev/null
 
+# Verifica il binario di Tumas Benvenuto e i file desktop del menu e dell'avvio
+# automatico, controllando permessi, librerie dinamiche e voci Exec.
+test -x /usr/bin/tumas-benvenuto
+test "$(stat -c %a /usr/bin/tumas-benvenuto)" = 755
+test -f /usr/share/applications/net.tumas.Benvenuto.desktop
+test "$(stat -c %a /usr/share/applications/net.tumas.Benvenuto.desktop)" = 644
+test -f /etc/xdg/autostart/net.tumas.Benvenuto.desktop
+test "$(stat -c %a /etc/xdg/autostart/net.tumas.Benvenuto.desktop)" = 644
+ldd /usr/bin/tumas-benvenuto > /tmp/tumas-benvenuto-ldd.txt
+! grep -q 'not found' /tmp/tumas-benvenuto-ldd.txt
+test "$?" -eq 0
+grep -q '^Exec=tumas-benvenuto$' /etc/xdg/autostart/net.tumas.Benvenuto.desktop
+grep -q '^Exec=tumas-benvenuto --sempre$' /usr/share/applications/net.tumas.Benvenuto.desktop
+
 ### 11. Pulizia
 dnf5 clean all
 # Stato di dnf che non deve finire nell'immagine (segnalato da bootc container lint).

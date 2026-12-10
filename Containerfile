@@ -67,6 +67,9 @@ COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumas
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy /usr/share/polkit-1/actions/net.tumas.tumasd.policy
 COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-center /usr/bin/tumas-center
 COPY --from=center --chmod=0644 /center-install/usr/share/applications/net.tumas.Center.desktop /usr/share/applications/net.tumas.Center.desktop
+COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-benvenuto /usr/bin/tumas-benvenuto
+COPY --from=center --chmod=0644 /center-install/usr/share/applications/net.tumas.Benvenuto.desktop /usr/share/applications/net.tumas.Benvenuto.desktop
+COPY --from=center --chmod=0644 /center-install/etc/xdg/autostart/net.tumas.Benvenuto.desktop /etc/xdg/autostart/net.tumas.Benvenuto.desktop
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \

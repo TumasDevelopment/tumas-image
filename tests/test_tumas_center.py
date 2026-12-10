@@ -34,6 +34,13 @@ class TestTumasCenter(unittest.TestCase):
             "COPY --from=center --chmod=0644 "
             "/center-install/usr/share/applications/net.tumas.Center.desktop "
             "/usr/share/applications/net.tumas.Center.desktop",
+            "COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-benvenuto /usr/bin/tumas-benvenuto",
+            "COPY --from=center --chmod=0644 "
+            "/center-install/usr/share/applications/net.tumas.Benvenuto.desktop "
+            "/usr/share/applications/net.tumas.Benvenuto.desktop",
+            "COPY --from=center --chmod=0644 "
+            "/center-install/etc/xdg/autostart/net.tumas.Benvenuto.desktop "
+            "/etc/xdg/autostart/net.tumas.Benvenuto.desktop",
         ]
         self.assertEqual([riga for riga in self.sistema if riga.startswith("COPY --from=center ")], copie)
         ultima_copia_strumenti = max(
@@ -54,7 +61,12 @@ class TestTumasCenter(unittest.TestCase):
         ultimo_permesso = controlli.index(
             'test "$(stat -c %a /usr/share/polkit-1/actions/net.tumas.tumasd.policy)" = 644'
         )
-        self.assertEqual([riga for riga in controlli[ultimo_permesso + 1:] if riga and not riga.startswith("#")], [
+        self.assertIn("test -x /usr/bin/tumas-benvenuto", controlli)
+        inizio_benvenuto = controlli.index("test -x /usr/bin/tumas-benvenuto")
+        self.assertEqual([
+            riga for riga in controlli[ultimo_permesso + 1:inizio_benvenuto]
+            if riga and not riga.startswith("#")
+        ], [
             "test -x /usr/bin/tumas-center",
             'test "$(stat -c %a /usr/bin/tumas-center)" = 755',
             "test -f /usr/share/applications/net.tumas.Center.desktop",
