@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.4 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.5 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -111,6 +111,14 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   firewall usa la zona `FedoraWorkstation` con le porte 445 e 3389 chiuse.
   La [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
   spiega come attivare e disattivare i servizi e come richiudere le porte.
+- **Tumas Migra**: il comando `tumas migra trova` elenca i profili utente di
+  Windows e le cartelle personali; `tumas migra copia --da CARTELLA --prova`
+  mostra cosa verrebbe copiato e `tumas migra copia --da CARTELLA` copia
+  Scrivania, Documenti, Immagini, Musica, Video e Scaricati nelle cartelle di
+  Tumas OS. Non sovrascrive mai un file esistente e salta i collegamenti e i
+  file di servizio di Windows. La
+  [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#copiare-i-file-da-windows-tumas-migra)
+  spiega come aprire la partizione di Windows e come scegliere le cartelle.
 
 ### Cambiare la chiave di firma
 

@@ -15,12 +15,14 @@ TITOLI = (
     "## Tumas Benvenuto",
     "## Programmi Windows",
     "## Dual boot con Windows",
+    "## Copiare i file da Windows (Tumas Migra)",
     "## Reti Windows",
 )
 TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
 TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"
 TITOLO_GIRO_DUALBOOT = "## Giro 0.4.3 (Fase 4, dual boot)"
 TITOLO_GIRO_RETI = "## Giro 0.4.4 (Fase 4, reti Windows)"
+TITOLO_GIRO_MIGRA = "## Giro 0.4.5 (Fase 4, Tumas Migra)"
 VOCI_DUALBOOT = (
     "salva la chiave di ripristino BitLocker", "Windows può chiederla dopo modifiche all'avvio",
     "Lascia Secure Boot attivo", "come amministratore", "`powercfg /h off`",
@@ -175,9 +177,9 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertEqual(intestazioni.count(titolo), 1)
         inizio = intestazioni.index(titolo)
         self.assertEqual(
-            intestazioni[inizio + 1:inizio + 6],
+            intestazioni[inizio + 1:inizio + 7],
             [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, TITOLO_GIRO_DUALBOOT,
-             TITOLO_GIRO_RETI, "## Ancora da correggere"],
+             TITOLO_GIRO_RETI, TITOLO_GIRO_MIGRA, "## Ancora da correggere"],
         )
 
         sezione = self.corpo_sezione(documento, titolo)
@@ -224,10 +226,10 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
         elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(titolo_firma)
-        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.4 Alpha"')
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.5 Alpha"')
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
         self.assertEqual(voci.count("Tumas Compat"), 1)
-        self.assertEqual(voci[-2:], ["Tumas Compat", "Reti Windows"])
+        self.assertEqual(voci[-2:], ["Reti Windows", "Tumas Migra"])
         voce_compat = re.search(r"(?m)^- \*\*Tumas Compat\*\*:.*(?:\n  .+)*", elenco)
         self.assertIsNotNone(voce_compat, "Voce Tumas Compat mancante")
         descrizione = " ".join(voce_compat.group().split())

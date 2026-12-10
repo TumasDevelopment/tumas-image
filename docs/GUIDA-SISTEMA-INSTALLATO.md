@@ -194,6 +194,64 @@ si aprono solo in lettura.
   `RTC in local TZ: yes`. Per tornare a UTC, esegui
   `sudo timedatectl set-local-rtc 0`.
 
+## Copiare i file da Windows (Tumas Migra)
+
+Con il dual boot puoi copiare i file personali dal profilo utente di Windows a
+Tumas OS. Il comando `tumas migra` non sovrascrive mai un file che esiste già:
+puoi ripeterlo senza rischi.
+
+Prima apri la partizione di Windows in Dolphin, oppure montala in sola lettura
+da terminale con `udisksctl mount -b PERCORSO -o ro`, sostituendo `PERCORSO`
+con il dispositivo. Se la partizione è BitLocker, sbloccala in Dolphin con la
+password o la chiave di ripristino: finché è bloccata, `tumas migra` non può
+leggerla. Per copiare basta la lettura: non serve montare in scrittura.
+
+`tumas migra trova` elenca le partizioni NTFS montate, i profili utente di
+Windows e le cartelle con il numero di file e la dimensione. Per una partizione
+non montata stampa il comando `udisksctl mount -b ... -o ro` da usare; per una
+partizione BitLocker chiede di sbloccarla in Dolphin. Con `--json` stampa lo
+stesso elenco in formato JSON.
+
+Per vedere cosa verrebbe copiato, senza scrivere nulla:
+
+```bash
+tumas migra copia --da /percorso/del/profilo --prova
+```
+
+Poi esegui la copia vera e propria, togliendo `--prova`:
+
+```bash
+tumas migra copia --da /percorso/del/profilo
+```
+
+`--da` è la cartella del profilo stampata da `tumas migra trova`. Di serie il
+comando copia tutte e sei le cartelle, se esistono nel profilo; con
+`--cartelle` scegli quelle che vuoi, per esempio
+`--cartelle documenti,immagini`. I valori ammessi sono `scrivania`,
+`documenti`, `immagini`, `musica`, `video` e `scaricati`.
+
+I file finiscono nelle cartelle utente di Tumas OS (Scrivania, Documenti,
+Immagini, Musica, Video e Scaricati), anche nelle sottocartelle, e conservano
+la data di modifica. Il comando non sovrascrive mai un file esistente: quelli
+già presenti restano com'erano e sono contati in «Già presenti». I
+collegamenti simbolici, i file speciali e i file di servizio di Windows
+(`desktop.ini` e `thumbs.db`) sono saltati e contati in «Saltati». Prima di
+scrivere controlla lo spazio libero e si ferma se non basta. Alla fine mostra
+il riepilogo di file copiati, già presenti, saltati ed errori; se ci sono
+errori di lettura esce con codice 1.
+
+Cosa non viene copiato: le impostazioni di Windows e i programmi installati,
+che non sono file personali. Se Windows ha spostato Documenti o Immagini in
+OneDrive, `tumas migra trova` le elenca come OneDrive/Documenti e
+OneDrive/Immagini, ma `tumas migra copia` legge solo le sei cartelle normali
+del profilo: i file che restano solo nel cloud non vengono copiati. Scaricali
+prima da Windows oppure copiali a mano.
+
+Se i file risultano in sola lettura o la partizione non si apre, disattiva
+l'Avvio rapido di Windows: apri un terminale come amministratore, esegui
+`powercfg /h off` e arresta Windows. Con l'Avvio rapido attivo le partizioni
+NTFS si aprono solo in sola lettura.
+
 ## Reti Windows
 
 Samba (`smb`, `nmb`) e krdp sono spenti di serie. Il firewall usa la zona

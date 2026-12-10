@@ -87,7 +87,9 @@ class TestTumasRetiWindows(unittest.TestCase):
         guida = self.leggi("docs/GUIDA-SISTEMA-INSTALLATO.md")
         titoli = re.findall(r"(?m)^## .+$", guida)
         self.assertEqual(titoli.count(TITOLO_GUIDA), 1)
-        self.assertEqual(titoli[-2:], ["## Dual boot con Windows", TITOLO_GUIDA])
+        self.assertEqual(titoli[-3:], [
+            "## Dual boot con Windows", "## Copiare i file da Windows (Tumas Migra)", TITOLO_GUIDA,
+        ])
         sezioni = re.split(r"(?m)^### (.+)\n", guida.split(f"{TITOLO_GUIDA}\n", 1)[1])
         self.assertEqual(sezioni[1::2], [
             "Cartelle e stampanti di altri PC",
@@ -153,8 +155,8 @@ class TestTumasRetiWindows(unittest.TestCase):
         elenco, firma, _ = elenco.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(firma)
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
-        self.assertEqual(voci[-2:], ["Tumas Compat", "Reti Windows"])
-        voce = elenco.split("- **Reti Windows**:", 1)[1]
+        self.assertEqual(voci[-2:], ["Reti Windows", "Tumas Migra"])
+        voce = elenco.split("- **Reti Windows**:", 1)[1].split("\n- **Tumas Migra**", 1)[0]
         self.verifica_contenuto(voce, (
             "il client Samba e il supporto per la stampa condivisa",
             "aprire le cartelle dei PC Windows da Dolphin e di usare le loro stampanti condivise",
@@ -168,8 +170,9 @@ class TestTumasRetiWindows(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 2], [
-            "## Giro 0.4.3 (Fase 4, dual boot)", TITOLO_GIRO, "## Ancora da correggere",
+        self.assertEqual(titoli[indice - 1:indice + 3], [
+            "## Giro 0.4.3 (Fase 4, dual boot)", TITOLO_GIRO,
+            "## Giro 0.4.5 (Fase 4, Tumas Migra)", "## Ancora da correggere",
         ])
         sezione = documento.split(f"\n{TITOLO_GIRO}\n\n", 1)[1].split("\n## ", 1)[0]
         self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.4.\n"))
@@ -195,18 +198,18 @@ class TestTumasRetiWindows(unittest.TestCase):
         for prova, frammenti in zip(prove, attese):
             self.verifica_contenuto(prova, frammenti)
 
-    def test_versione_0_4_4(self):
+    def test_versione_0_4_5(self):
         for percorso, riga in (
-            ("image-template.env", 'VERSIONE_TUMAS="0.4.4"'),
-            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.4"),
-            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.4}"'),
+            ("image-template.env", 'VERSIONE_TUMAS="0.4.5"'),
+            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.5"),
+            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.5}"'),
             ("scripts/windows/costruisci-iso.sh",
-             '# L\'etichetta vale per esempio "0.4.4.AAAAMMGG": versione e data della costruzione.'),
+             '# L\'etichetta vale per esempio "0.4.5.AAAAMMGG": versione e data della costruzione.'),
         ):
             with self.subTest(percorso=percorso):
                 contenuto = self.leggi(percorso)
                 self.assertIn(riga, contenuto.splitlines())
-                self.assertNotIn("0.4.3", contenuto)
+                self.assertNotIn("0.4.4", contenuto)
         readme = self.leggi("README.md")
-        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.4 Alpha"')
-        self.assertNotIn("Tumas OS 0.4.3 Alpha", readme)
+        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.5 Alpha"')
+        self.assertNotIn("Tumas OS 0.4.4 Alpha", readme)

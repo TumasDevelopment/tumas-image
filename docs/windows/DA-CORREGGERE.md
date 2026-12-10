@@ -985,6 +985,38 @@ per queste prove a mano.
 - Se c'è un dominio di prova, eseguire `realm discover DOMINIO` e verificare
   che trovi il dominio.
 
+## Giro 0.4.5 (Fase 4, Tumas Migra)
+
+La versione dell'immagine è 0.4.5.
+
+L'immagine include `udisks2`, `xdg-user-dirs`, `ntfs-3g` e il modulo `ntfs3`
+del kernel. Il comando `tumas migra` di tumas-strumenti elenca i profili utente
+di Windows e copia le cartelle personali senza sovrascrivere i file esistenti.
+
+Seguire i passaggi della
+[guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#copiare-i-file-da-windows-tumas-migra)
+per queste prove a mano.
+
+- Aprire la partizione di Windows in Dolphin e verificare che `tumas migra
+  trova` elenchi il profilo e le cartelle con il numero di file e la
+  dimensione.
+- Smontare la partizione e verificare che `tumas migra trova` suggerisca
+  `udisksctl mount -b PERCORSO -o ro`. Con una partizione BitLocker, verificare
+  che chieda di sbloccarla in Dolphin e che dopo lo sblocco il profilo compaia.
+- Eseguire `tumas migra copia --da CARTELLA --prova` e verificare che non
+  scriva nulla, che i conteggi corrispondano e che la Scrivania non cambi.
+- Eseguire la copia senza `--prova` e verificare che i file arrivino in
+  Scrivania, Documenti, Immagini, Musica, Video e Scaricati, sottocartelle
+  comprese, con la data di modifica conservata.
+- Rieseguire la copia e verificare che i file esistenti restino intatti («Già
+  presenti») e che i collegamenti simbolici e i file speciali siano saltati
+  («Saltati»).
+- Verificare che `desktop.ini` e `thumbs.db` non vengano copiati e che con
+  `--cartelle documenti` venga copiata solo Documenti.
+- Con l'Avvio rapido di Windows attivo, verificare che la partizione sia in
+  sola lettura; disattivarlo con `powercfg /h off` da amministratore e
+  verificare che la copia funzioni.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

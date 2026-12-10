@@ -7,7 +7,7 @@
 set -ouex pipefail
 
 ARTWORK=/ctx/artwork
-VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.4}"
+VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.5}"
 DATA_BUILD="${DATA_BUILD:-sviluppo}"
 
 ### 1. Pacchetti
@@ -747,6 +747,13 @@ if [[ -n "$unita_krdp" ]]; then
 fi
 # Verifica la zona predefinita del firewall nell'immagine.
 if ! grep -qx 'DefaultZone=FedoraWorkstation' /etc/firewalld/firewalld.conf; then echo "ERRORE: la zona predefinita del firewall deve essere FedoraWorkstation" >&2; exit 1; fi
+
+# Verifica i pacchetti e il modulo del kernel per copiare i file da Windows (Tumas Migra).
+if ! rpm -q udisks2 xdg-user-dirs ntfs-3g; then echo "ERRORE: mancano pacchetti per Tumas Migra" >&2; exit 1; fi
+if ! modulo_ntfs3=$(find "/usr/lib/modules/$KVER" -type f -name 'ntfs3.ko*' -print -quit) || [[ -z "$modulo_ntfs3" ]]; then
+    echo "ERRORE: modulo ntfs3.ko non trovato per il kernel $KVER" >&2
+    exit 1
+fi
 
 # Verifica il caricamento all'avvio, i permessi di /dev/ntsync e il modulo del kernel.
 if ! test -f /usr/lib/modules-load.d/ntsync.conf || ! awk -v attesa=ntsync '
