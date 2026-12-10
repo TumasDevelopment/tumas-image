@@ -11,6 +11,7 @@ TITOLI = (
     '## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11',
     "## Verifica della firma degli aggiornamenti",
     "## Installare applicazioni",
+    "## Tumas Center",
 )
 VOCE_FSTAB = '### Avviso "fstab has been modified" a ogni comando bootc'
 COLLEGAMENTO = (
@@ -87,10 +88,34 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             with self.subTest(comando=comando):
                 self.assertIn(comando, aggiornamenti)
 
-        applicazioni = self.corpo_sezione(self.guida, TITOLI[-1])
+        applicazioni = self.corpo_sezione(self.guida, TITOLI[4])
         for voce in ("tumas install", "org.gnome.Calculator"):
             with self.subTest(voce=voce):
                 self.assertIn(voce, applicazioni)
+
+    def test_readme_e_guida_descrivono_tumas_center(self):
+        readme = (RADICE / "README.md").read_text(encoding="utf-8")
+        strumenti = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
+        voce_readme = re.search(
+            r"(?m)^- \*\*Strumenti Tumas\*\*:.*(?:\n  .+)*", strumenti,
+        )
+        self.assertIsNotNone(voce_readme, "Voce Strumenti Tumas mancante")
+        descrizione = " ".join(voce_readme.group().split())
+        center = self.corpo_sezione(self.guida, TITOLI[5])
+
+        for voce in (
+            "Tumas Center", "`tumas-center`", "menu delle applicazioni", "`tumas`", "polkit",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, descrizione)
+        for pagina in ("Sistema", "Aspetto", "Aggiornamenti", "Applicazioni"):
+            with self.subTest(pagina=pagina):
+                self.assertIn(pagina, descrizione)
+                self.assertIn(f"- **{pagina}**", center)
+        self.assertIn("menu delle applicazioni", " ".join(center.split()))
+        for voce in ("`tumas`", "polkit", "docs/DA-PROVARE.md"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, center)
 
     def test_da_correggere_ha_il_giro_0_3(self):
         documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(
@@ -110,6 +135,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
+
+        center = self.corpo_sezione(sezione, "### Tumas Center")
+        self.assertIn("menu delle applicazioni", center)
+        self.assertIn("TUMAS_COMANDO=/percorso/inesistente tumas-center", center)
+        self.assertIn("docs/DA-PROVARE.md", center)
 
         for giro in ("0.2.1", "0.2.2", "0.2.3"):
             with self.subTest(giro=giro):

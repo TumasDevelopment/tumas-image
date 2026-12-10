@@ -96,3 +96,24 @@ Provato il 07/12/2026 e l'08/12/2026 in QEMU.
 I comandi chiamano direttamente `flatpak`. Per installare e disinstallare
 serve l'autenticazione di amministratore. Per un utente `wheel` in una
 sessione locale e attiva, la password non serve.
+
+## Tumas Center
+
+Tumas Center è l'applicazione grafica di Tumas OS. Si apre dal menu delle
+applicazioni, alla voce «Tumas Center».
+
+Ha quattro pagine.
+
+- **Sistema** mostra immagine, versione, digest, aggiornamento disponibile e
+  versione precedente.
+- **Aspetto** permette di scegliere la palette, la variante chiara o scura
+  e il tema di avvio.
+- **Aggiornamenti** permette di aggiornare il sistema e tornare alla versione
+  precedente.
+- **Applicazioni** elenca le app Flatpak installate e permette di cercarle,
+  installarle e rimuoverle.
+
+Tumas Center usa il comando `tumas`. Le operazioni che lo richiedono passano
+da `tumasd` e polkit chiede la password di amministratore quando serve.
+Per i dettagli, vedi il README del repository `tumas-strumenti` e
+`docs/DA-PROVARE.md`, sezione «Tumas Center».

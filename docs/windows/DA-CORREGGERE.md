@@ -848,6 +848,24 @@ Per i passi dettagliati, vedere `docs/DA-PROVARE.md` nel repository
   installate e i risultati della ricerca nel catalogo.
 - Verificare che `tumas-palette` resti disponibile.
 
+### Tumas Center
+
+- Aprire «Tumas Center» dal menu delle applicazioni e controllare il titolo
+  della finestra.
+- In **Sistema**, controllare immagine, versione, digest, aggiornamento
+  disponibile e versione precedente.
+- In **Aspetto**, provare palette, variante e tema di avvio.
+- In **Aggiornamenti**, provare l'aggiornamento e il ritorno alla versione
+  precedente. Verificare la conferma, la richiesta della password di
+  amministratore e l'effetto dal riavvio successivo.
+- In **Applicazioni**, controllare l'elenco delle app Flatpak installate e
+  provare ricerca, installazione e rimozione.
+- Avviare con `TUMAS_COMANDO=/percorso/inesistente tumas-center` e verificare
+  che l'app mostri un errore chiaro e resti utilizzabile.
+
+Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
+`tumas-strumenti`, sezione «Tumas Center».
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

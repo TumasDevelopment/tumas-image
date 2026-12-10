@@ -77,6 +77,10 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   temi usa `tumas theme elenco`, `tumas theme set` e `tumas theme avvio`.
   Per gli aggiornamenti usa `tumas update` e `tumas rollback`. Per le app
   Flatpak usa `tumas install`, `tumas remove`, `tumas list` e `tumas search`.
+  L'applicazione grafica Tumas Center è installata come `tumas-center` e si
+  apre dal menu delle applicazioni. Ha le pagine Sistema, Aspetto,
+  Aggiornamenti e Applicazioni. Usa il comando `tumas` e, quando serve,
+  polkit chiede la password di amministratore.
   Per i dettagli, vedi il README del repository `tumas-strumenti`.
 
 ### Cambiare la chiave di firma
@@ -116,7 +120,7 @@ regola dell'immagine.
 
 | File | Contenuto |
 |---|---|
-| `Containerfile` | Le tre fasi: grafica generata dalle palette, contesto, sistema |
+| `Containerfile` | Cinque fasi (grafica generata dalle palette, strumenti, Tumas Center, contesto, sistema) |
 | `build_files/build.sh` | Tutte le modifiche al sistema |
 | `system_files/` | File copiati così come sono nel sistema (per esempio `/etc/xdg/kcm-about-distrorc`) |
 | `tests/` | Test degli script di `system_files/` e di `build_files/` (escluso `build.sh`) con la libreria standard di Python 3.11 o successivo (non entrano nell'immagine). Dalla radice del repository, eseguire `python3 -B -m unittest discover -s tests`. |
