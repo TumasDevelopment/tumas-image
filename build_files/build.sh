@@ -27,6 +27,13 @@ dnf5 -y install --setopt=install_weak_deps=False \
     wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
     google-carlito-fonts google-crosextra-caladea-fonts \
     wine-dxvk steam-devices gamemode
+# Remmina usa i plugin RDP e VNC per il desktop remoto verso i PC Windows.
+# remmina-plugins-secret salva le password nel portafoglio tramite Secret Service.
+# adcli e sssd-ad servono per realm join in un dominio Active Directory,
+# oddjob-mkhomedir crea la home al primo accesso.
+dnf5 -y install --setopt=install_weak_deps=False \
+    remmina remmina-plugins-rdp remmina-plugins-vnc remmina-plugins-secret \
+    adcli sssd-ad oddjob-mkhomedir
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -721,6 +728,25 @@ test -f /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grep -qF 'bootmgfw.efi' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grep -qF 'chainloader' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grub2-script-check /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
+
+# Verifica i pacchetti per il desktop remoto, le condivisioni, la stampa e Active Directory.
+if ! rpm -q remmina remmina-plugins-rdp remmina-plugins-vnc remmina-plugins-secret \
+    adcli sssd-ad oddjob-mkhomedir krdp samba samba-client samba-usershares cifs-utils \
+    kio-extras kdenetwork-filesharing cups plasma-print-manager realmd freerdp sssd-client sssd-common; then echo "ERRORE: mancano pacchetti per le reti Windows" >&2; exit 1; fi
+
+# Le unità Samba devono essere installate e solo lo stato esatto "enabled" indica l'abilitazione.
+for unita in smb.service nmb.service; do
+    if [[ ! -f "/usr/lib/systemd/system/$unita" ]]; then echo "ERRORE: manca $unita" >&2; exit 1; fi
+    if [[ $(systemctl is-enabled "$unita") == enabled ]]; then echo "ERRORE: $unita è abilitata" >&2; exit 1; fi
+done
+# Cerca i collegamenti di abilitazione di krdp senza accedere al bus utente.
+unita_krdp=$(find /usr/lib/systemd/system /usr/lib/systemd/user -name '*krdp*' -print -quit)
+if [[ -n "$unita_krdp" ]]; then
+    collegamento_krdp=$(find /etc/systemd -type l -name '*krdp*' -print -quit)
+    if [[ -n "$collegamento_krdp" ]]; then echo "ERRORE: krdp è abilitato tramite $collegamento_krdp" >&2; exit 1; fi
+fi
+# Verifica la zona predefinita del firewall nell'immagine.
+if ! grep -qx 'DefaultZone=FedoraWorkstation' /etc/firewalld/firewalld.conf; then echo "ERRORE: la zona predefinita del firewall deve essere FedoraWorkstation" >&2; exit 1; fi
 
 # Verifica il caricamento all'avvio, i permessi di /dev/ntsync e il modulo del kernel.
 if ! test -f /usr/lib/modules-load.d/ntsync.conf || ! awk -v attesa=ntsync '
