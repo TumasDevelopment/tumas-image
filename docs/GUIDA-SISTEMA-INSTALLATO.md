@@ -155,3 +155,18 @@ e non sono preinstallati. Usa `tumas search` per trovare l'ID dell'app.
 La compatibilità non è garantita per anti-cheat a livello di kernel,
 Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi
 anticopia.
+
+L'immagine include DXVK, `steam-devices` e `gamemode`. Per NTSYNC, il
+modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
+Installa Steam e Heroic da Flatpak con `tumas install com.valvesoftware.Steam`
+e `tumas install com.heroicgameslauncher.hgl`.
+
+Usa `tumas compat lista` per consultare la lista curata in
+`/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
+Sul sistema installato puoi fare queste verifiche.
+
+- Esegui `ls -l /dev/ntsync` e controlla che mostri `crw-rw-rw-`.
+- Esegui `lsmod` e verifica che compaia il modulo `ntsync`.
+- Esegui `tumas compat stato` per vedere lo stato di NTSYNC, DXVK e gamemode.
+- Collega un controller e verifica che Steam lo riconosca.
+- Esegui `gamemoded -s` per controllare lo stato di GameMode.

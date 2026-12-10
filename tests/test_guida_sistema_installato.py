@@ -16,6 +16,7 @@ TITOLI = (
     "## Programmi Windows",
 )
 TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
+TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"
 LIMITI_COMPAT = (
     "anti-cheat a livello di kernel", "Adobe Creative Cloud", "Office recente",
     "driver per Windows", "alcuni sistemi anticopia",
@@ -159,8 +160,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertEqual(intestazioni.count(titolo), 1)
         inizio = intestazioni.index(titolo)
         self.assertEqual(
-            intestazioni[inizio + 1:inizio + 3],
-            [TITOLO_GIRO_COMPAT, "## Ancora da correggere"],
+            intestazioni[inizio + 1:inizio + 4],
+            [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, "## Ancora da correggere"],
         )
 
         sezione = self.corpo_sezione(documento, titolo)
@@ -207,7 +208,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
         elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(titolo_firma)
-        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.1 Alpha"')
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.2 Alpha"')
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
         self.assertEqual(voci.count("Tumas Compat"), 1)
         self.assertEqual(voci[-2:], ["Strumenti Tumas", "Tumas Compat"])
@@ -219,6 +220,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "Gecko", "senza `wine-desktop`", "doppio clic", "`.exe`", "`.msi`",
             "`tumas compat run`", "Carlito", "Caladea", "Bottles, Steam e Heroic",
             "solo da Flatpak", "`tumas install`", "non sono preinstallati", *LIMITI_COMPAT,
+            "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
+            "`0666`", "`com.valvesoftware.Steam`", "`com.heroicgameslauncher.hgl`",
+            "`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode",
+            "`tumas compat lista`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
+            "collegamento a ProtonDB",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, descrizione)
@@ -229,6 +235,13 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "Wine 11 di Fedora", "`wine /percorso/programma.exe`", "doppio clic",
             "`.exe`", "`.msi`", "`tumas compat run`", "Carlito", "Caladea",
             "Bottles, Steam e Heroic", "solo da Flatpak", "`tumas install`", *LIMITI_COMPAT,
+            "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
+            "`0666`", "`tumas install com.valvesoftware.Steam`",
+            "`tumas install com.heroicgameslauncher.hgl`", "`tumas compat lista`",
+            "lista curata", "`/usr/share/tumas/compat/programmi.toml`", "collegamento a ProtonDB",
+            "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
+            "`tumas compat stato` per vedere lo stato di NTSYNC, DXVK e gamemode",
+            "controller e verifica che Steam lo riconosca", "`gamemoded -s`",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
@@ -245,6 +258,23 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "`tumas install com.usebottles.bottles`", "verificare che si avvii",
             "immagini prima e dopo", "`podman image inspect --format '{{.Size}}'`",
             "10/12/2026 in WSL con podman", "7,78 GB", "10,05 GB", *LIMITI_COMPAT,
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_da_correggere_elenca_le_prove_del_giro_0_4_2(self):
+        documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(encoding="utf-8")
+        self.assertEqual(documento.splitlines().count(TITOLO_GIRO_GIOCHI), 1)
+        sezione = " ".join(self.corpo_sezione(documento, TITOLO_GIRO_GIOCHI).split())
+        self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.2."))
+        for voce in (
+            "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
+            "`0666`", "Steam e Heroic si installano da Flatpak",
+            "`tumas install com.valvesoftware.Steam`", "`tumas install com.heroicgameslauncher.hgl`",
+            "`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode",
+            "`tumas compat lista`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
+            "collegamento a ProtonDB", "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
+            "controller e verificare che Steam lo riconosca", "`gamemoded -s`",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)

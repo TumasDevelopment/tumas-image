@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.1 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.2 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -96,6 +96,13 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   e non sono preinstallati. La compatibilità non è garantita per anti-cheat
   a livello di kernel, Adobe Creative Cloud, Office recente, driver per
   Windows e alcuni sistemi anticopia.
+  L'immagine include DXVK, `steam-devices` e `gamemode`. Per NTSYNC, il
+  modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
+  Gli ID Flatpak da usare con `tumas install` sono `com.valvesoftware.Steam`
+  per Steam e `com.heroicgameslauncher.hgl` per Heroic.
+  `tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode.
+  `tumas compat lista` mostra la lista curata in
+  `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
 
 ### Cambiare la chiave di firma
 

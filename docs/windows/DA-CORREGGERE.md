@@ -912,6 +912,27 @@ La compatibilità non è garantita per anti-cheat a livello di kernel,
 Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi
 anticopia.
 
+## Giro 0.4.2 (Fase 4, giochi e NTSYNC)
+
+La versione dell'immagine è 0.4.2.
+
+L'immagine include DXVK, `steam-devices` e `gamemode`. Per NTSYNC, il
+modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
+Steam e Heroic si installano da Flatpak con
+`tumas install com.valvesoftware.Steam` e
+`tumas install com.heroicgameslauncher.hgl`.
+`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode.
+`tumas compat lista` mostra la lista curata in
+`/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
+
+Prove da fare sul sistema installato con l'immagine di questo giro.
+
+- Eseguire `ls -l /dev/ntsync` e verificare che mostri `crw-rw-rw-`.
+- Eseguire `lsmod` e verificare che compaia il modulo `ntsync`.
+- Eseguire `tumas compat stato` e verificare che mostri NTSYNC, DXVK e gamemode.
+- Collegare un controller e verificare che Steam lo riconosca.
+- Eseguire `gamemoded -s` per controllare lo stato di GameMode.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
