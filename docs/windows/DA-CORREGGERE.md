@@ -1015,9 +1015,23 @@ Le voci sono in ordine di importanza.
     `/root` sono collegamenti verso `/var`, e la radice è in sola lettura;
   - hostnamed: probabilmente è SELinux. Il nome statico viene scritto lo
     stesso.
-- **Cosa fare**: controllare se succede lo stesso su Fedora Kinoite 45 senza
-  modifiche. Se uno degli errori rimasti dipende da Tumas, la correzione va
-  pianificata a parte. Il caso di hostnamed tocca SELinux e resta all'utente.
+- **Confronto con Fedora Kinoite 45 senza modifiche (T-004, 10/12/2026)**:
+  dischi qcow2 costruiti con bootc-image-builder da
+  `quay.io/fedora-ostree-desktops/kinoite:45` e da Tumas OS (immagine locale
+  della Fase 3), senza utente, avviati in QEMU per 6 minuti con il journal
+  sulla seriale, fino a Plasma Setup:
+  - tmpfiles su `/home`, `/srv` e `/root`, `fchmod() of /` e la lingua `C` di
+    `plasmalogin-helper` compaiono **identici anche in Kinoite**: non dipendono
+    da Tumas e non vanno corretti qui;
+  - i soli errori presenti solo in Tumas dipendono dalla prova: Discover non
+    trova l'immagine locale `localhost/tumas-os:prova-fase3` e Flatpak non ha
+    rete. Su un sistema installato da ghcr non ci sono;
+  - l'errore di hostnamed non è comparso in nessuna delle due: nella prova
+    nessuno ha completato Plasma Setup, quindi il nome host non è stato
+    impostato. Il confronto per questo caso resta da fare.
+- **Cosa fare**: niente per tmpfiles, fchmod e la lingua di
+  `plasmalogin-helper`. Il caso di hostnamed tocca SELinux e resta
+  all'utente: confrontarlo completando Plasma Setup in tutte e due.
 
 ### Traduzioni e interfaccia di Plasma Setup
 
