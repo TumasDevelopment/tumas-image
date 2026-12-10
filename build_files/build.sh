@@ -21,9 +21,12 @@ dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script
 # wine-core x86_64 include WoW64 per i programmi a 32 bit: i pacchetti i686
 # non servono e il metapacchetto wine li trascinerebbe nell'immagine.
 # wine-desktop aggiungerebbe voci di menu e assocerebbe gli .exe a Wine anziché a tumas compat.
+# wine-dxvk traduce Direct3D in Vulkan, steam-devices fornisce
+# le regole udev per i controller e gamemode applica ottimizzazioni durante il gioco.
 dnf5 -y install --setopt=install_weak_deps=False \
     wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
-    google-carlito-fonts google-crosextra-caladea-fonts
+    google-carlito-fonts google-crosextra-caladea-fonts \
+    wine-dxvk steam-devices gamemode
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -703,6 +706,13 @@ famiglie_font=$(fc-list : family)
 grep -qw Carlito <<< "$famiglie_font"
 grep -qw Caladea <<< "$famiglie_font"
 if rpm -q wine-desktop > /dev/null; then echo "ERRORE: l'immagine contiene wine-desktop" >&2; exit 1; fi
+
+rpm -q wine-dxvk steam-devices gamemode
+if ! rpm -ql steam-devices | grep -E '^/usr/lib/udev/rules\.d/[^/]+\.rules$' > /dev/null; then
+    echo "ERRORE: steam-devices non fornisce regole in /usr/lib/udev/rules.d" >&2
+    exit 1
+fi
+test -x /usr/bin/gamemoded
 
 test -f /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'Exec=tumas compat run %f' /usr/share/applications/tumas-compat.desktop
