@@ -74,8 +74,8 @@ class TestTumasMigra(unittest.TestCase):
         elenco, firma, _ = elenco.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(firma)
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
-        self.assertEqual(voci[-2:], ["Reti Windows", "Tumas Migra"])
-        voce = elenco.split(f"\n{VOCE_README}:", 1)[1]
+        self.assertEqual(voci[-3:], ["Reti Windows", "Tumas Migra", "Windows in macchina virtuale"])
+        voce = elenco.split(f"\n{VOCE_README}:", 1)[1].split("\n- ", 1)[0]
         self.verifica_contenuto(voce, (
             "tumas migra trova", "tumas migra copia --da CARTELLA --prova",
             "tumas migra copia --da CARTELLA",
@@ -89,8 +89,9 @@ class TestTumasMigra(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 2], [
-            "## Giro 0.4.4 (Fase 4, reti Windows)", TITOLO_GIRO, "## Ancora da correggere",
+        self.assertEqual(titoli[indice - 1:indice + 3], [
+            "## Giro 0.4.4 (Fase 4, reti Windows)", TITOLO_GIRO,
+            "## Giro 0.4.6 (Fase 4, Windows in macchina virtuale)", "## Ancora da correggere",
         ])
         sezione = documento.split(f"\n{TITOLO_GIRO}\n\n", 1)[1].split("\n## ", 1)[0]
         self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.5.\n"))
@@ -103,18 +104,18 @@ class TestTumasMigra(unittest.TestCase):
             f"../GUIDA-SISTEMA-INSTALLATO.md#{ANCORA_GUIDA}",
         ))
 
-    def test_versione_0_4_5(self):
+    def test_versione_0_4_6(self):
         for percorso, riga in (
-            ("image-template.env", 'VERSIONE_TUMAS="0.4.5"'),
-            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.5"),
-            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.5}"'),
+            ("image-template.env", 'VERSIONE_TUMAS="0.4.6"'),
+            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.6"),
+            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.6}"'),
             ("scripts/windows/costruisci-iso.sh",
-             '# L\'etichetta vale per esempio "0.4.5.AAAAMMGG": versione e data della costruzione.'),
+             '# L\'etichetta vale per esempio "0.4.6.AAAAMMGG": versione e data della costruzione.'),
         ):
             with self.subTest(percorso=percorso):
                 contenuto = self.leggi(percorso)
                 self.assertIn(riga, contenuto.splitlines())
-                self.assertNotIn("0.4.4", contenuto)
+                self.assertNotIn("0.4.5", contenuto)
         readme = self.leggi("README.md")
-        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.5 Alpha"')
-        self.assertNotIn("Tumas OS 0.4.4 Alpha", readme)
+        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.6 Alpha"')
+        self.assertNotIn("Tumas OS 0.4.5 Alpha", readme)

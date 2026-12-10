@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.5 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.6 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -119,6 +119,14 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   file di servizio di Windows. La
   [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#copiare-i-file-da-windows-tumas-migra)
   spiega come aprire la partizione di Windows e come scegliere le cartelle.
+- **Windows in macchina virtuale**: WinBoat (licenza MIT) avvia un sistema
+  Windows completo in una macchina virtuale gestita da Podman e mostra i
+  programmi in finestre separate. Windows e la licenza non sono inclusi.
+  Servono almeno 4 GB di RAM per la macchina virtuale, 2 thread della CPU e
+  32 GB di spazio libero. Con Podman il passaggio USB non è disponibile e le
+  porte di rete sono casuali. `tumas compat vm` controlla se il PC è pronto
+  per WinBoat e indica cosa manca.
+  Vedi la [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#windows-in-macchina-virtuale-winboat).
 
 ### Cambiare la chiave di firma
 

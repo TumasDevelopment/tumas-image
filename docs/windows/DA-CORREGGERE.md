@@ -1017,6 +1017,30 @@ per queste prove a mano.
   sola lettura; disattivarlo con `powercfg /h off` da amministratore e
   verificare che la copia funzioni.
 
+## Giro 0.4.6 (Fase 4, Windows in macchina virtuale)
+
+La versione dell'immagine è 0.4.6.
+
+L'immagine include WinBoat 0.9.2, con il pacchetto fissato tramite impronta
+SHA256, e `podman-compose`. Windows e la licenza non sono inclusi.
+
+Seguire la
+[guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#windows-in-macchina-virtuale-winboat)
+per queste prove a mano.
+
+- Aprire WinBoat dal menu delle applicazioni e verificare che si apra e
+  rilevi Podman e la virtualizzazione (KVM).
+- Al primo avvio scegliere Podman tra le opzioni Podman e Docker e verificare
+  che la scelta resti dopo il riavvio.
+- Installare Windows con un'immagine ISO e una licenza proprie. Assegnare
+  almeno 4 GB di RAM, 2 thread e 32 GB di disco e verificare che Windows si avvii.
+- Aprire un programma Windows e verificare che compaia in una finestra.
+  Eseguire `tumas compat vm` e verificare che controlli se il PC è pronto
+  per WinBoat e indichi cosa manca.
+- Verificare che con Podman il passaggio USB non sia disponibile e che le
+  porte di rete siano casuali. Verificare che l'aggiornamento di WinBoat
+  arrivi con l'immagine di Tumas OS.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

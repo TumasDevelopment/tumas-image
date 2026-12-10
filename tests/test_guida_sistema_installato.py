@@ -14,6 +14,7 @@ TITOLI = (
     "## Tumas Center",
     "## Tumas Benvenuto",
     "## Programmi Windows",
+    "## Windows in macchina virtuale (WinBoat)",
     "## Dual boot con Windows",
     "## Copiare i file da Windows (Tumas Migra)",
     "## Reti Windows",
@@ -23,6 +24,7 @@ TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"
 TITOLO_GIRO_DUALBOOT = "## Giro 0.4.3 (Fase 4, dual boot)"
 TITOLO_GIRO_RETI = "## Giro 0.4.4 (Fase 4, reti Windows)"
 TITOLO_GIRO_MIGRA = "## Giro 0.4.5 (Fase 4, Tumas Migra)"
+TITOLO_GIRO_VM = "## Giro 0.4.6 (Fase 4, Windows in macchina virtuale)"
 VOCI_DUALBOOT = (
     "salva la chiave di ripristino BitLocker", "Windows può chiederla dopo modifiche all'avvio",
     "Lascia Secure Boot attivo", "come amministratore", "`powercfg /h off`",
@@ -177,9 +179,9 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertEqual(intestazioni.count(titolo), 1)
         inizio = intestazioni.index(titolo)
         self.assertEqual(
-            intestazioni[inizio + 1:inizio + 7],
+            intestazioni[inizio + 1:inizio + 8],
             [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, TITOLO_GIRO_DUALBOOT,
-             TITOLO_GIRO_RETI, TITOLO_GIRO_MIGRA, "## Ancora da correggere"],
+             TITOLO_GIRO_RETI, TITOLO_GIRO_MIGRA, TITOLO_GIRO_VM, "## Ancora da correggere"],
         )
 
         sezione = self.corpo_sezione(documento, titolo)
@@ -226,10 +228,10 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
         elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(titolo_firma)
-        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.5 Alpha"')
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.6 Alpha"')
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
         self.assertEqual(voci.count("Tumas Compat"), 1)
-        self.assertEqual(voci[-2:], ["Reti Windows", "Tumas Migra"])
+        self.assertEqual(voci[-3:], ["Reti Windows", "Tumas Migra", "Windows in macchina virtuale"])
         voce_compat = re.search(r"(?m)^- \*\*Tumas Compat\*\*:.*(?:\n  .+)*", elenco)
         self.assertIsNotNone(voce_compat, "Voce Tumas Compat mancante")
         descrizione = " ".join(voce_compat.group().split())
@@ -263,6 +265,36 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
+
+    def test_guida_descrive_windows_in_macchina_virtuale(self):
+        titolo = "## Windows in macchina virtuale (WinBoat)"
+        intestazioni = re.findall(r"(?m)^## .+$", self.guida)
+        self.assertEqual(intestazioni.count(titolo), 1)
+        posizione = intestazioni.index(titolo)
+        self.assertEqual(intestazioni[posizione - 1:posizione + 2], [
+            "## Programmi Windows", titolo, "## Dual boot con Windows",
+        ])
+        corpo = self.corpo_sezione(self.guida, titolo)
+        self.assertIn("```bash\ntumas compat vm\n```", corpo)
+        sezione = " ".join(corpo.split())
+        for voce in (
+            "WinBoat", "MIT", "ancora in sviluppo", "Windows completo", "Wine",
+            "gestita da Podman", "finestre separate",
+            "Windows, l'immagine ISO e la licenza non sono inclusi",
+            "BIOS o nell'UEFI", "virtualizzazione annidata", "/dev/kvm",
+            "almeno 4 GB di RAM e 2 thread", "16 GB di RAM", "32 GB di spazio libero",
+            "scegli Podman", "Docker", "socket di Podman è già attivo",
+            "Scegli l'ISO di Windows", "32 GB di disco", "segui l'installazione",
+            "Windows si avvia", "pagina Apps di WinBoat", "si aprono in finestre separate",
+            "se il PC è pronto per WinBoat", "cosa manca",
+            "passaggio USB non è disponibile", "porte di rete sono casuali",
+            "WinBoat fa parte dell'immagine e si aggiorna con essa",
+            "tumas update", "bootc upgrade", "versione e l'impronta SHA256",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+        self.assertNotIn("compaiono nel menu delle applicazioni", sezione)
+        self.assertNotIn("Per controllare lo stato della macchina virtuale", sezione)
 
     def test_readme_descrive_il_dual_boot_con_windows(self):
         readme = (RADICE / "README.md").read_text(encoding="utf-8")

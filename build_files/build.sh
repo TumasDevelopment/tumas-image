@@ -7,7 +7,7 @@
 set -ouex pipefail
 
 ARTWORK=/ctx/artwork
-VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.5}"
+VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.6}"
 DATA_BUILD="${DATA_BUILD:-sviluppo}"
 
 ### 1. Pacchetti

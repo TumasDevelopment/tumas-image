@@ -9,6 +9,8 @@ SHA256 = "748dd6cdffe860cf96fc9a1eb34ed8fb9aa035f02f16b385fb1bd97540a2bdf1"
 DIRETTIVA_TMPFILES = "L+ /var/opt/winboat - - - - /usr/lib/winboat"
 FILE_TMPFILES = "/usr/lib/tmpfiles.d/tumas-winboat.conf"
 FILE_DESKTOP = "/usr/share/applications/winboat.desktop"
+ANCORA_GUIDA = "windows-in-macchina-virtuale-winboat"
+TITOLO_GIRO = "## Giro 0.4.6 (Fase 4, Windows in macchina virtuale)"
 
 
 class TestTumasWinBoat(unittest.TestCase):
@@ -97,3 +99,78 @@ class TestTumasWinBoat(unittest.TestCase):
         for condizione in condizioni:
             with self.subTest(condizione=condizione):
                 self.verifica_arresto(blocco, condizione)
+
+    def verifica_contenuto(self, testo, frammenti):
+        testo = " ".join(testo.split())
+        for frammento in frammenti:
+            with self.subTest(frammento=frammento):
+                self.assertIn(frammento, testo)
+
+    def test_readme_presenta_windows_in_macchina_virtuale(self):
+        readme = self.leggi("README.md")
+        titolo = "- **Windows in macchina virtuale**"
+        self.assertEqual(len(re.findall(rf"(?m)^{re.escape(titolo)}", readme)), 1)
+        elenco = readme.split("\n## Cosa cambia rispetto a Fedora Kinoite\n", 1)[1]
+        elenco, firma, _ = elenco.partition("\n### Cambiare la chiave di firma\n")
+        self.assertTrue(firma)
+        voci = re.findall(r"(?m)^- \*\*[^*]+\*\*", elenco)
+        self.assertEqual(voci[-2:], ["- **Tumas Migra**", titolo])
+        voce = re.search(rf"(?m)^{re.escape(titolo)}:.*(?:\n  .+)*", elenco)
+        self.assertIsNotNone(voce)
+        self.verifica_contenuto(voce.group(), (
+            "WinBoat (licenza MIT)", "Windows completo", "macchina virtuale gestita da Podman",
+            "programmi in finestre separate", "Windows e la licenza non sono inclusi",
+            "almeno 4 GB di RAM per la macchina virtuale", "2 thread", "32 GB di spazio libero",
+            "Con Podman il passaggio USB non è disponibile", "porte di rete sono casuali",
+            "`tumas compat vm`", "controlla se il PC è pronto per WinBoat", "cosa manca",
+            f"(docs/GUIDA-SISTEMA-INSTALLATO.md#{ANCORA_GUIDA})",
+        ))
+        self.assertNotIn("Controlla lo stato con", " ".join(voce.group().split()))
+
+    def test_giro_0_4_6_elenca_le_cinque_prove(self):
+        documento = self.leggi("docs/windows/DA-CORREGGERE.md")
+        titoli = re.findall(r"(?m)^## .+$", documento)
+        self.assertEqual(titoli.count(TITOLO_GIRO), 1)
+        indice = titoli.index(TITOLO_GIRO)
+        self.assertEqual(titoli[indice - 1:indice + 2], [
+            "## Giro 0.4.5 (Fase 4, Tumas Migra)", TITOLO_GIRO, "## Ancora da correggere",
+        ])
+        sezione = documento.split(f"\n{TITOLO_GIRO}\n\n", 1)[1].split("\n## ", 1)[0]
+        self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.6.\n"))
+        introduzione = sezione.split("\n- ", 1)[0]
+        self.verifica_contenuto(introduzione, (
+            "WinBoat 0.9.2", "fissato tramite impronta SHA256", "`podman-compose`",
+            "Windows e la licenza non sono inclusi",
+            f"(../GUIDA-SISTEMA-INSTALLATO.md#{ANCORA_GUIDA})",
+        ))
+        prove = re.findall(r"(?m)^- ([^\n]*(?:\n  .+)*)", sezione)
+        attese = (
+            ("Aprire WinBoat dal menu delle applicazioni", "verificare che si apra",
+             "rilevi Podman e la virtualizzazione (KVM)"),
+            ("Al primo avvio scegliere Podman", "Docker", "scelta resti dopo il riavvio"),
+            ("Installare Windows", "ISO e una licenza proprie", "almeno 4 GB di RAM",
+             "2 thread", "32 GB di disco", "verificare che Windows si avvii"),
+            ("Aprire un programma Windows", "compaia in una finestra", "`tumas compat vm`",
+             "controlli se il PC è pronto per WinBoat", "indichi cosa manca"),
+            ("con Podman il passaggio USB non sia disponibile", "porte di rete siano casuali",
+             "l'aggiornamento di WinBoat arrivi con l'immagine di Tumas OS"),
+        )
+        self.assertEqual(len(prove), len(attese))
+        for prova, frammenti in zip(prove, attese):
+            self.verifica_contenuto(prova, frammenti)
+
+    def test_versione_0_4_6(self):
+        for percorso, riga in (
+            ("image-template.env", 'VERSIONE_TUMAS="0.4.6"'),
+            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.6"),
+            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.6}"'),
+            ("scripts/windows/costruisci-iso.sh",
+             '# L\'etichetta vale per esempio "0.4.6.AAAAMMGG": versione e data della costruzione.'),
+        ):
+            with self.subTest(percorso=percorso):
+                contenuto = self.leggi(percorso)
+                self.assertIn(riga, contenuto.splitlines())
+                self.assertNotIn("0.4.5", contenuto)
+        readme = self.leggi("README.md")
+        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.6 Alpha"')
+        self.assertNotIn("Tumas OS 0.4.5 Alpha", readme)

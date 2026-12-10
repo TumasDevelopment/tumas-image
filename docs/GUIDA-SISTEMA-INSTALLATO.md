@@ -171,6 +171,40 @@ Sul sistema installato puoi fare queste verifiche.
 - Collega un controller e verifica che Steam lo riconosca.
 - Esegui `gamemoded -s` per controllare lo stato di GameMode.
 
+## Windows in macchina virtuale (WinBoat)
+
+WinBoat (licenza MIT, ancora in sviluppo) avvia un sistema Windows completo
+in una macchina virtuale gestita da Podman e mostra i programmi di Windows in
+finestre separate. WinBoat usa la virtualizzazione al posto di Wine.
+Windows, l'immagine ISO e la licenza non sono inclusi. Procurati un'immagine
+ISO di Windows e una licenza propria.
+
+- Attiva la virtualizzazione nel BIOS o nell'UEFI. Se Tumas OS è a sua volta
+  in una macchina virtuale, attiva anche la virtualizzazione annidata.
+  Verifica che `/dev/kvm` sia accessibile.
+- Riserva alla macchina virtuale almeno 4 GB di RAM e 2 thread della CPU.
+  Sul PC sono consigliati 16 GB di RAM. Servono almeno 32 GB di spazio libero.
+
+Al primo avvio, apri WinBoat dal menu delle applicazioni e scegli Podman tra
+le opzioni Podman e Docker. Il socket di Podman è già attivo nell'immagine.
+Scegli l'ISO di Windows, assegna almeno 4 GB di RAM, 2 thread e 32 GB di disco,
+quindi segui l'installazione. Al termine Windows si avvia e i programmi di
+Windows sono elencati nella pagina Apps di WinBoat e si aprono in finestre separate.
+
+Per controllare se il PC è pronto per WinBoat e sapere cosa manca, esegui il
+comando seguente.
+
+```bash
+tumas compat vm
+```
+
+Con Podman il passaggio USB non è disponibile e le porte di rete sono casuali.
+
+WinBoat fa parte dell'immagine e si aggiorna con essa tramite `tumas update`
+o `bootc upgrade`. Una nuova versione di WinBoat arriva con una nuova
+immagine di Tumas OS, perché la versione e l'impronta SHA256 del pacchetto
+sono fissate durante la costruzione.
+
 ## Dual boot con Windows
 
 Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
