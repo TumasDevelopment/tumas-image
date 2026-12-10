@@ -13,6 +13,12 @@ TITOLI = (
     "## Installare applicazioni",
     "## Tumas Center",
     "## Tumas Benvenuto",
+    "## Programmi Windows",
+)
+TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
+LIMITI_COMPAT = (
+    "anti-cheat a livello di kernel", "Adobe Creative Cloud", "Office recente",
+    "driver per Windows", "alcuni sistemi anticopia",
 )
 VOCE_FSTAB = '### Avviso "fstab has been modified" a ogni comando bootc'
 COLLEGAMENTO = (
@@ -151,7 +157,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         intestazioni = re.findall(r"^## .+$", documento, re.MULTILINE)
         titolo = "## Giro 0.3 (Fase 3, strumenti Tumas)"
         self.assertEqual(intestazioni.count(titolo), 1)
-        self.assertEqual(intestazioni[intestazioni.index(titolo) + 1], "## Ancora da correggere")
+        inizio = intestazioni.index(titolo)
+        self.assertEqual(
+            intestazioni[inizio + 1:inizio + 3],
+            [TITOLO_GIRO_COMPAT, "## Ancora da correggere"],
+        )
 
         sezione = self.corpo_sezione(documento, titolo)
         for voce in (
@@ -191,3 +201,50 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         for giro in ("0.2.1", "0.2.2", "0.2.3"):
             with self.subTest(giro=giro):
                 self.assertRegex(documento, rf"(?m)^## Giro {re.escape(giro)}\b")
+
+    def test_readme_descrive_tumas_compat(self):
+        readme = (RADICE / "README.md").read_text(encoding="utf-8")
+        sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
+        elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
+        self.assertTrue(titolo_firma)
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.1 Alpha"')
+        voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
+        self.assertEqual(voci.count("Tumas Compat"), 1)
+        self.assertEqual(voci[-2:], ["Strumenti Tumas", "Tumas Compat"])
+        voce_compat = re.search(r"(?m)^- \*\*Tumas Compat\*\*:.*(?:\n  .+)*", elenco)
+        self.assertIsNotNone(voce_compat, "Voce Tumas Compat mancante")
+        descrizione = " ".join(voce_compat.group().split())
+        for voce in (
+            "Wine 11 di Fedora", "`wine-core`", "`wine-common`", "`wine-mono`",
+            "Gecko", "senza `wine-desktop`", "doppio clic", "`.exe`", "`.msi`",
+            "`tumas compat run`", "Carlito", "Caladea", "Bottles, Steam e Heroic",
+            "solo da Flatpak", "`tumas install`", "non sono preinstallati", *LIMITI_COMPAT,
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, descrizione)
+
+    def test_guida_spiega_come_avviare_i_programmi_windows(self):
+        sezione = " ".join(self.corpo_sezione(self.guida, "## Programmi Windows").split())
+        for voce in (
+            "Wine 11 di Fedora", "`wine /percorso/programma.exe`", "doppio clic",
+            "`.exe`", "`.msi`", "`tumas compat run`", "Carlito", "Caladea",
+            "Bottles, Steam e Heroic", "solo da Flatpak", "`tumas install`", *LIMITI_COMPAT,
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_da_correggere_elenca_le_prove_del_giro_0_4_1(self):
+        documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(encoding="utf-8")
+        self.assertEqual(documento.splitlines().count(TITOLO_GIRO_COMPAT), 1)
+        sezione = " ".join(self.corpo_sezione(documento, TITOLO_GIRO_COMPAT).split())
+        for voce in (
+            "La versione dell'immagine è 0.4.1.", "Wine 11 di Fedora", "`wine --version`",
+            "versione 11.x", "`/usr/lib64/wine-wow64/wine/i386-windows`", "pacchetti `.i686`",
+            "`fc-list`", "Carlito", "Caladea", "doppio clic", "`.exe`", "`.msi`",
+            "«Esegui programma Windows»", "`tumas compat run`", "Bottles da Flatpak",
+            "`tumas install com.usebottles.bottles`", "verificare che si avvii",
+            "immagini prima e dopo", "`podman image inspect --format '{{.Size}}'`",
+            "La misura resta da fare.", *LIMITI_COMPAT,
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)

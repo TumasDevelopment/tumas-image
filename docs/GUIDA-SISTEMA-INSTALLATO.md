@@ -140,3 +140,18 @@ Tumas Benvenuto gira senza privilegi e usa il comando `tumas`. Per Flatpak,
 polkit chiede la password di amministratore quando serve. Per i dettagli, vedi
 il README del repository `tumas-strumenti` e `docs/DA-PROVARE.md`, sezione
 «Tumas Benvenuto».
+
+## Programmi Windows
+
+L'immagine include Wine 11 di Fedora. Per avviare un programma da terminale,
+usa `wine /percorso/programma.exe`. Nel gestore dei file, il doppio clic su
+un file `.exe` o `.msi` apre «Esegui programma Windows» tramite
+`tumas compat run`.
+
+Per i documenti sono disponibili i font Carlito e Caladea.
+Bottles, Steam e Heroic si installano solo da Flatpak con `tumas install`
+e non sono preinstallati. Usa `tumas search` per trovare l'ID dell'app.
+
+La compatibilità non è garantita per anti-cheat a livello di kernel,
+Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi
+anticopia.

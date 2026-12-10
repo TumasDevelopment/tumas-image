@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.3.5 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.1 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -88,6 +88,14 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   Tumas Benvenuto si riapre dalla voce di menu «Benvenuto in Tumas OS» del menu
   delle applicazioni.
   Per i dettagli, vedi il README del repository `tumas-strumenti`.
+- **Tumas Compat**: l'immagine include Wine 11 di Fedora con `wine-core`,
+  `wine-common`, `wine-mono` e Gecko, senza `wine-desktop`. Il doppio clic
+  sui file `.exe` e `.msi` usa `tumas compat run`.
+  I font Carlito e Caladea sono disponibili per i documenti.
+  Bottles, Steam e Heroic si installano solo da Flatpak con `tumas install`
+  e non sono preinstallati. La compatibilità non è garantita per anti-cheat
+  a livello di kernel, Adobe Creative Cloud, Office recente, driver per
+  Windows e alcuni sistemi anticopia.
 
 ### Cambiare la chiave di firma
 

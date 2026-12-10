@@ -882,6 +882,34 @@ Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
 Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
 `tumas-strumenti`, sezione «Tumas Benvenuto».
 
+## Giro 0.4.1 (Fase 4, Wine e programmi Windows)
+
+La versione dell'immagine è 0.4.1.
+
+Tumas Compat include Wine 11 di Fedora e i font Carlito e Caladea per i
+documenti. Bottles, Steam e Heroic si installano solo da Flatpak con
+`tumas install` e non sono preinstallati.
+
+Prove da fare in una VM installata con l'immagine di questo giro.
+
+- Eseguire `wine --version` e verificare che risponda con una versione 11.x.
+- Verificare che esista `/usr/lib64/wine-wow64/wine/i386-windows` e che
+  `rpm -qa --qf '%{NAME}.%{ARCH}\n'` non elenchi pacchetti `.i686`.
+- Eseguire `fc-list` e verificare che trovi Carlito e Caladea.
+- Fare doppio clic su un file `.exe` e su un file `.msi` e verificare che
+  entrambi avviino «Esegui programma Windows» (`tumas compat run`).
+- Installare Bottles da Flatpak con `tumas install com.usebottles.bottles`
+  e verificare che si avvii.
+
+Dopo la costruzione, misurare sul sistema di build le dimensioni delle
+immagini prima e dopo l'aggiunta di Wine. Usare
+`podman image inspect --format '{{.Size}}'` con il riferimento di ciascuna
+immagine e confrontare i valori in byte. La misura resta da fare.
+
+La compatibilità non è garantita per anti-cheat a livello di kernel,
+Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi
+anticopia.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
