@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.2 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.4.3 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -136,6 +136,26 @@ le immagini firmate con l'una o con l'altra e rifiuta una terza chiave; la
 regola con la sola chiave nuova rifiuta la vecchia; il passaggio a mano con
 `/etc/containers/policy.json` funziona e, tolto il file, torna a valere la
 regola dell'immagine.
+
+## Dual boot con Windows
+
+Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
+Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.
+Da un terminale di Windows aperto come amministratore, esegui `powercfg /h off`
+per disattivare l'Avvio rapido. Con l'Avvio rapido attivo, le partizioni NTFS
+si aprono solo in lettura.
+
+La voce «Windows» nel menu di avvio è disponibile solo nelle installazioni
+nuove dalla 0.4.3, quando viene rilevato l'avvio EFI di Windows. Nelle
+installazioni precedenti, usa il menu di avvio del firmware.
+
+In Dolphin puoi aprire le partizioni NTFS in lettura e scrittura con l'Avvio
+rapido disattivato. Per sbloccare una partizione BitLocker, usa la password o
+la chiave di ripristino. Lo sblocco tramite TPM non è disponibile in Dolphin.
+
+Al primo avvio, se Tumas OS rileva Windows, imposta l'orologio hardware in ora
+locale. Per controllarlo, esegui `timedatectl` e cerca `RTC in local TZ: yes`.
+Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
 
 ## File principali
 

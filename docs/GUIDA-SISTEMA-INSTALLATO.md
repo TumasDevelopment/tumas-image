@@ -170,3 +170,26 @@ Sul sistema installato puoi fare queste verifiche.
 - Esegui `tumas compat stato` per vedere lo stato di NTSYNC, DXVK e gamemode.
 - Collega un controller e verifica che Steam lo riconosca.
 - Esegui `gamemoded -s` per controllare lo stato di GameMode.
+
+## Dual boot con Windows
+
+Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
+Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.
+Apri un terminale di Windows come amministratore ed esegui `powercfg /h off`
+per disattivare l'Avvio rapido. Con l'Avvio rapido attivo, le partizioni NTFS
+si aprono solo in lettura.
+
+- **Avvio di Windows.** La voce «Windows» nel menu di avvio è disponibile
+  solo nelle installazioni nuove dalla 0.4.3, quando viene rilevato l'avvio
+  EFI di Windows. Riavvia, scegli la voce e verifica che Windows si avvii
+  con Secure Boot attivo. Nelle installazioni precedenti usa il menu di
+  avvio del firmware.
+- **Partizioni NTFS.** Con l'Avvio rapido disattivato, apri la partizione
+  in Dolphin in lettura e scrittura. Verifica di poter creare un file di prova.
+- **Partizioni BitLocker.** Apri la partizione in Dolphin e verifica che si
+  sblocchi con la password. Smontala e ripeti la prova con la chiave di
+  ripristino. Lo sblocco tramite TPM non è disponibile in Dolphin.
+- **Orologio hardware.** Al primo avvio, se Tumas OS rileva Windows, imposta
+  l'orologio in ora locale. Esegui `timedatectl` e verifica che compaia
+  `RTC in local TZ: yes`. Per tornare a UTC, esegui
+  `sudo timedatectl set-local-rtc 0`.

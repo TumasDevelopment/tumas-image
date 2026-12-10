@@ -933,6 +933,30 @@ Prove da fare sul sistema installato con l'immagine di questo giro.
 - Collegare un controller e verificare che Steam lo riconosca.
 - Eseguire `gamemoded -s` per controllare lo stato di GameMode.
 
+## Giro 0.4.3 (Fase 4, dual boot)
+
+La versione dell'immagine è 0.4.3.
+
+Prove da fare su un PC o una VM con Windows e una nuova installazione di
+Tumas OS. Prima di iniziare, salva la chiave di ripristino BitLocker e lascia
+Secure Boot attivo. I passaggi sono nella
+[guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#dual-boot-con-windows).
+
+- Verificare che la voce «Windows» compaia nel menu di avvio e che Windows
+  si avvii con Secure Boot attivo.
+- Verificare che il menu resti visibile per qualche secondo.
+- Dopo il primo avvio di Tumas OS, verificare con `timedatectl` che l'orologio
+  hardware sia in ora locale.
+- Con l'Avvio rapido disattivato, aprire una partizione NTFS in Dolphin e
+  verificare di poter leggere e scrivere un file di prova.
+- Sbloccare una partizione BitLocker in Dolphin con la password, poi smontarla
+  e ripetere la prova con la chiave di ripristino. Lo sblocco tramite TPM
+  non è disponibile in Dolphin.
+- Ripetere la prova NTFS con l'Avvio rapido acceso e spento. Con l'Avvio rapido
+  acceso, verificare che la partizione sia in sola lettura. Spegnerlo con
+  `powercfg /h off` da amministratore, arrestare Windows e verificare che la
+  scrittura sia di nuovo disponibile.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

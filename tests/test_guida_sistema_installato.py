@@ -14,9 +14,22 @@ TITOLI = (
     "## Tumas Center",
     "## Tumas Benvenuto",
     "## Programmi Windows",
+    "## Dual boot con Windows",
 )
 TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
 TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"
+TITOLO_GIRO_DUALBOOT = "## Giro 0.4.3 (Fase 4, dual boot)"
+VOCI_DUALBOOT = (
+    "salva la chiave di ripristino BitLocker", "Windows può chiederla dopo modifiche all'avvio",
+    "Lascia Secure Boot attivo", "come amministratore", "`powercfg /h off`",
+    "disattivare l'Avvio rapido",
+    "Con l'Avvio rapido attivo, le partizioni NTFS si aprono solo in lettura",
+    "voce «Windows» nel menu di avvio", "solo nelle installazioni nuove dalla 0.4.3",
+    "menu di avvio del firmware",
+    "Lo sblocco tramite TPM non è disponibile in Dolphin",
+    "Al primo avvio, se Tumas OS rileva Windows", "in ora locale", "`timedatectl`",
+    "`RTC in local TZ: yes`", "`sudo timedatectl set-local-rtc 0`",
+)
 LIMITI_COMPAT = (
     "anti-cheat a livello di kernel", "Adobe Creative Cloud", "Office recente",
     "driver per Windows", "alcuni sistemi anticopia",
@@ -160,8 +173,9 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertEqual(intestazioni.count(titolo), 1)
         inizio = intestazioni.index(titolo)
         self.assertEqual(
-            intestazioni[inizio + 1:inizio + 4],
-            [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, "## Ancora da correggere"],
+            intestazioni[inizio + 1:inizio + 5],
+            [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, TITOLO_GIRO_DUALBOOT,
+             "## Ancora da correggere"],
         )
 
         sezione = self.corpo_sezione(documento, titolo)
@@ -208,7 +222,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
         elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(titolo_firma)
-        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.2 Alpha"')
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.3 Alpha"')
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
         self.assertEqual(voci.count("Tumas Compat"), 1)
         self.assertEqual(voci[-2:], ["Strumenti Tumas", "Tumas Compat"])
@@ -246,6 +260,36 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
 
+    def test_readme_descrive_il_dual_boot_con_windows(self):
+        readme = (RADICE / "README.md").read_text(encoding="utf-8")
+        titolo = "## Dual boot con Windows"
+        intestazioni = re.findall(r"^#{2,3} .+$", readme, re.MULTILINE)
+        self.assertEqual(intestazioni.count(titolo), 1)
+        posizione = intestazioni.index(titolo)
+        self.assertEqual(
+            intestazioni[posizione - 1:posizione + 2],
+            ["### Cambiare la chiave di firma", titolo, "## File principali"],
+        )
+        sezione = " ".join(self.corpo_sezione(readme, titolo).split())
+        for voce in (
+            *VOCI_DUALBOOT, "In Dolphin puoi aprire le partizioni NTFS in lettura e scrittura",
+            "sbloccare una partizione BitLocker", "usa la password o la chiave di ripristino",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_guida_spiega_come_verificare_il_dual_boot_con_windows(self):
+        titolo = "## Dual boot con Windows"
+        sezione = " ".join(self.corpo_sezione(self.guida, titolo).split())
+        for voce in (
+            *VOCI_DUALBOOT, "scegli la voce e verifica che Windows si avvii con Secure Boot attivo",
+            "in Dolphin in lettura e scrittura", "Verifica di poter creare un file di prova",
+            "sblocchi con la password",
+            "ripeti la prova con la chiave di ripristino",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
     def test_da_correggere_elenca_le_prove_del_giro_0_4_1(self):
         documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(encoding="utf-8")
         self.assertEqual(documento.splitlines().count(TITOLO_GIRO_COMPAT), 1)
@@ -275,6 +319,23 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "`tumas compat lista`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
             "collegamento a ProtonDB", "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
             "controller e verificare che Steam lo riconosca", "`gamemoded -s`",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_da_correggere_elenca_le_prove_del_giro_0_4_3(self):
+        documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(encoding="utf-8")
+        self.assertEqual(documento.splitlines().count(TITOLO_GIRO_DUALBOOT), 1)
+        sezione = " ".join(self.corpo_sezione(documento, TITOLO_GIRO_DUALBOOT).split())
+        self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.3."))
+        for voce in (
+            "PC o una VM con Windows", "voce «Windows» compaia nel menu di avvio",
+            "Windows si avvii con Secure Boot attivo", "menu resti visibile per qualche secondo",
+            "Dopo il primo avvio di Tumas OS", "`timedatectl`", "hardware sia in ora locale",
+            "partizione NTFS in Dolphin", "leggere e scrivere un file di prova",
+            "Sbloccare una partizione BitLocker in Dolphin con la password",
+            "ripetere la prova con la chiave di ripristino", "l'Avvio rapido acceso e spento",
+            "la partizione sia in sola lettura", "`powercfg /h off`",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
