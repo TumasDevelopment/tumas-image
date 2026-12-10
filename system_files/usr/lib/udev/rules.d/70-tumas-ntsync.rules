@@ -1,0 +1,2 @@
+# Scelta dell'utente del 10/12/2026: accesso a tutti perché NTSYNC è pensato per l'uso senza privilegi.
+KERNEL=="ntsync", MODE="0666"

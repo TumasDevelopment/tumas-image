@@ -714,6 +714,28 @@ if ! rpm -ql steam-devices | grep -E '^/usr/lib/udev/rules\.d/[^/]+\.rules$' > /
 fi
 test -x /usr/bin/gamemoded
 
+# Verifica il caricamento all'avvio, i permessi di /dev/ntsync e il modulo del kernel.
+if ! test -f /usr/lib/modules-load.d/ntsync.conf || ! awk -v attesa=ntsync '
+    /^[[:blank:]]*(#|$)/ { next }
+    { righe++; esatta = ($0 == attesa) }
+    END { exit !(righe == 1 && esatta) }
+' /usr/lib/modules-load.d/ntsync.conf; then
+    echo "ERRORE: /usr/lib/modules-load.d/ntsync.conf manca o non contiene solo la direttiva ntsync" >&2
+    exit 1
+fi
+if ! test -f /usr/lib/udev/rules.d/70-tumas-ntsync.rules || ! awk -v attesa='KERNEL=="ntsync", MODE="0666"' '
+    /^[[:blank:]]*(#|$)/ { next }
+    { righe++; esatta = ($0 == attesa) }
+    END { exit !(righe == 1 && esatta) }
+' /usr/lib/udev/rules.d/70-tumas-ntsync.rules; then
+    echo "ERRORE: /usr/lib/udev/rules.d/70-tumas-ntsync.rules manca o non contiene solo la regola attesa" >&2
+    exit 1
+fi
+if ! modulo_ntsync=$(find "/usr/lib/modules/$KVER" -type f -name 'ntsync.ko*' -print -quit) || [[ -z "$modulo_ntsync" ]]; then
+    echo "ERRORE: modulo ntsync.ko non trovato per il kernel $KVER" >&2
+    exit 1
+fi
+
 test -f /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'Exec=tumas compat run %f' /usr/share/applications/tumas-compat.desktop
 grep -Fxq 'NoDisplay=true' /usr/share/applications/tumas-compat.desktop
