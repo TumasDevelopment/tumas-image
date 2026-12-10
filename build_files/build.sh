@@ -660,6 +660,16 @@ test "$(stat -c %a /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service)"
 test "$(stat -c %a /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf)" = 644
 test "$(stat -c %a /usr/share/polkit-1/actions/net.tumas.tumasd.policy)" = 644
 
+# Verifica binario, file desktop, librerie dinamiche e pacchetti runtime di Tumas Center.
+test -x /usr/bin/tumas-center
+test "$(stat -c %a /usr/bin/tumas-center)" = 755
+test -f /usr/share/applications/net.tumas.Center.desktop
+test "$(stat -c %a /usr/share/applications/net.tumas.Center.desktop)" = 644
+ldd /usr/bin/tumas-center > /tmp/tumas-center-ldd.txt
+! grep -q 'not found' /tmp/tumas-center-ldd.txt
+test "$?" -eq 0
+rpm -q kf6-kirigami qt6-qtdeclarative > /dev/null
+
 ### 11. Pulizia
 dnf5 clean all
 # Stato di dnf che non deve finire nell'immagine (segnalato da bootc container lint).

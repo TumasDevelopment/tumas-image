@@ -30,7 +30,21 @@ RUN dnf5 install -y --setopt=install_weak_deps=False rust cargo \
 COPY strumenti /strumenti
 RUN cd /strumenti && cargo build --release --locked
 
-# Fase 3: contesto per build.sh. Non finisce nell'immagine finale.
+# Fase 3: compila Tumas Center con le stesse librerie Qt/KDE dell'immagine finale.
+FROM quay.io/fedora-ostree-desktops/kinoite:45 AS center
+RUN dnf5 install -y --setopt=install_weak_deps=False \
+    gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel \
+    kf6-kirigami-devel extra-cmake-modules \
+    && dnf5 clean all
+COPY strumenti/center /center
+RUN cmake -S /center -B /center-build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_TESTING=OFF \
+    && cmake --build /center-build \
+    && DESTDIR=/center-install cmake --install /center-build
+
+# Fase 4: contesto per build.sh. Non finisce nell'immagine finale.
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
@@ -40,7 +54,7 @@ COPY artwork/fonts /artwork/fonts
 COPY artwork/logos /artwork/logos
 COPY --from=grafica /out /artwork/generata
 
-# Fase 4: il sistema.
+# Fase 5: il sistema.
 FROM quay.io/fedora-ostree-desktops/kinoite:45
 ARG VERSIONE_TUMAS
 ARG DATA_BUILD
@@ -51,6 +65,8 @@ COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/tumasd.service 
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.service /usr/share/dbus-1/system-services/net.tumas.Tumasd1.service
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.Tumasd1.conf /usr/share/dbus-1/system.d/net.tumas.Tumasd1.conf
 COPY --from=strumenti --chmod=0644 /strumenti/crates/tumasd/dati/net.tumas.tumasd.policy /usr/share/polkit-1/actions/net.tumas.tumasd.policy
+COPY --from=center --chmod=0755 /center-install/usr/bin/tumas-center /usr/bin/tumas-center
+COPY --from=center --chmod=0644 /center-install/usr/share/applications/net.tumas.Center.desktop /usr/share/applications/net.tumas.Center.desktop
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \

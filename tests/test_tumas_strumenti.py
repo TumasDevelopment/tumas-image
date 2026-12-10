@@ -12,10 +12,11 @@ class TestTumasStrumenti(unittest.TestCase):
         self.assertEqual([fase[0] for fase in fasi], [
             "registry.fedoraproject.org/fedora:45 AS grafica",
             "registry.fedoraproject.org/fedora:45 AS strumenti",
+            "quay.io/fedora-ostree-desktops/kinoite:45 AS center",
             "scratch AS ctx",
             "quay.io/fedora-ostree-desktops/kinoite:45",
         ])
-        _, strumenti, contesto, sistema = fasi
+        _, strumenti, _, contesto, sistema = fasi
         self.assertIn("RUN dnf5 install -y --setopt=install_weak_deps=False rust cargo \\", strumenti)
         self.assertIn("    && dnf5 clean all", strumenti)
         self.assertIn("COPY strumenti /strumenti", strumenti)
