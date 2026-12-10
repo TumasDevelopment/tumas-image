@@ -117,3 +117,26 @@ Tumas Center usa il comando `tumas`. Le operazioni che lo richiedono passano
 da `tumasd` e polkit chiede la password di amministratore quando serve.
 Per i dettagli, vedi il README del repository `tumas-strumenti` e
 `docs/DA-PROVARE.md`, sezione «Tumas Center».
+
+## Tumas Benvenuto
+
+Tumas Benvenuto è la procedura guidata del primo accesso ed è installato come
+`tumas-benvenuto`. La procedura parte da sola al primo accesso a Plasma dopo
+Plasma Setup e mostra le pagine Aspetto, App consigliate e la pagina finale.
+
+- **Aspetto** permette di scegliere la palette e la variante chiara, scura o
+  automatica.
+- **App consigliate** permette di installare le applicazioni Flatpak proposte.
+- **Pagina finale** apre Tumas Center e chiude la procedura.
+
+Quando premi «Inizia», la procedura salva il file
+`~/.config/tumas/benvenuto-fatto` e si chiude. Se `XDG_CONFIG_HOME` è impostata,
+usa `$XDG_CONFIG_HOME/tumas/benvenuto-fatto`. A ogni accesso a Plasma l'app
+si avvia automaticamente ed esce subito se trova il file.
+Nella sessione di Plasma Setup resta inattiva. Per riaprirla dopo averla
+completata, usa la voce «Benvenuto in Tumas OS» nel menu delle applicazioni.
+
+Tumas Benvenuto gira senza privilegi e usa il comando `tumas`. Per Flatpak,
+polkit chiede la password di amministratore quando serve. Per i dettagli, vedi
+il README del repository `tumas-strumenti` e `docs/DA-PROVARE.md`, sezione
+«Tumas Benvenuto».

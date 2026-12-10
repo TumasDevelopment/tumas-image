@@ -12,6 +12,7 @@ TITOLI = (
     "## Verifica della firma degli aggiornamenti",
     "## Installare applicazioni",
     "## Tumas Center",
+    "## Tumas Benvenuto",
 )
 VOCE_FSTAB = '### Avviso "fstab has been modified" a ogni comando bootc'
 COLLEGAMENTO = (
@@ -117,6 +118,27 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, center)
 
+    def test_readme_e_guida_descrivono_tumas_benvenuto(self):
+        readme = (RADICE / "README.md").read_text(encoding="utf-8")
+        strumenti = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
+        voce_readme = re.search(
+            r"(?m)^- \*\*Strumenti Tumas\*\*:.*(?:\n  .+)*", strumenti,
+        )
+        self.assertIsNotNone(voce_readme, "Voce Strumenti Tumas mancante")
+        descrizione = " ".join(voce_readme.group().split())
+        benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[6]).split())
+
+        for voce in (
+            "Tumas Benvenuto", "`tumas-benvenuto`", "Plasma Setup",
+            "«Benvenuto in Tumas OS»", "menu delle applicazioni", "Aspetto",
+            "App consigliate", "pagina finale", "`~/.config/tumas/benvenuto-fatto`",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, descrizione)
+                self.assertIn(voce, benvenuto)
+        self.assertIn("docs/DA-PROVARE.md", benvenuto)
+        self.assertIn("polkit", benvenuto)
+
     def test_da_correggere_ha_il_giro_0_3(self):
         documento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_text(
             encoding="utf-8"
@@ -140,6 +162,21 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertIn("menu delle applicazioni", center)
         self.assertIn("TUMAS_COMANDO=/percorso/inesistente tumas-center", center)
         self.assertIn("docs/DA-PROVARE.md", center)
+
+        benvenuto = self.corpo_sezione(sezione, "### Tumas Benvenuto")
+        benvenuto = " ".join(benvenuto.split())
+        sottosezioni = re.findall(r"^### .+$", sezione, re.MULTILINE)
+        self.assertLess(
+            sottosezioni.index("### Tumas Center"),
+            sottosezioni.index("### Tumas Benvenuto"),
+        )
+        for voce in (
+            "Plasma Setup", "«Benvenuto in Tumas OS»", "Aspetto", "App consigliate",
+            "pagina finale", "«Inizia»", "`~/.config/tumas/benvenuto-fatto`",
+            "docs/DA-PROVARE.md",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, benvenuto)
 
         for giro in ("0.2.1", "0.2.2", "0.2.3"):
             with self.subTest(giro=giro):

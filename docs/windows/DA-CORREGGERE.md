@@ -866,6 +866,21 @@ Per i passi dettagliati, vedere `docs/DA-PROVARE.md` nel repository
 Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
 `tumas-strumenti`, sezione «Tumas Center».
 
+### Tumas Benvenuto
+
+- Al primo accesso a Plasma dopo Plasma Setup, verificare che la procedura
+  parta da sola con il titolo «Benvenuto in Tumas OS».
+- Nella sessione di Plasma Setup, verificare che la procedura resti chiusa
+  sia all'avvio sia quando si seleziona la voce di menu.
+- Provare le pagine Aspetto, App consigliate e la pagina finale. Completare
+  con «Inizia» e verificare che esista `~/.config/tumas/benvenuto-fatto` e che
+  la procedura resti chiusa al successivo accesso.
+- Riaprire la procedura dal menu delle applicazioni alla voce
+  «Benvenuto in Tumas OS».
+
+Per i passi completi, vedere `docs/DA-PROVARE.md` nel repository
+`tumas-strumenti`, sezione «Tumas Benvenuto».
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

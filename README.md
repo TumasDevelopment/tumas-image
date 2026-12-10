@@ -81,6 +81,11 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   apre dal menu delle applicazioni. Ha le pagine Sistema, Aspetto,
   Aggiornamenti e Applicazioni. Usa il comando `tumas` e, quando serve,
   polkit chiede la password di amministratore.
+  Tumas Benvenuto è installato come `tumas-benvenuto`. Parte da solo al primo
+  accesso a Plasma dopo Plasma Setup. Nella sessione di Plasma Setup resta
+  inattivo. Ha le pagine Aspetto, App consigliate e la pagina finale.
+  Quando premi «Inizia», salva `~/.config/tumas/benvenuto-fatto`. Puoi riaprirlo
+  dal menu delle applicazioni alla voce «Benvenuto in Tumas OS».
   Per i dettagli, vedi il README del repository `tumas-strumenti`.
 
 ### Cambiare la chiave di firma
