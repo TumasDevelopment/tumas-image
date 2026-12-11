@@ -83,6 +83,10 @@ grep -q '^GPGKey=' /usr/share/tumas/flatpak/flathub.flatpakrepo
 dnf5 -y remove plasma-welcome plasma-welcome-fedora plasma-drkonqi \
     plasma-workspace-wallpapers fedora-workstation-backgrounds
 
+# Con lib_t i programmi a 32 bit e i file .msi non partono in Wine WoW64.
+# La regola usa /usr/lib perché file_contexts.subs_dist equipara /usr/lib64 a /usr/lib.
+semanage fcontext -a -f f -t textrel_shlib_t '/usr/lib/wine-wow64/wine/.+-windows/.+'
+
 ### 2. File di sistema del repository (dopo i pacchetti, così nessuna rimozione li cancella)
 cp -avf /ctx/system_files/. /
 
@@ -743,6 +747,27 @@ rpm -q wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
     google-carlito-fonts google-crosextra-caladea-fonts
 wine --version | grep '^wine-11\.' > /dev/null
 test -d /usr/lib64/wine-wow64/wine/i386-windows
+# Ostree applica le etichette dalla policy dell'immagine. Durante la costruzione
+# matchpathcon -n restituisce l'etichetta attesa per ciascun file, una per riga.
+if ! prima_dll=$(find "/usr/lib64/wine-wow64/wine/i386-windows" -type f -name '*.dll' -print -quit); then
+    echo "ERRORE: non riesco a leggere /usr/lib64/wine-wow64/wine/i386-windows" >&2
+    exit 1
+fi
+if [[ -z "$prima_dll" ]]; then
+    echo "ERRORE: nessuna DLL in /usr/lib64/wine-wow64/wine/i386-windows" >&2
+    exit 1
+fi
+if ! (
+    set -o pipefail
+    find "/usr/lib64/wine-wow64/wine" -mindepth 1 -maxdepth 1 -type d -name '*-windows' -print0 \
+        | find -files0-from - -type f -print0 \
+        | xargs -0 -r matchpathcon -n \
+        | awk '$0 != "system_u:object_r:textrel_shlib_t:s0" { errata = 1 }
+               END { exit (NR == 0 || errata) }'
+); then
+    echo "ERRORE: verifica delle etichette attese textrel_shlib_t di Wine fallita" >&2
+    exit 1
+fi
 pacchetti_installati=$(rpm -qa --qf '%{NAME}.%{ARCH}\n')
 if grep -q '\.i686$' <<< "$pacchetti_installati"; then echo "ERRORE: l'immagine contiene pacchetti i686" >&2; exit 1; fi
 famiglie_font=$(fc-list : family)
