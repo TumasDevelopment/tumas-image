@@ -115,6 +115,15 @@ lento per questo uso. Il JIT richiede strumenti esterni e dipende dalla versione
 di iOS. Non abbiamo provato iPhone e iPad.
 [Documentazione UTM per iOS](https://docs.getutm.app/installation/ios/)
 
+Per provare serve UTM completo installato a mano, non UTM SE, che non supporta il JIT.
+Il JIT si attiva con uno strumento come StikDebug, che la documentazione di UTM
+cita. StikDebug si installa su iPhone o iPad e si usa prima di avviare la
+macchina virtuale: dentro Tumas OS non serve e non si può installare. StikDebug
+chiede iOS 17.4 o successivo; da iOS 26 funziona solo con alcune app e può
+smettere di funzionare dopo un aggiornamento di iOS. Anche con il JIT la ISO
+x86_64 resta emulata e lenta; non l'abbiamo provato. Scaricalo solo da https://github.com/StikDebug/StikDebug;
+resta sconsigliato. Fonti: quella pagina, https://docs.getutm.app/installation/ios/ e https://docs.sidestore.io/docs/advanced/jit.
+
 ## Limiti
 
 La ISO disponibile è x86_64. La variante ARM64 è rinviata a dopo la 1.0 x86_64.
