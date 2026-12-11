@@ -180,10 +180,11 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertEqual(intestazioni.count(titolo), 1)
         inizio = intestazioni.index(titolo)
         self.assertEqual(
-            intestazioni[inizio + 1:inizio + 9],
+            intestazioni[inizio + 1:inizio + 10],
             [TITOLO_GIRO_COMPAT, TITOLO_GIRO_GIOCHI, TITOLO_GIRO_DUALBOOT,
              TITOLO_GIRO_RETI, TITOLO_GIRO_MIGRA, TITOLO_GIRO_VM,
-             TITOLO_GIRO_ACCANTO_A_WINDOWS, "## Ancora da correggere"],
+             TITOLO_GIRO_ACCANTO_A_WINDOWS,
+             "## Giro 0.5.2 (Fase 5, Wine a 32 bit e OneDrive)", "## Ancora da correggere"],
         )
 
         sezione = self.corpo_sezione(documento, titolo)
@@ -230,7 +231,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         sezione = self.corpo_sezione(readme, "## Cosa cambia rispetto a Fedora Kinoite")
         elenco, titolo_firma, _ = sezione.partition("\n### Cambiare la chiave di firma\n")
         self.assertTrue(titolo_firma)
-        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.5\.1 Alpha"')
+        self.assertRegex(elenco, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.5\.2 Alpha"')
         voci = re.findall(r"(?m)^- \*\*([^*]+)\*\*", elenco)
         self.assertEqual(voci.count("Tumas Compat"), 1)
         self.assertEqual(voci[-3:], ["Reti Windows", "Tumas Migra", "Windows in macchina virtuale"])

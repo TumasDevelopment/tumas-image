@@ -63,9 +63,10 @@ class TestGuidaAccantoAWindows(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 2], [
+        self.assertEqual(titoli[indice - 1:indice + 3], [
             "## Giro 0.4.6 (Fase 4, Windows in macchina virtuale)",
             TITOLO_GIRO,
+            "## Giro 0.5.2 (Fase 5, Wine a 32 bit e OneDrive)",
             "## Ancora da correggere",
         ])
         sezione = documento.split(f"{TITOLO_GIRO}\n", 1)[1].split("\n## ", 1)[0].strip()

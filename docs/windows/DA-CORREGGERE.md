@@ -1058,6 +1058,26 @@ Prove a mano su un PC reale con Windows.
 - Provare `tumas hardware` sul sistema installato (comando del pacchetto
   `tumas-strumenti`).
 
+## Giro 0.5.2 (Fase 5, Wine a 32 bit e OneDrive)
+
+La versione dell'immagine è 0.5.2.
+
+Prove a mano su un PC reale o in una macchina virtuale.
+
+- Installare e avviare un vero programma Windows a 32 bit (`.exe`) e un vero
+  installatore `.msi` con SELinux attivo. Il comando `getenforce` deve
+  restituire `Enforcing`.
+- Verificare che non compaia la finestra che chiede di scaricare Wine Mono.
+- Su un PC con OneDrive, eseguire `tumas migra copia --onedrive --prova` e poi
+  la copia vera, seguendo le prove di `docs/DA-PROVARE.md` del pacchetto
+  `tumas-strumenti`.
+- Controllare come appaiono da Tumas OS, sul disco NTFS di Windows, i file di
+  OneDrive che sono solo nel cloud.
+- Seguire la guida [`docs/MACCHINA-VIRTUALE.md`](../MACCHINA-VIRTUALE.md) su
+  un Mac con Apple Silicon e UTM, se disponibile.
+- Aggiornare con `sudo bootc upgrade` dalla 0.5.1 alla 0.5.2 e provare il
+  ritorno con `sudo bootc rollback`.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
