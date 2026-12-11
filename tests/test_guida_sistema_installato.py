@@ -11,6 +11,7 @@ TITOLI = (
     '## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11',
     "## Verifica della firma degli aggiornamenti",
     "## Installare applicazioni",
+    "## Codec",
     "## Tumas Center",
     "## Tumas Benvenuto",
     "## Programmi Windows",
@@ -129,7 +130,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         )
         self.assertIsNotNone(voce_readme, "Voce Strumenti Tumas mancante")
         descrizione = " ".join(voce_readme.group().split())
-        center = self.corpo_sezione(self.guida, TITOLI[5])
+        center = self.corpo_sezione(self.guida, TITOLI[6])
 
         for voce in (
             "Tumas Center", "`tumas-center`", "menu delle applicazioni", "`tumas`", "polkit",
@@ -158,7 +159,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             inizio_benvenuto, -1, "Tumas Benvenuto mancante nella voce Strumenti Tumas",
         )
         benvenuto_readme = descrizione[inizio_benvenuto:]
-        benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[6]).split())
+        benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[7]).split())
 
         for voce in (
             "Tumas Benvenuto", "`tumas-benvenuto`", "Plasma Setup",

@@ -97,6 +97,11 @@ I comandi chiamano direttamente `flatpak`. Per installare e disinstallare
 serve l'autenticazione di amministratore. Per un utente `wheel` in una
 sessione locale e attiva, la password non serve.
 
+## Codec
+
+La [guida ai codec](CODEC.md) spiega quali formati si riproducono già su
+Tumas OS, quali mancano e come controllare il proprio PC.
+
 ## Tumas Center
 
 Tumas Center è l'applicazione grafica di Tumas OS. Si apre dal menu delle
