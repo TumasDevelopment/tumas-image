@@ -248,6 +248,8 @@ Da PowerShell, nella cartella di `tumas-image`:
   - crea in `vm\` una VM simile a un PC recente: UEFI con Secure Boot, disco SATA, rete NAT;
   - il disco è SATA perché, con VMware sopra Hyper-V, il controller NVMe virtuale perde gli interrupt e l'installazione resta quasi ferma;
   - con `-Avvia` la accende: l'installatore chiede solo il disco, nome utente e password li chiede Plasma Setup al primo avvio.
+- **`controlla-pc.ps1`** verifica avvio, disco, controller, avvio rapido, BitLocker, spazio, RAM e processore prima di installare Tumas OS accanto a Windows.
+  - Da Windows, lancia `powershell -ExecutionPolicy Bypass -File scripts\windows\controlla-pc.ps1`.
 
 ### Strumenti di prova
 
