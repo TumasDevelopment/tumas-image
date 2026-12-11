@@ -207,6 +207,8 @@ sono fissate durante la costruzione.
 
 ## Dual boot con Windows
 
+Per preparare il PC e installare Tumas OS, segui la guida [Installare accanto a Windows](INSTALLARE-ACCANTO-A-WINDOWS.md).
+
 Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
 Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.
 Apri un terminale di Windows come amministratore ed esegui `powercfg /h off`

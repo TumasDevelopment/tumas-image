@@ -132,8 +132,9 @@ class TestTumasWinBoat(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 2], [
-            "## Giro 0.4.5 (Fase 4, Tumas Migra)", TITOLO_GIRO, "## Ancora da correggere",
+        self.assertEqual(titoli[indice - 1:indice + 3], [
+            "## Giro 0.4.5 (Fase 4, Tumas Migra)", TITOLO_GIRO,
+            "## Giro 0.5.1 (Fase 5, accanto a Windows)", "## Ancora da correggere",
         ])
         sezione = documento.split(f"\n{TITOLO_GIRO}\n\n", 1)[1].split("\n## ", 1)[0]
         self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.6.\n"))
@@ -159,18 +160,18 @@ class TestTumasWinBoat(unittest.TestCase):
         for prova, frammenti in zip(prove, attese):
             self.verifica_contenuto(prova, frammenti)
 
-    def test_versione_0_4_6(self):
+    def test_versione_0_5_1(self):
         for percorso, riga in (
-            ("image-template.env", 'VERSIONE_TUMAS="0.4.6"'),
-            ("Containerfile", "ARG VERSIONE_TUMAS=0.4.6"),
-            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.4.6}"'),
+            ("image-template.env", 'VERSIONE_TUMAS="0.5.1"'),
+            ("Containerfile", "ARG VERSIONE_TUMAS=0.5.1"),
+            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.5.1}"'),
             ("scripts/windows/costruisci-iso.sh",
-             '# L\'etichetta vale per esempio "0.4.6.AAAAMMGG": versione e data della costruzione.'),
+             '# L\'etichetta vale per esempio "0.5.1.AAAAMMGG": versione e data della costruzione.'),
         ):
             with self.subTest(percorso=percorso):
                 contenuto = self.leggi(percorso)
                 self.assertIn(riga, contenuto.splitlines())
-                self.assertNotIn("0.4.5", contenuto)
+                self.assertNotIn("0.4.6", contenuto)
         readme = self.leggi("README.md")
-        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.4\.6 Alpha"')
-        self.assertNotIn("Tumas OS 0.4.5 Alpha", readme)
+        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.5\.1 Alpha"')
+        self.assertNotIn("0.4.6", readme)

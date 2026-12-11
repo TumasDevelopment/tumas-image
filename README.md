@@ -21,7 +21,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
 
 ## Cosa cambia rispetto a Fedora Kinoite
 
-- **Identità**: "Tumas OS 0.4.6 Alpha" in `os-release`, nel menu di avvio e in
+- **Identità**: "Tumas OS 0.5.1 Alpha" in `os-release`, nel menu di avvio e in
   "Informazioni sul sistema". `ID` e `VERSION_ID` restano `fedora` e `45` perché
   li usano dnf, bootc-image-builder e altri strumenti.
 - **Marchi**: `generic-logos` al posto di `fedora-logos`.
@@ -163,6 +163,8 @@ regola dell'immagine.
 
 ## Dual boot con Windows
 
+Per preparare il PC e installare Tumas OS, segui la guida [Installare accanto a Windows](docs/INSTALLARE-ACCANTO-A-WINDOWS.md).
+
 Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
 Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.
 Da un terminale di Windows aperto come amministratore, esegui `powercfg /h off`
@@ -196,6 +198,7 @@ Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
 | `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
 | `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL), VM di prova in VMware Workstation e strumenti di prova QEMU e VNC |
+| `docs/INSTALLARE-ACCANTO-A-WINDOWS.md` | Guida per installare Tumas OS accanto a Windows |
 | `docs/windows/` | Riassunto del lavoro su Windows (`RIASSUNTO.md`) e cose rimaste da correggere (`DA-CORREGGERE.md`) |
 | `docs/arm/` | Appunti sulla variante ARM64 provata sul Mac (`APPUNTI-MAC.md`), sospesa fino alla 1.0 x86_64 |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |

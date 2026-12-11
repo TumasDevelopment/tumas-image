@@ -1041,6 +1041,23 @@ per queste prove a mano.
   porte di rete siano casuali. Verificare che l'aggiornamento di WinBoat
   arrivi con l'immagine di Tumas OS.
 
+## Giro 0.5.1 (Fase 5, accanto a Windows)
+
+La versione dell'immagine è 0.5.1.
+
+Prove a mano su un PC reale con Windows.
+
+- Lanciare `controlla-pc.ps1` da amministratore e senza privilegi di
+  amministratore, controllando le voci Secure Boot e BitLocker.
+- Seguire la [guida Installare accanto a Windows](../INSTALLARE-ACCANTO-A-WINDOWS.md)
+  dall'inizio alla fine su un PC di prova con una copia dei file già fatta.
+- Verificare che dopo l'installazione Windows si avvii dal menu di Tumas OS
+  e dal menu del firmware con Secure Boot attivo.
+- Verificare se Windows chiede la chiave di ripristino BitLocker.
+- Ripetere la prova di installazione con la cifratura di Tumas OS attiva.
+- Provare `tumas hardware` sul sistema installato (comando del pacchetto
+  `tumas-strumenti`).
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
