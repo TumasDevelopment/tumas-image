@@ -121,8 +121,8 @@ cita. StikDebug si installa su iPhone o iPad e si usa prima di avviare la
 macchina virtuale: dentro Tumas OS non serve e non si può installare. StikDebug
 chiede iOS 17.4 o successivo; da iOS 26 funziona solo con alcune app e può
 smettere di funzionare dopo un aggiornamento di iOS. Anche con il JIT la ISO
-x86_64 resta emulata e lenta; non l'abbiamo provato. Scaricalo solo da https://github.com/StikDebug/StikDebug;
-resta sconsigliato. Fonti: quella pagina, https://docs.getutm.app/installation/ios/ e https://docs.sidestore.io/docs/advanced/jit.
+x86_64 resta emulata e lenta; non l'abbiamo provato. Scarica StikDebug solo da https://github.com/StikDebug/StikDebug.
+Usare Tumas OS su iPhone e iPad resta sconsigliato. Fonti: quella pagina, https://docs.getutm.app/installation/ios/ e https://docs.sidestore.io/docs/advanced/jit.
 
 ## Limiti
 
