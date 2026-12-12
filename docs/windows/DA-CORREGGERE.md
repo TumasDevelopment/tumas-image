@@ -1078,6 +1078,23 @@ Prove a mano su un PC reale o in una macchina virtuale.
 - Aggiornare con `sudo bootc upgrade` dalla 0.5.1 alla 0.5.2 e provare il
   ritorno con `sudo bootc rollback`.
 
+## Giro 0.5.3 (Fase 5, codec)
+
+La versione dell'immagine è 0.5.3.
+
+Prove a mano su un PC reale o in una macchina virtuale.
+
+- Eseguire `bash scripts/inventario-codec.sh` su un PC reale con grafica Intel
+  e su uno con grafica AMD e confrontare il risultato con
+  [`docs/CODEC.md`](../CODEC.md).
+- Riprodurre con le applicazioni dell'immagine un file MP3, uno AAC, uno Opus,
+  un video VP9 e un video AV1.
+- Aprire un video H.264 e annotare cosa succede e quale messaggio compare.
+- In Firefox, riprodurre un video su un sito che usa VP9 o AV1.
+- Controllare con `vainfo` se l'accelerazione video funziona.
+- Aggiornare con `sudo bootc upgrade` dalla 0.5.2 alla 0.5.3 e provare il
+  ritorno con `sudo bootc rollback`.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
