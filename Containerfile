@@ -32,10 +32,19 @@ RUN cd /strumenti && cargo build --release --locked
 
 # Fase 3: compila Tumas Center con le stesse librerie Qt/KDE dell'immagine finale.
 FROM quay.io/fedora-ostree-desktops/kinoite:45 AS center
+COPY build_files/pacchetti-da-allineare.sh /pacchetti-da-allineare.sh
+RUN set -o pipefail && mkdir -p /center-meta \
+    && rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+    | LC_ALL=C sort > /center-meta/prima.txt
 RUN dnf5 install -y --setopt=install_weak_deps=False \
     gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel \
     kf6-kirigami-devel extra-cmake-modules \
     && dnf5 clean all
+RUN set -o pipefail \
+    && rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+    | LC_ALL=C sort > /center-meta/dopo.txt \
+    && bash /pacchetti-da-allineare.sh /center-meta/prima.txt /center-meta/dopo.txt \
+    > /center-meta/pacchetti-da-allineare.txt
 COPY strumenti/center /center
 RUN cmake -S /center -B /center-build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
@@ -53,6 +62,8 @@ COPY artwork/icons /artwork/icons
 COPY artwork/fonts /artwork/fonts
 COPY artwork/logos /artwork/logos
 COPY --from=grafica /out /artwork/generata
+COPY \
+    --from=center /center-meta/pacchetti-da-allineare.txt /pacchetti-da-allineare.txt
 
 # Fase 5: il sistema.
 FROM quay.io/fedora-ostree-desktops/kinoite:45

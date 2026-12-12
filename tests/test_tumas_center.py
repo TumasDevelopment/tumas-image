@@ -18,9 +18,18 @@ class TestTumasCenter(unittest.TestCase):
         istruzioni = "\n".join(self.center[1:]).replace("\\\n", "").splitlines()
         istruzioni = [" ".join(riga.split()) for riga in istruzioni]
         self.assertEqual([riga for riga in istruzioni if riga.startswith(("RUN ", "COPY "))], [
+            "COPY build_files/pacchetti-da-allineare.sh /pacchetti-da-allineare.sh",
+            "RUN set -o pipefail && mkdir -p /center-meta "
+            "&& rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\\n' "
+            "| LC_ALL=C sort > /center-meta/prima.txt",
             "RUN dnf5 install -y --setopt=install_weak_deps=False "
             "gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel "
             "kf6-kirigami-devel extra-cmake-modules && dnf5 clean all",
+            "RUN set -o pipefail "
+            "&& rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\\n' "
+            "| LC_ALL=C sort > /center-meta/dopo.txt "
+            "&& bash /pacchetti-da-allineare.sh /center-meta/prima.txt /center-meta/dopo.txt "
+            "> /center-meta/pacchetti-da-allineare.txt",
             "COPY strumenti/center /center",
             "RUN cmake -S /center -B /center-build -G Ninja "
             "-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF "

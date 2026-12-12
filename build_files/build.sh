@@ -11,6 +11,20 @@ VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.5.3}"
 DATA_BUILD="${DATA_BUILD:-sviluppo}"
 
 ### 1. Pacchetti
+ALLINEA=/ctx/pacchetti-da-allineare.txt
+if [[ -s "$ALLINEA" ]]; then
+    mapfile -t voci_da_allineare < "$ALLINEA"
+    printf 'Allineamento di %d voci alle versioni dello stadio center\n' "${#voci_da_allineare[@]}"
+    printf '  %s\n' "${voci_da_allineare[@]}"
+    dnf5 -y install "${voci_da_allineare[@]}"
+    for voce in "${voci_da_allineare[@]}"; do
+        if ! rpm -q "$voce" > /dev/null; then
+            echo "ERRORE: il pacchetto $voce non è installato nella versione richiesta" >&2
+            exit 1
+        fi
+    done
+fi
+
 # Loghi generici al posto di quelli Fedora, come chiedono le linee guida sui
 # marchi Fedora per i sistemi derivati. Entrambi forniscono "system-logos".
 dnf5 -y swap fedora-logos generic-logos

@@ -1081,6 +1081,7 @@ Prove a mano su un PC reale o in una macchina virtuale.
 ## Giro 0.5.3 (Fase 5, codec)
 
 La versione dell'immagine è 0.5.3.
+Quando gli aggiornamenti di Fedora sono più recenti dell'immagine Kinoite, lo stadio `center` compila Tumas Center e Tumas Benvenuto con librerie Qt/KDE più recenti di quelle dell'immagine finale e i controlli `ldd` falliscono. Ora lo stadio `center` registra i pacchetti cambiati e `build.sh` li riallinea prima dei controlli `ldd`.
 
 Prove a mano su un PC reale o in una macchina virtuale.
 
