@@ -55,8 +55,9 @@ elif funzionalita=$(
     voce='^[^:]+:[[:blank:]]*([^:]+):[[:blank:]]*(.*)$'
     for codec in h264 h265 av1 vp8 vp9 aac mp3 opus vorbis flac; do
         case $codec in
-            h264) nome='h\.?264|avc' ;;
-            h265) nome='h\.?265|hevc' ;;
+            h264) nome='h\.?264|avc|(open|va)h264dec' ;;
+            h265) nome='h\.?265|hevc|vah265dec' ;;
+            aac) nome='aac|fdkaacdec' ;;
             mp3) nome='mp3|mpg123' ;;
             *) nome=$codec ;;
         esac
@@ -66,7 +67,7 @@ elif funzionalita=$(
                 elemento=${BASH_REMATCH[1]}
                 descrizione=${BASH_REMATCH[2]}
                 if [[ $elemento = *dec* || $descrizione =~ (^|[^a-z])decoder([^a-z]|$) ]] &&
-                    [[ "$elemento $descrizione" =~ $nome ]]; then
+                    [[ "$elemento $descrizione" =~ (^|[^[:alnum:]])($nome) ]]; then
                     printf '%s: %s\n' "$codec" "$riga"
                     trovato=1
                 fi
