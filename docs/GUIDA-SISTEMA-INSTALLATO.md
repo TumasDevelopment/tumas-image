@@ -24,10 +24,10 @@ effetto dal riavvio successivo. `bootc` resta utilizzabile.
 ## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)
 
 Per il desktop e lo sfondo del blocco schermo, il comando principale è
-`tumas theme set PALETTE chiaro|scuro|auto` e si usa senza privilegi.
+`tumas theme set PALETTE light|dark|auto` e si usa senza privilegi.
 Scegli una palette tra `tumas-it`, `solarized`, `tumas-net` e `tumas-org` e
-una variante tra `chiaro` e `scuro`. Per esempio, esegui
-`tumas theme set solarized scuro`. In modalità `auto`, il blocco schermo
+una variante tra `light` e `dark`. Per esempio, esegui
+`tumas theme set solarized dark`. In modalità `auto`, il blocco schermo
 segue la variante applicata in quel momento. Il comando
 `tumas-palette PALETTE chiaro|scuro` resta disponibile con le stesse funzioni
 di prima.
@@ -48,7 +48,7 @@ esegui `sudo tumas-palette avvio tumas-it scuro` e riavvia.
 
 L'immagine include `tumasd`, il servizio di sistema per gli aggiornamenti,
 il ritorno alla versione precedente e il tema di avvio. Per cambiare il tema
-di avvio, usa `tumas theme avvio PALETTE chiaro|scuro`, che chiede la
+di avvio, usa `tumas theme boot PALETTE light|dark`, che chiede la
 password di amministratore. La modifica è attiva dal riavvio successivo.
 Il comando `sudo tumas-palette avvio PALETTE chiaro|scuro` resta disponibile.
 
@@ -170,13 +170,13 @@ modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
 Installa Steam e Heroic da Flatpak con `tumas install com.valvesoftware.Steam`
 e `tumas install com.heroicgameslauncher.hgl`.
 
-Usa `tumas compat lista` per consultare la lista curata in
+Usa `tumas compat list` per consultare la lista curata in
 `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
 Sul sistema installato puoi fare queste verifiche.
 
 - Esegui `ls -l /dev/ntsync` e controlla che mostri `crw-rw-rw-`.
 - Esegui `lsmod` e verifica che compaia il modulo `ntsync`.
-- Esegui `tumas compat stato` per vedere lo stato di NTSYNC, DXVK e gamemode.
+- Esegui `tumas compat status` per vedere lo stato di NTSYNC, DXVK e gamemode.
 - Collega un controller e verifica che Steam lo riconosca.
 - Esegui `gamemoded -s` per controllare lo stato di GameMode.
 
@@ -242,16 +242,16 @@ si aprono solo in lettura.
 ## Copiare i file da Windows (Tumas Migra)
 
 Con il dual boot puoi copiare i file personali dal profilo utente di Windows a
-Tumas OS. Il comando `tumas migra` non sovrascrive mai un file che esiste già:
+Tumas OS. Il comando `tumas migrate` non sovrascrive mai un file che esiste già:
 puoi ripeterlo senza rischi.
 
 Prima apri la partizione di Windows in Dolphin, oppure montala in sola lettura
 da terminale con `udisksctl mount -b PERCORSO -o ro`, sostituendo `PERCORSO`
 con il dispositivo. Se la partizione è BitLocker, sbloccala in Dolphin con la
-password o la chiave di ripristino: finché è bloccata, `tumas migra` non può
+password o la chiave di ripristino: finché è bloccata, `tumas migrate` non può
 leggerla. Per copiare basta la lettura: non serve montare in scrittura.
 
-`tumas migra trova` elenca le partizioni NTFS montate, i profili utente di
+`tumas migrate find` elenca le partizioni NTFS montate, i profili utente di
 Windows e le cartelle con il numero di file e la dimensione. Per una partizione
 non montata stampa il comando `udisksctl mount -b ... -o ro` da usare; per una
 partizione BitLocker chiede di sbloccarla in Dolphin. Con `--json` stampa lo
@@ -260,20 +260,20 @@ stesso elenco in formato JSON.
 Per vedere cosa verrebbe copiato, senza scrivere nulla:
 
 ```bash
-tumas migra copia --da /percorso/del/profilo --prova
+tumas migrate copy --from /percorso/del/profilo --dry-run
 ```
 
-Poi esegui la copia vera e propria, togliendo `--prova`:
+Poi esegui la copia vera e propria, togliendo `--dry-run`:
 
 ```bash
-tumas migra copia --da /percorso/del/profilo
+tumas migrate copy --from /percorso/del/profilo
 ```
 
-`--da` è la cartella del profilo stampata da `tumas migra trova`. Di serie il
+`--from` è la cartella del profilo stampata da `tumas migrate find`. Di serie il
 comando copia tutte e sei le cartelle, se esistono nel profilo; con
-`--cartelle` scegli quelle che vuoi, per esempio
-`--cartelle documenti,immagini`. I valori ammessi sono `scrivania`,
-`documenti`, `immagini`, `musica`, `video` e `scaricati`.
+`--folders` scegli quelle che vuoi, per esempio
+`--folders documents,pictures`. I valori ammessi sono `desktop`,
+`documents`, `pictures`, `music`, `videos` e `downloads`.
 
 I file finiscono nelle cartelle utente di Tumas OS (Scrivania, Documenti,
 Immagini, Musica, Video e Scaricati), anche nelle sottocartelle, e conservano
@@ -287,8 +287,8 @@ errori di lettura esce con codice 1.
 
 Cosa non viene copiato: le impostazioni di Windows e i programmi installati,
 che non sono file personali. Se Windows ha spostato Documenti o Immagini in
-OneDrive, `tumas migra trova` le elenca come OneDrive/Documenti e
-OneDrive/Immagini, ma `tumas migra copia` legge solo le sei cartelle normali
+OneDrive, `tumas migrate find` le elenca come OneDrive/Documenti e
+OneDrive/Immagini, ma `tumas migrate copy` legge solo le sei cartelle normali
 del profilo: i file che restano solo nel cloud non vengono copiati. Scaricali
 prima da Windows oppure copiali a mano.
 

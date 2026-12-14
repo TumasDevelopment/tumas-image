@@ -105,7 +105,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         readme = (RADICE / "README.md").read_text(encoding="utf-8")
         self.assertNotIn("comando provvisorio", readme)
         for voce in (
-            "tumas theme set", "tumas theme avvio", "tumas install",
+            "tumas theme set", "tumas theme boot", "tumas install",
             "tumas-palette", "tumasd",
         ):
             with self.subTest(voce=voce):
@@ -249,8 +249,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "solo da Flatpak", "`tumas install`", "non sono preinstallati", *LIMITI_COMPAT,
             "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
             "`0666`", "`com.valvesoftware.Steam`", "`com.heroicgameslauncher.hgl`",
-            "`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode",
-            "`tumas compat lista`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
+            "`tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode",
+            "`tumas compat list`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
             "collegamento a ProtonDB",
         ):
             with self.subTest(voce=voce):
@@ -264,10 +264,10 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "Bottles, Steam e Heroic", "solo da Flatpak", "`tumas install`", *LIMITI_COMPAT,
             "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
             "`0666`", "`tumas install com.valvesoftware.Steam`",
-            "`tumas install com.heroicgameslauncher.hgl`", "`tumas compat lista`",
+            "`tumas install com.heroicgameslauncher.hgl`", "`tumas compat list`",
             "lista curata", "`/usr/share/tumas/compat/programmi.toml`", "collegamento a ProtonDB",
             "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
-            "`tumas compat stato` per vedere lo stato di NTSYNC, DXVK e gamemode",
+            "`tumas compat status` per vedere lo stato di NTSYNC, DXVK e gamemode",
             "controller e verifica che Steam lo riconosca", "`gamemoded -s`",
         ):
             with self.subTest(voce=voce):

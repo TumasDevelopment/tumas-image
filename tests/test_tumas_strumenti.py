@@ -78,7 +78,7 @@ class TestTumasStrumenti(unittest.TestCase):
         self.assertLess(righe.index("} >> /usr/lib/os-release"), inizio)
         controlli = righe[inizio:fine]
         eseguibile = controlli.index("test -x /usr/bin/tumas")
-        versione = controlli.index("tumas versione > /tmp/tumas-versione.txt")
+        versione = controlli.index("tumas version > /tmp/tumas-versione.txt")
         confronto = controlli.index('grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt')
         self.assertLess(eseguibile, versione)
         self.assertLess(versione, confronto)
@@ -137,7 +137,7 @@ class TestTumasStrumenti(unittest.TestCase):
         paragrafo = sezione.rsplit("\n\n", 1)[-1]
         self.assertIn("`tumasd`", paragrafo)
         self.assertIn("`sudo tumas-palette avvio PALETTE chiaro|scuro`", paragrafo)
-        self.assertIn("`tumas theme avvio PALETTE chiaro|scuro`", paragrafo)
+        self.assertIn("`tumas theme boot PALETTE light|dark`", paragrafo)
         self.assertIn("password di amministratore", paragrafo)
         self.assertIn("dal riavvio successivo", paragrafo)
         self.assertNotIn("introdurrà", paragrafo)

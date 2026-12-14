@@ -59,8 +59,8 @@ class TestTumasMigra(unittest.TestCase):
         ])
         sezione = guida.split(f"\n{TITOLO_GUIDA}\n", 1)[1].split("\n## ", 1)[0]
         self.verifica_contenuto(sezione, (
-            "tumas migra trova", "tumas migra copia --da", "--prova",
-            "--cartelle", "udisksctl mount -b PERCORSO -o ro", "BitLocker",
+            "tumas migrate find", "tumas migrate copy --from", "--dry-run",
+            "--folders", "udisksctl mount -b PERCORSO -o ro", "BitLocker",
             "chiave di ripristino", "Scrivania", "Documenti", "Immagini", "Musica",
             "Video", "Scaricati", "non sovrascrive mai", "collegamenti simbolici",
             "desktop.ini", "thumbs.db", "OneDrive", "impostazioni di Windows",
@@ -77,8 +77,8 @@ class TestTumasMigra(unittest.TestCase):
         self.assertEqual(voci[-3:], ["Reti Windows", "Tumas Migra", "Windows in macchina virtuale"])
         voce = elenco.split(f"\n{VOCE_README}:", 1)[1].split("\n- ", 1)[0]
         self.verifica_contenuto(voce, (
-            "tumas migra trova", "tumas migra copia --da CARTELLA --prova",
-            "tumas migra copia --da CARTELLA",
+            "tumas migrate find", "tumas migrate copy --from CARTELLA --dry-run",
+            "tumas migrate copy --from CARTELLA",
             "Scrivania, Documenti, Immagini, Musica, Video e Scaricati",
             "Non sovrascrive mai", "collegamenti",
             f"docs/GUIDA-SISTEMA-INSTALLATO.md#{ANCORA_GUIDA}",

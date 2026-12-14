@@ -970,7 +970,7 @@ awk -v tipi="${TIPI_MIME_WINDOWS[*]}" '
 ' "$MIMEAPPS"
 
 test -x /usr/bin/tumas
-tumas versione > /tmp/tumas-versione.txt
+tumas version > /tmp/tumas-versione.txt
 grep -qF "Tumas OS ${VERSIONE_TUMAS}" /tmp/tumas-versione.txt
 test -x /usr/libexec/tumasd
 test -f /usr/lib/systemd/system/tumasd.service

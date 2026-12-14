@@ -38,7 +38,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
     e Tumas Foundation). Il comando principale è `tumas theme set` e
     `tumas-palette` resta disponibile;
   - avvio, accesso e blocco schermo seguono la palette. Per cambiare il tema
-    di avvio usa `tumas theme avvio`, che chiede la password di amministratore.
+    di avvio usa `tumas theme boot`, che chiede la password di amministratore.
     `sudo tumas-palette avvio` resta disponibile per cambiare il tema di avvio
     e lo sfondo dell'accesso;
   - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
@@ -73,8 +73,8 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
     `tumas-docs/in-sospeso`).
 - **Strumenti Tumas**: l'immagine include il comando `tumas` (`/usr/bin/tumas`)
   e il servizio `tumasd` (`/usr/libexec/tumasd`) da `tumas-strumenti`.
-  Per le informazioni sul sistema usa `tumas versione` e `tumas stato`. Per i
-  temi usa `tumas theme elenco`, `tumas theme set` e `tumas theme avvio`.
+  Per le informazioni sul sistema usa `tumas version` e `tumas status`. Per i
+  temi usa `tumas theme list`, `tumas theme set` e `tumas theme boot`.
   Per gli aggiornamenti usa `tumas update` e `tumas rollback`. Per le app
   Flatpak usa `tumas install`, `tumas remove`, `tumas list` e `tumas search`.
   L'applicazione grafica Tumas Center è installata come `tumas-center` e si
@@ -100,8 +100,8 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
   Gli ID Flatpak da usare con `tumas install` sono `com.valvesoftware.Steam`
   per Steam e `com.heroicgameslauncher.hgl` per Heroic.
-  `tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode.
-  `tumas compat lista` mostra la lista curata in
+  `tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode.
+  `tumas compat list` mostra la lista curata in
   `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
 - **Reti Windows**: il client Samba e il supporto per la stampa condivisa
   permettono di aprire le cartelle dei PC Windows da Dolphin e di usare le
@@ -111,9 +111,9 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   firewall usa la zona `FedoraWorkstation` con le porte 445 e 3389 chiuse.
   La [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
   spiega come attivare e disattivare i servizi e come richiudere le porte.
-- **Tumas Migra**: il comando `tumas migra trova` elenca i profili utente di
-  Windows e le cartelle personali; `tumas migra copia --da CARTELLA --prova`
-  mostra cosa verrebbe copiato e `tumas migra copia --da CARTELLA` copia
+- **Tumas Migra**: il comando `tumas migrate find` elenca i profili utente di
+  Windows e le cartelle personali; `tumas migrate copy --from CARTELLA --dry-run`
+  mostra cosa verrebbe copiato e `tumas migrate copy --from CARTELLA` copia
   Scrivania, Documenti, Immagini, Musica, Video e Scaricati nelle cartelle di
   Tumas OS. Non sovrascrive mai un file esistente e salta i collegamenti e i
   file di servizio di Windows. La
