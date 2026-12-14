@@ -1096,6 +1096,37 @@ Prove a mano su un PC reale o in una macchina virtuale.
 - Aggiornare con `sudo bootc upgrade` dalla 0.5.2 alla 0.5.3 e provare il
   ritorno con `sudo bootc rollback`.
 
+### Schermata di accesso nera con KDE Frameworks a metà
+
+**Cosa succede.** Il 14/12/2026, dopo `bootc switch` o `bootc upgrade` dalla
+0.1.11 o dalla 0.5.2 a `latest-5a230f3` (0.5.3), due PC reali (Ryzen 3 4350GE
+e Intel i7-9750H) e QEMU restano su uno schermo nero con il solo puntatore o
+cursore di testo. Nel journal `plasma-login-greeter` e `plasma-login-wallpaper`
+escono con `symbol lookup error` in `libKF6KIOWidgets.so.6` per il simbolo
+`_ZNK7KFormat14formatByteSizeEdiNS_17BinaryUnitDialectENS_15BinarySizeUnitsE6QFlagsINS_20ByteSizeFormatOptionEE`.
+Lo stesso errore colpisce `plasmashell`, `dolphin`, `konsole` e `powerdevil`.
+
+**Perché.** Con T-083 (commit `5a230f3`), i pacchetti `-devel` dello stadio
+`center` aggiornano solo una parte dei `kf6-*`. Nella 0.5.3, 25 pacchetti
+`kf6-*` sono alla 6.33.0 e 55 alla 6.32.0, fra cui `kf6-kcoreaddons`.
+`kf6-kio-widgets` 6.33 richiede un simbolo presente solo in `kf6-kcoreaddons`
+6.33 e la dipendenza RPM è solo sul soname. La 0.5.2 funziona con tutti gli
+80 pacchetti alla 6.32.0. Nei repository di Fedora 45 la 6.33.0 è disponibile
+per tutti i `kf6-*` installati e `dnf5 upgrade` dell'intera famiglia aggiorna
+56 pacchetti senza conflitti.
+
+**Correzione.** Con T-086, `build.sh` aggiorna tutti i pacchetti installati
+di ogni famiglia presente nell'elenco di allineamento (`kf6-`, `qt6-`).
+Verifica che i `kf6-*` installati abbiano una sola versione, escluso
+`kf6-kirigami-addons`. Controlla con `ldd -r` le librerie e i programmi di
+base del desktop e ferma la costruzione su `undefined symbol` o `not found`.
+
+**Prova.** Da una 0.5.2 installata, passare all'immagine nuova con
+`sudo bootc switch` (o `sudo bootc upgrade`) e riavviare. La schermata di
+accesso deve comparire. Nell'immagine nuova, `rpm -qa` deve mostrare una sola
+versione per i `kf6-*`, escluso `kf6-kirigami-addons`, e il controllo `ldd -r`
+deve dare zero righe con `undefined symbol` o `not found`.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import unittest
@@ -104,10 +105,13 @@ class TestPacchettiDaAllineare(unittest.TestCase):
         inizio = testo.index("\n### 1. Pacchetti\n")
         fine = testo.index("\n### 2. ", inizio)
         istruzioni = [
+            "PREFISSI_FAMIGLIE=(kf6- qt6-)",
             "ALLINEA=/ctx/pacchetti-da-allineare.txt",
             'if [[ -s "$ALLINEA" ]]; then',
             'dnf5 -y install "${voci_da_allineare[@]}"',
-            'if ! rpm -q "$voce" > /dev/null; then',
+            'dnf5 -y upgrade "${prefisso}*"',
+            'if ! rpm -q "$nome" > /dev/null; then',
+            "controlla_uniformita_famiglia kf6- kf6-kirigami-addons",
             "dnf5 -y swap fedora-logos generic-logos",
             "semanage fcontext",
         ]
@@ -116,3 +120,71 @@ class TestPacchettiDaAllineare(unittest.TestCase):
             posizione = testo.index(istruzione, posizione, fine) + len(istruzione)
         for programma in ("tumas-center", "tumas-benvenuto"):
             self.assertLess(fine, testo.index(f"ldd /usr/bin/{programma}"))
+
+    def test_build_aggiorna_le_famiglie_presenti_per_intero(self):
+        testo = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
+        sezione = testo.split("### 1. Pacchetti\n", 1)[1].split("\n### 2. ", 1)[0]
+        self.assertTrue(sezione.startswith("PREFISSI_FAMIGLIE=(kf6- qt6-)\n"))
+        self.assertIn(
+            'for prefisso in "${PREFISSI_FAMIGLIE[@]}"; do\n'
+            '        for voce in "${voci_da_allineare[@]}"; do\n'
+            '            if [[ "$voce" == "$prefisso"* ]]; then\n'
+            '                dnf5 -y upgrade "${prefisso}*"\n'
+            '                break\n',
+            sezione,
+        )
+
+    def test_build_controlla_le_versioni_kf6_con_esclusione(self):
+        testo = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
+        funzione = testo.split("# INIZIO UNIFORMITA\n", 1)[1].split("# FINE UNIFORMITA", 1)[0]
+        self.assertIn("rpm -qa --qf '%{NAME} %{VERSION}\\n'", funzione)
+        self.assertIn("sort -u", funzione)
+        self.assertIn('!($1 in esclusi)', funzione)
+        self.assertIn('"$prefisso" "$pacchetti" >&2', funzione)
+        self.assertIn("if ! controlla_uniformita_famiglia kf6- kf6-kirigami-addons; then\n"
+                      "        exit 1", testo)
+
+    def test_uniformita_famiglia_con_rpm_finto(self):
+        testo = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
+        funzione = testo.split("# INIZIO UNIFORMITA\n", 1)[1].split("# FINE UNIFORMITA", 1)[0]
+        casi = (
+            ("kf6-kcoreaddons 6.33.0\nkf6-kio 6.33.0", 0),
+            ("kf6-kcoreaddons 6.33.0\nkf6-kio 6.32.0", 1),
+            ("kf6-kcoreaddons 6.33.0\nkf6-kio 6.33.0\nkf6-kirigami-addons 1.0\nqt6-qtbase 6.12.1", 0),
+        )
+        with tempfile.TemporaryDirectory() as cartella:
+            script = Path(cartella) / "uniformita.sh"
+            script.write_text(
+                'set -euo pipefail\nrpm() { printf "%s\\n" "$RIGHE_RPM"; }\n'
+                + funzione + "controlla_uniformita_famiglia kf6- kf6-kirigami-addons\n",
+                encoding="utf-8",
+            )
+            for righe, codice in casi:
+                with self.subTest(righe=righe):
+                    esito = subprocess.run(
+                        ["bash", script], env={**os.environ, "RIGHE_RPM": righe},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(esito.returncode, codice, esito.stderr)
+                    if codice:
+                        self.assertIn("versioni diverse nella famiglia kf6-", esito.stderr)
+                        for riga in righe.splitlines():
+                            self.assertIn(riga, esito.stderr)
+                    else:
+                        self.assertEqual(esito.stderr, "")
+
+    def test_build_controlla_i_simboli_del_desktop_prima_della_pulizia(self):
+        testo = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
+        funzione = testo.split("controlla_simboli() {\n", 1)[1].split("\n}\n", 1)[0]
+        for elemento in (
+            '[[ -e "$oggetto" ]] || continue', 'ldd -r "$oggetto"', "undefined symbol", "not found",
+            "/usr/lib64/libKF6*.so.6", "/usr/lib64/libQt6*.so.6", "/usr/lib64/libPlasma*.so.6",
+            "/usr/lib64/libkworkspace6.so.6", "/usr/libexec/plasma-login-greeter",
+            "/usr/bin/plasma-login-wallpaper", "/usr/bin/plasmashell", "/usr/bin/kwin_wayland",
+            "/usr/bin/systemsettings", "/usr/bin/dolphin", "/usr/bin/konsole", "/usr/bin/tumas-center",
+            "/usr/bin/tumas-benvenuto",
+        ):
+            self.assertIn(elemento, funzione)
+        sezione = testo.split("\n### 10. Controlli", 1)[1].split("\n### 11. Pulizia", 1)[0]
+        self.assertLess(sezione.index("grep -q '^Exec=tumas-benvenuto --sempre$'"),
+                        sezione.index("\ncontrolla_simboli\n"))

@@ -10,19 +10,79 @@ ARTWORK=/ctx/artwork
 VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.5.3}"
 DATA_BUILD="${DATA_BUILD:-sviluppo}"
 
+# INIZIO UNIFORMITA
+controlla_uniformita_famiglia() {
+    local prefisso=$1 esclusioni=$2 pacchetti versioni
+    pacchetti=$(rpm -qa --qf '%{NAME} %{VERSION}\n' | awk -v p="$prefisso" -v e="$esclusioni" '
+        BEGIN {
+            n = split(e, nomi, " ")
+            for (i = 1; i <= n; i++) esclusi[nomi[i]] = 1
+        }
+        index($1, p) == 1 && !($1 in esclusi)
+    ' | LC_ALL=C sort) || return 1
+    versioni=$(awk '{ print $2 }' <<< "$pacchetti" | LC_ALL=C sort -u) || return 1
+    if [[ "$versioni" == *$'\n'* ]]; then
+        printf 'ERRORE: versioni diverse nella famiglia %s\n%s\n' "$prefisso" "$pacchetti" >&2
+        return 1
+    fi
+    return 0
+}
+# FINE UNIFORMITA
+
+# Questo controllo avrebbe fermato la 0.5.3 del 12/12/2026: parte dei pacchetti
+# kf6-* era alla 6.33 e il resto alla 6.32. libKF6KIOWidgets 6.33 chiedeva
+# un simbolo presente solo in kf6-kcoreaddons 6.33.
+controlla_simboli() {
+    local oggetto output esito=0
+    for oggetto in /usr/lib64/libKF6*.so.6 /usr/lib64/libQt6*.so.6 \
+        /usr/lib64/libPlasma*.so.6 /usr/lib64/libkworkspace6.so.6 \
+        /usr/libexec/plasma-login-greeter /usr/bin/plasma-login-wallpaper \
+        /usr/bin/plasmashell /usr/bin/kwin_wayland /usr/bin/systemsettings \
+        /usr/bin/dolphin /usr/bin/konsole /usr/bin/tumas-center /usr/bin/tumas-benvenuto; do
+        [[ -e "$oggetto" ]] || continue
+        output=$(LC_ALL=C ldd -r "$oggetto" 2>&1) || :
+        if grep -E 'undefined symbol|not found' <<< "$output" >&2; then
+            esito=1
+        fi
+    done
+    return "$esito"
+}
+
 ### 1. Pacchetti
+PREFISSI_FAMIGLIE=(kf6- qt6-)
 ALLINEA=/ctx/pacchetti-da-allineare.txt
 if [[ -s "$ALLINEA" ]]; then
     mapfile -t voci_da_allineare < "$ALLINEA"
     printf 'Allineamento di %d voci alle versioni dello stadio center\n' "${#voci_da_allineare[@]}"
     printf '  %s\n' "${voci_da_allineare[@]}"
     dnf5 -y install "${voci_da_allineare[@]}"
+    # Le librerie della stessa famiglia devono avere una sola versione. L'elenco
+    # dello stadio center indica quali famiglie sono cambiate, ma è parziale.
+    for prefisso in "${PREFISSI_FAMIGLIE[@]}"; do
+        for voce in "${voci_da_allineare[@]}"; do
+            if [[ "$voce" == "$prefisso"* ]]; then
+                dnf5 -y upgrade "${prefisso}*"
+                break
+            fi
+        done
+    done
+    # Nella voce NEVRA il nome precede -<epoch>:. Verifica il nome, perché
+    # l'aggiornamento della famiglia può aver installato una versione più nuova.
     for voce in "${voci_da_allineare[@]}"; do
-        if ! rpm -q "$voce" > /dev/null; then
-            echo "ERRORE: il pacchetto $voce non è installato nella versione richiesta" >&2
+        if [[ ! "$voce" =~ ^(.+)-[0-9]+:[^-]+-[^-]+\.[^.]+$ ]]; then
+            echo "ERRORE: impossibile estrarre il nome del pacchetto dalla voce NEVRA $voce" >&2
+            exit 1
+        fi
+        nome=${BASH_REMATCH[1]}
+        if ! rpm -q "$nome" > /dev/null; then
+            echo "ERRORE: il pacchetto $nome non è installato" >&2
             exit 1
         fi
     done
+    # kf6-kirigami-addons ha una numerazione propria.
+    if ! controlla_uniformita_famiglia kf6- kf6-kirigami-addons; then
+        exit 1
+    fi
 fi
 
 # Loghi generici al posto di quelli Fedora, come chiedono le linee guida sui
@@ -951,6 +1011,7 @@ ldd /usr/bin/tumas-benvenuto > /tmp/tumas-benvenuto-ldd.txt
 test "$?" -eq 0
 grep -q '^Exec=tumas-benvenuto$' /etc/xdg/autostart/net.tumas.Benvenuto.desktop
 grep -q '^Exec=tumas-benvenuto --sempre$' /usr/share/applications/net.tumas.Benvenuto.desktop
+controlla_simboli
 
 ### 11. Pulizia
 dnf5 clean all

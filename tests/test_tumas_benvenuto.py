@@ -45,4 +45,5 @@ class TestTumasBenvenuto(unittest.TestCase):
             'test "$?" -eq 0',
             "grep -q '^Exec=tumas-benvenuto$' /etc/xdg/autostart/net.tumas.Benvenuto.desktop",
             "grep -q '^Exec=tumas-benvenuto --sempre$' /usr/share/applications/net.tumas.Benvenuto.desktop",
+            "controlla_simboli",
         ])
