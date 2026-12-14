@@ -1127,6 +1127,12 @@ accesso deve comparire. Nell'immagine nuova, `rpm -qa` deve mostrare una sola
 versione per i `kf6-*`, escluso `kf6-kirigami-addons`, e il controllo `ldd -r`
 deve dare zero righe con `undefined symbol` o `not found`.
 
+## Giro 0.5.4 (Fase 5, correzione KDE Frameworks)
+
+La versione dell'immagine è 0.5.4.
+
+La correzione della schermata di accesso nera è descritta nella voce «Schermata di accesso nera con KDE Frameworks a metà» del giro 0.5.3.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

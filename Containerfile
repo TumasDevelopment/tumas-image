@@ -5,7 +5,7 @@
 # Versione di Tumas OS e data della costruzione: le passano il Justfile (CI) e
 # scripts/costruisci-vm.sh, leggendo VERSIONE_TUMAS da image-template.env.
 # I valori qui sotto valgono solo per un "podman build" lanciato a mano.
-ARG VERSIONE_TUMAS=0.5.3
+ARG VERSIONE_TUMAS=0.5.4
 ARG DATA_BUILD=sviluppo
 
 # Fase 1: genera dalle palette schemi colore, sfondi e grafica di sistema (avvio,
