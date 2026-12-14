@@ -1229,6 +1229,11 @@ Le voci sono in ordine di importanza.
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
 
+### /boot da 3 GiB nell'installazione automatica
+
+- Provare la prossima ISO in QEMU o VMware con il partizionamento automatico e
+  controllare con `lsblk` che la partizione `/boot` sia di circa 3 GiB.
+
 ## Appunti per il futuro
 
 ### Resti di KDE che non si tolgono con un file

@@ -10,6 +10,10 @@
 - Per vedere quale immagine stai usando, usa `bootc status`. La riga `Version`
   mostra la versione.
 
+Le installazioni dalla ISO con il partizionamento automatico hanno `/boot` da
+3 GiB per contenere i kernel dell'immagine in uso, di quella per il rollback e
+di quella nuova durante un aggiornamento.
+
 Provato il 07/12/2026 in QEMU.
 
 `tumas update` esegue la stessa operazione di `sudo bootc upgrade`, mentre

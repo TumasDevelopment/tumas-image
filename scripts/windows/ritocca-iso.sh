@@ -20,11 +20,59 @@
 #   l'installatore: .buildstamp con la versione per l'interfaccia di Anaconda
 #   (l'ultimo punto diventa un trattino basso se ci sono almeno due punti)
 #   e la grafica di Anaconda al posto di quella di Fedora;
+# - porta /boot a 3 GiB nel partizionamento automatico, perché la misura è nel codice di Anaconda e non nella configurazione del prodotto;
 # - rifà la partizione EFI aggiunta in coda alla ISO (copia di efiboot.img: è
 #   quella che avviano i PC UEFI);
 # - impianta di nuovo la somma MD5, che la voce "Test this media" controlla.
 # Poi controlla il risultato. La ISO originale non viene modificata.
 set -euo pipefail
+
+controlla_platform() {
+    python3 -I - "$@" <<'PY'
+import ast
+from pathlib import Path
+import sys
+
+modo, nome = sys.argv[1:]
+file = Path(nome)
+errore = "Anaconda è cambiato: la correzione di platform.py va rivista"
+try:
+    sorgente = file.read_bytes()
+    testo = sorgente.decode("utf-8")
+    modulo = ast.parse(testo)
+except (OSError, UnicodeError, SyntaxError) as causa:
+    sys.exit(f"{errore} ({causa}).")
+
+misura = 'size=Size("2GiB")'
+nuova_misura = 'size=Size("3GiB")'
+attesa = misura if modo == "correggi" else nuova_misura
+
+def misure_classe(nome_classe, attesa):
+    classi = [nodo for nodo in modulo.body if isinstance(nodo, ast.ClassDef)
+              and nodo.name == nome_classe]
+    if len(classi) != 1:
+        sys.exit(f"{errore} (classe {nome_classe} assente o duplicata).")
+    return [nodo for nodo in ast.walk(classi[0]) if isinstance(nodo, ast.keyword)
+            and ast.get_source_segment(testo, nodo) == attesa]
+
+misure = misure_classe("Platform", attesa)
+if len(misure) != 1 or not misure_classe("S390", misura):
+    sys.exit(f"{errore} (attese una misura {attesa} in Platform e {misura} in S390).")
+
+if modo == "correggi":
+    nodo = misure[0]
+    righe = sorgente.splitlines(keepends=True)
+    inizio = sum(map(len, righe[:nodo.lineno - 1])) + nodo.col_offset
+    fine = inizio + len(misura)
+    file.write_bytes(sorgente[:inizio] + nuova_misura.encode() + sorgente[fine:])
+PY
+}
+
+if [[ ${1:-} == --correggi-platform ]]; then
+    [[ $# == 2 ]] || { echo "Uso: $0 --correggi-platform FILE" >&2; exit 1; }
+    controlla_platform correggi "$2"
+    exit
+fi
 
 originale="${1:?indica la ISO originale}"
 nuova="${2:?indica la ISO da scrivere}"
@@ -118,6 +166,59 @@ fi
 # cerca in images/ sul disco dell'installatore e lo copia sopra la sua radice.
 unsquashfs -q -n -d "$lavoro/stage2" "$lavoro/install.img" .buildstamp > /dev/null
 [[ -s $lavoro/stage2/.buildstamp ]] || errore "install.img non contiene .buildstamp."
+file_platform="$(unsquashfs -l "$lavoro/install.img" | sed -nE \
+    's@^squashfs-root/(usr/lib64/python[^/]*/site-packages/pyanaconda/modules/storage/(platform\.py|__pycache__/platform\.[^/]+\.pyc))$@\1@p')" \
+    || errore "non riesco a trovare platform.py in install.img."
+percorsi_platform=()
+while IFS= read -r percorso; do
+    [[ $percorso != */platform.py ]] || percorsi_platform+=("$percorso")
+done <<< "$file_platform"
+(( ${#percorsi_platform[@]} == 1 )) \
+    || errore "Anaconda è cambiato: la correzione va rivista (platform.py assente o duplicato in install.img)."
+percorso_platform="${percorsi_platform[0]}"
+pyc_platform=()
+while IFS= read -r percorso; do
+    if [[ $percorso == "${percorso_platform%/*}"/__pycache__/platform.*.pyc ]]; then
+        pyc_platform+=("$percorso")
+    fi
+done <<< "$file_platform"
+# La prima estrazione di .buildstamp ha già creato stage2.
+unsquashfs -f -q -n -d "$lavoro/stage2" "$lavoro/install.img" \
+    "$percorso_platform" "${pyc_platform[@]}" > /dev/null \
+    || errore "non riesco a estrarre platform.py e il suo bytecode da install.img."
+controlla_platform correggi "$lavoro/stage2/$percorso_platform"
+install -D -m 644 "$lavoro/stage2/$percorso_platform" "$lavoro/product/$percorso_platform"
+# Un .pyc unchecked-hash farebbe usare il bytecode vecchio e ignorare il sorgente corretto.
+python3 -I - "$lavoro" "$percorso_platform" "${pyc_platform[@]}" <<'PY'
+import os
+from pathlib import Path
+import sys
+
+lavoro, percorso, *bytecode = sys.argv[1:]
+date_pyc = set()
+for nome in bytecode:
+    try:
+        with (Path(lavoro) / "stage2" / nome).open("rb") as file:
+            intestazione = file.read(16)
+    except OSError as causa:
+        sys.exit(f"Non riesco a leggere il bytecode estratto da install.img: {nome} ({causa}).")
+    if len(intestazione) != 16:
+        sys.exit(f"Intestazione .pyc incompleta in install.img: {nome}.")
+    flags = int.from_bytes(intestazione[4:8], "little")
+    if flags & 1 and not flags & 2:
+        sys.exit(f"Bytecode unchecked-hash in install.img: {nome} ignorerebbe la correzione di platform.py.")
+    if not flags & 1:
+        date_pyc.add(int.from_bytes(intestazione[8:12], "little"))
+
+# La sostituzione lascia invariata la dimensione: la data deve essere diversa.
+sorgente = Path(lavoro) / "product" / percorso
+stato = sorgente.stat()
+data = int(stato.st_mtime)
+while (data & 0xFFFFFFFF) in date_pyc:
+    data -= 1
+if data != int(stato.st_mtime):
+    os.utime(sorgente, (stato.st_atime, data))
+PY
 install -d -m 755 "$lavoro/product/usr/share/anaconda/pixmaps"
 sed -E "s/^(version[[:space:]]*=[[:space:]]*).*/\1${versione_interfaccia}/" \
     "$lavoro/stage2/.buildstamp" > "$lavoro/product/.buildstamp"
@@ -192,6 +293,13 @@ cmp -s "$lavoro/verifica-efiboot.img" "$lavoro/efiboot.img" || errore "images/ef
 python3 -I "$(dirname -- "${BASH_SOURCE[0]}")/../controlla-buildstamp.py" \
     "$lavoro/verifica-product.img" "$versione_interfaccia" \
     || errore "images/product.img: .buildstamp senza versione $versione_interfaccia."
+gzip -dc "$lavoro/verifica-product.img" \
+    | cpio --quiet -i --to-stdout -- "./$percorso_platform" \
+        > "$lavoro/verifica-platform.py" \
+    || errore "non riesco a estrarre platform.py da images/product.img nella ISO nuova."
+cmp -s "$lavoro/verifica-platform.py" "$lavoro/product/$percorso_platform" \
+    || errore "platform.py assente o diverso in images/product.img nella ISO nuova."
+controlla_platform verifica "$lavoro/verifica-platform.py"
 cmp -s "$lavoro/verifica-product.img" "$lavoro/product.img" || errore "images/product.img diverso."
 echo "  ok  grub.cfg, efiboot.img e product.img nella ISO nuova"
 gzip -dc "$lavoro/verifica-product.img" | cpio --quiet -t | sed 's/^/        /'
