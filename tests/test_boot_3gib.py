@@ -1,3 +1,6 @@
+import gzip
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -48,9 +51,41 @@ class TestBoot3GiB(unittest.TestCase):
         self.assertLess(script.index(copia), script.index('cpio --quiet -o -H newc'))
         verifica = script.split('-extract /images/product.img "$lavoro/verifica-product.img"', 1)[1]
         self.assertIn('gzip -dc "$lavoro/verifica-product.img"', verifica)
-        self.assertIn('cpio --quiet -i --to-stdout -- "./$percorso_platform" \\\n', verifica)
+        self.assertIn('cpio --quiet -i --to-stdout -- "$percorso_platform" \\\n', verifica)
         self.assertIn('cmp -s "$lavoro/verifica-platform.py" "$lavoro/product/$percorso_platform"', verifica)
         self.assertIn('controlla_platform verifica "$lavoro/verifica-platform.py"', verifica)
+
+    @unittest.skipUnless(shutil.which("cpio"), "cpio non disponibile")
+    def test_estrazione_finale_legge_il_file_dall_archivio(self):
+        percorso = "usr/lib64/python3.15/site-packages/pyanaconda/modules/storage/platform.py"
+        contenuto = b"class Platform:\n    pass\n"
+        script = SCRIPT.read_text(encoding="utf-8")
+        verifica = script.split('-extract /images/product.img "$lavoro/verifica-product.img"', 1)[1]
+        comando = re.search(r"\|\s*cpio --quiet -i --to-stdout -- (\S+)", verifica)
+        self.assertIsNotNone(comando, "comando cpio assente dal controllo finale")
+        argomento = comando[1].replace("$percorso_platform", percorso).strip("\"'")
+        self.assertNotIn("$", argomento)
+
+        with tempfile.TemporaryDirectory() as cartella:
+            prodotto = Path(cartella) / "product"
+            file = prodotto / percorso
+            file.parent.mkdir(parents=True)
+            file.write_bytes(contenuto)
+            creazione = subprocess.run(
+                ["bash", "-o", "pipefail", "-c",
+                 "find . -mindepth 1 | LC_ALL=C sort | cpio --quiet -o -H newc"],
+                cwd=prodotto, capture_output=True, check=True, timeout=10,
+            )
+            archivio = Path(cartella) / "product.img"
+            archivio.write_bytes(gzip.compress(creazione.stdout, compresslevel=9, mtime=0))
+            estrazione = subprocess.run(
+                ["cpio", "--quiet", "-i", "--to-stdout", "--", argomento],
+                input=gzip.decompress(archivio.read_bytes()),
+                capture_output=True, check=True, timeout=10,
+            )
+
+        self.assertEqual(estrazione.stdout, contenuto)
+        self.assertNotEqual(estrazione.stdout, b"")
 
     def correggi(self, sorgente):
         with tempfile.TemporaryDirectory() as cartella:

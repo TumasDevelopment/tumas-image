@@ -294,7 +294,7 @@ python3 -I "$(dirname -- "${BASH_SOURCE[0]}")/../controlla-buildstamp.py" \
     "$lavoro/verifica-product.img" "$versione_interfaccia" \
     || errore "images/product.img: .buildstamp senza versione $versione_interfaccia."
 gzip -dc "$lavoro/verifica-product.img" \
-    | cpio --quiet -i --to-stdout -- "./$percorso_platform" \
+    | cpio --quiet -i --to-stdout -- "$percorso_platform" \
         > "$lavoro/verifica-platform.py" \
     || errore "non riesco a estrarre platform.py da images/product.img nella ISO nuova."
 cmp -s "$lavoro/verifica-platform.py" "$lavoro/product/$percorso_platform" \
