@@ -39,7 +39,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
     `tumas-palette` resta disponibile;
   - avvio, accesso e blocco schermo seguono la palette. Per cambiare il tema
     di avvio usa `tumas theme boot`, che chiede la password di amministratore.
-    `sudo tumas-palette avvio` resta disponibile per cambiare il tema di avvio
+    `sudo tumas-palette boot` resta disponibile per cambiare il tema di avvio
     e lo sfondo dell'accesso;
   - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
     si scelgono in Impostazioni > Colori, senza tema globale né tema di avvio;

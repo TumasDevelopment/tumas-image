@@ -52,7 +52,7 @@ def scrittura(chiave, valore):
 
 
 def uri_sfondo(nome, variante):
-    immagini = {"chiaro": "images", "scuro": "images_dark"}[variante]
+    immagini = {"light": "images", "dark": "images_dark"}[variante]
     return f"file:///usr/share/wallpapers/{CARTELLE_SFONDI[nome]}/contents/{immagini}/3840x2160.png"
 
 
@@ -91,7 +91,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             comando.write_text(f"#!{sys.executable} -I\n{COMANDO_FINTO}", encoding="utf-8")
             comando.chmod(0o700)
 
-    def avvia(self, *argomenti, ora="12", esito_date=0, euid=None):
+    def avvia(self, *argomenti, ora="12", esito_date=0, euid=None, lingua=None):
         self.registro.unlink(missing_ok=True)
         path = os.environ.get("PATH", "/usr/bin:/bin")
         ambiente = {
@@ -103,6 +103,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             "PROVA_ESITO_DATE": str(esito_date),
             "TUMAS_PALETTE_CONF_PLASMALOGIN": str(self.plasmalogin),
         }
+        ambiente.update({"LANG": "it_IT.UTF-8"} if lingua is None else lingua)
         if euid is not None:
             ambiente["TUMAS_PALETTE_EUID_PROVA"] = str(euid)
         return subprocess.run(
@@ -118,20 +119,94 @@ class TestTumasPaletteComando(unittest.TestCase):
         self.assertEqual(chiamate, list(attese))
 
     def test_elenco(self):
-        for argomenti in ((), ("elenco",)):
+        for argomenti in ((), ("list",)):
             with self.subTest(argomenti=argomenti):
                 esito = self.avvia(*argomenti)
                 self.assertEqual(esito.returncode, 0, esito.stderr)
                 self.assertEqual(
                     esito.stdout.splitlines(),
                     [f"{nome}: chiara e scura" for nome in PALETTE]
-                    + ["Per avvio e accesso: sudo tumas-palette avvio PALETTE {chiaro,scuro}"],
+                    + ["Per avvio e accesso: sudo tumas-palette boot PALETTE {light,dark}"],
                 )
                 self.verifica_chiamate()
 
+    def test_precedenza_della_lingua(self):
+        casi = (
+            ({}, False),
+            ({"LANG": "it_IT.UTF-8"}, True),
+            ({"LANG": "fr_FR.UTF-8"}, False),
+            ({"LANG": "C"}, False),
+            ({"LC_ALL": "C", "LANG": "it_IT.UTF-8"}, True),
+            ({"LC_MESSAGES": "it_IT.UTF-8"}, True),
+            ({"LC_MESSAGES": "eN", "LANG": "it_IT.UTF-8"}, False),
+            ({"LC_ALL": "en_US.UTF-8", "LC_MESSAGES": "it_IT.UTF-8"}, False),
+            ({"TUMAS_LINGUA": "en_US.UTF-8", "LANG": "it_IT.UTF-8"}, False),
+            ({"TUMAS_LINGUA": "en_US.UTF-8", "LC_ALL": "it_IT.UTF-8"}, False),
+            ({"TUMAS_LINGUA": "fr_FR.UTF-8", "LC_ALL": "it_IT.UTF-8"}, True),
+            ({"TUMAS_LINGUA": "IT"}, True),
+        )
+        for lingua, italiano in casi:
+            with self.subTest(lingua=lingua):
+                esito = self.avvia("list", lingua=lingua)
+                self.assertEqual(esito.returncode, 0, esito.stderr)
+                descrizione = "chiara e scura" if italiano else "light and dark"
+                avvio = "Per avvio e accesso" if italiano else "For boot and login"
+                self.assertEqual(
+                    esito.stdout.splitlines(),
+                    [f"{nome}: {descrizione}" for nome in PALETTE]
+                    + [f"{avvio}: sudo tumas-palette boot PALETTE {{light,dark}}"],
+                )
+                self.verifica_chiamate()
+
+    def test_errori_localizzati(self):
+        sintassi = "tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]"
+        casi = (
+            (("tumas-it",), "", ""),
+            (("%s", "light"), "Palette sconosciuta: %s\n", "Unknown palette: %s\n"),
+            (("tumas-it", "%s"), "Variante sconosciuta: %s\n", "Unknown variant: %s\n"),
+            (("boot", "tumas-it", "auto"),
+             "Variante sconosciuta per avvio: auto\n", "Unknown variant for boot: auto\n"),
+        )
+        for argomenti, italiano, inglese in casi:
+            for lingua, errore, uso in (({"LANG": "it_IT.UTF-8"}, italiano, "Uso"),
+                                        ({}, inglese, "Usage")):
+                with self.subTest(argomenti=argomenti, lingua=lingua):
+                    esito = self.avvia(*argomenti, lingua=lingua, euid=0)
+                    self.assertEqual(esito.returncode, 1, esito.stderr)
+                    self.assertEqual(esito.stderr, f"{errore}{uso}: {sintassi}\n")
+                    self.assertEqual(esito.stdout, "")
+                    self.verifica_chiamate()
+                    self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
+    def test_errore_di_permessi_localizzato(self):
+        casi = (
+            ({"LANG": "it_IT.UTF-8"}, "Per modificare avvio e accesso, rilancia il comando con sudo."),
+            ({}, "To change boot and login, run the command again with sudo."),
+        )
+        for lingua, messaggio in casi:
+            with self.subTest(lingua=lingua):
+                esito = self.avvia("boot", "tumas-it", "light", euid=1000, lingua=lingua)
+                self.assertEqual(esito.returncode, 1, esito.stderr)
+                self.assertEqual(esito.stderr, messaggio + "\n")
+                self.assertEqual(esito.stdout, "")
+                self.verifica_chiamate()
+                self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
+    def test_successo_di_avvio_localizzato(self):
+        casi = (
+            ({"LANG": "it_IT.UTF-8"}, "Le modifiche ad avvio e accesso saranno attive dal prossimo riavvio."),
+            ({}, "Boot and login changes will take effect after the next restart."),
+        )
+        for lingua, messaggio in casi:
+            with self.subTest(lingua=lingua):
+                esito = self.avvia("boot", "tumas-it", "light", euid=0, lingua=lingua)
+                self.assertEqual(esito.returncode, 0, esito.stderr)
+                self.assertEqual(esito.stdout, messaggio + "\n")
+                self.assertEqual(esito.stderr, "")
+
     def test_varianti_manuali(self):
         for nome, (chiara, scura) in PALETTE.items():
-            for variante, tema in (("chiaro", chiara), ("scuro", scura)):
+            for variante, tema in (("light", chiara), ("dark", scura)):
                 with self.subTest(palette=nome, variante=variante):
                     esito = self.avvia(nome, variante)
                     self.assertEqual(esito.returncode, 0, esito.stderr)
@@ -151,7 +226,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             scrittura("AutomaticLookAndFeel", "true"),
             ["date", "+%H"],
             ["plasma-apply-lookandfeel", "-a", chiara if di_giorno else scura],
-            *scritture_blocco_schermo(nome, "chiaro" if di_giorno else "scuro"),
+            *scritture_blocco_schermo(nome, "light" if di_giorno else "dark"),
         )
 
     def test_auto_configura_ogni_palette(self):
@@ -180,7 +255,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             (("sconosciuta", "auto"), "Palette sconosciuta"),
             (("tumas-it", "sconosciuta"), "Variante sconosciuta"),
             (("tumas-it",), "Uso"),
-            (("tumas-it", "chiaro", "extra"), "Uso"),
+            (("tumas-it", "light", "extra"), "Uso"),
         )
         for argomenti, messaggio in casi:
             with self.subTest(argomenti=argomenti):
@@ -189,8 +264,27 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertIn(messaggio, esito.stderr)
                 self.verifica_chiamate()
 
+    def test_argomenti_italiani_rifiutati(self):
+        casi = (
+            (("elenco",), "Uso:"),
+            (("avvio",), "Uso:"),
+            (("avvio", "tumas-it", "light"), "Uso:"),
+            (("tumas-it", "chiaro"), "Variante sconosciuta: chiaro"),
+            (("tumas-it", "scuro"), "Variante sconosciuta: scuro"),
+            (("boot", "tumas-it", "chiaro"), "Variante sconosciuta: chiaro"),
+            (("boot", "tumas-it", "scuro"), "Variante sconosciuta: scuro"),
+        )
+        for argomenti, messaggio in casi:
+            with self.subTest(argomenti=argomenti):
+                esito = self.avvia(*argomenti, euid=0)
+                self.assertEqual(esito.returncode, 1, esito.stderr)
+                self.assertTrue(esito.stderr.startswith(messaggio), esito.stderr)
+                self.assertEqual(esito.stdout, "")
+                self.verifica_chiamate()
+                self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
     def test_avvio_senza_root(self):
-        esito = self.avvia("avvio", "tumas-it", "chiaro", euid=1000)
+        esito = self.avvia("boot", "tumas-it", "light", euid=1000)
         self.assertNotEqual(esito.returncode, 0)
         self.assertIn("sudo", esito.stderr)
         self.verifica_chiamate()
@@ -199,9 +293,9 @@ class TestTumasPaletteComando(unittest.TestCase):
     def test_avvio_come_root(self):
         configurazione = self.plasmalogin / "50-tumas-palette.conf"
         for nome, (chiaro, scuro) in ID_PLYMOUTH.items():
-            for variante, plymouth_id in (("chiaro", chiaro), ("scuro", scuro)):
+            for variante, plymouth_id in (("light", chiaro), ("dark", scuro)):
                 with self.subTest(palette=nome, variante=variante):
-                    esito = self.avvia("avvio", nome, variante, euid=0)
+                    esito = self.avvia("boot", nome, variante, euid=0)
                     self.assertEqual(esito.returncode, 0, esito.stderr)
                     self.assertIn("avvio e accesso", esito.stdout)
                     self.assertIn("prossimo riavvio", esito.stdout)
@@ -225,18 +319,18 @@ class TestTumasPaletteComando(unittest.TestCase):
 
     def test_argomenti_non_validi_di_avvio(self):
         casi = (
-            (("avvio",), "Uso"),
-            (("avvio", "chiaro"), "Uso"),
-            (("avvio", "tumas-it"), "Uso"),
-            (("avvio", "tumas-it", "auto"), "Variante sconosciuta"),
-            (("avvio", "sconosciuta", "chiaro"), "Palette sconosciuta"),
+            (("boot",), "Uso"),
+            (("boot", "light"), "Uso"),
+            (("boot", "tumas-it"), "Uso"),
+            (("boot", "tumas-it", "auto"), "Variante sconosciuta"),
+            (("boot", "sconosciuta", "light"), "Palette sconosciuta"),
         )
         for argomenti, messaggio in casi:
             with self.subTest(argomenti=argomenti):
                 esito = self.avvia(*argomenti, euid=1000)
                 self.assertNotEqual(esito.returncode, 0)
                 self.assertIn(messaggio, esito.stderr)
-                self.assertIn("avvio PALETTE {chiaro,scuro}", esito.stderr)
+                self.assertIn("boot PALETTE {light,dark}", esito.stderr)
                 self.verifica_chiamate()
                 self.assertEqual(list(self.plasmalogin.iterdir()), [])
 

@@ -29,12 +29,12 @@ Scegli una palette tra `tumas-it`, `solarized`, `tumas-net` e `tumas-org` e
 una variante tra `light` e `dark`. Per esempio, esegui
 `tumas theme set solarized dark`. In modalità `auto`, il blocco schermo
 segue la variante applicata in quel momento. Il comando
-`tumas-palette PALETTE chiaro|scuro` resta disponibile con le stesse funzioni
+`tumas-palette PALETTE light|dark` resta disponibile con le stesse funzioni
 di prima.
 
 Per coordinare lo sfondo della schermata di accesso e il tema di avvio,
-usa `sudo tumas-palette avvio PALETTE chiaro|scuro`. Per esempio, esegui
-`sudo tumas-palette avvio solarized scuro` e riavvia. Le modifiche si vedono
+usa `sudo tumas-palette boot PALETTE light|dark`. Per esempio, esegui
+`sudo tumas-palette boot solarized dark` e riavvia. Le modifiche si vedono
 dal riavvio successivo, anche nella schermata della passphrase del disco
 cifrato.
 
@@ -44,13 +44,13 @@ I temi di avvio `tumas-it`, `solarized`, `solarized-chiaro`, `tumas-net` e
 Senza il parametro si usa `tumas-it`.
 
 Per ripristinare lo sfondo di accesso e il tema di avvio predefiniti,
-esegui `sudo tumas-palette avvio tumas-it scuro` e riavvia.
+esegui `sudo tumas-palette boot tumas-it dark` e riavvia.
 
 L'immagine include `tumasd`, il servizio di sistema per gli aggiornamenti,
 il ritorno alla versione precedente e il tema di avvio. Per cambiare il tema
 di avvio, usa `tumas theme boot PALETTE light|dark`, che chiede la
 password di amministratore. La modifica è attiva dal riavvio successivo.
-Il comando `sudo tumas-palette avvio PALETTE chiaro|scuro` resta disponibile.
+Il comando `sudo tumas-palette boot PALETTE light|dark` resta disponibile.
 
 ## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11
 

@@ -1,23 +1,44 @@
 #!/bin/bash
-# Comando provvisorio per le palette. In Fase 3 lo sostituirà il comando tumas.
+# Comando per le palette. Il comando principale è `tumas theme`; questo resta disponibile.
 # In modalità auto si usa la variante chiara dalle 07:00 incluse alle 19:00
 # escluse, secondo l'ora locale. Se l'ora manca o non è valida, si usa la scura.
 # In modalità auto il blocco schermo resta sulla variante applicata in quel momento.
 set -euo pipefail
 
-if [[ $# -eq 0 || ( $# -eq 1 && $1 == elenco ) ]]; then
-    printf '%s: chiara e scura\n' tumas-it solarized tumas-net tumas-org
-    printf 'Per avvio e accesso: sudo tumas-palette avvio PALETTE {chiaro,scuro}\n'
+italiano=
+for valore in "${TUMAS_LINGUA:-}" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+    case "${valore:0:2}" in
+        [iI][tT]) italiano=1; break ;;
+        [eE][nN]) break ;;
+    esac
+done
+
+testo() {
+    if [[ -n ${italiano:-} ]]; then
+        printf '%s' "$1"
+    else
+        printf '%s' "$2"
+    fi
+}
+
+if [[ $# -eq 0 || ( $# -eq 1 && $1 == list ) ]]; then
+    descrizione=$(testo 'chiara e scura' 'light and dark')
+    for nome in tumas-it solarized tumas-net tumas-org; do
+        printf '%s: %s\n' "$nome" "$descrizione"
+    done
+    printf '%s: sudo tumas-palette boot PALETTE {light,dark}\n' \
+        "$(testo 'Per avvio e accesso' 'For boot and login')"
     exit 0
 fi
 
 uso() {
-    printf 'Uso: tumas-palette [elenco | PALETTE {chiaro,scuro,auto} | avvio PALETTE {chiaro,scuro}]\n' >&2
+    printf '%s: tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]\n' \
+        "$(testo 'Uso' 'Usage')" >&2
     exit 1
 }
 
 avvio=false
-if [[ $1 == avvio ]]; then
+if [[ $1 == boot ]]; then
     [[ $# -eq 3 ]] || uso
     avvio=true
     shift
@@ -36,7 +57,7 @@ case "$1" in
         scura=org.tumas.solarized.desktop
         cartella_sfondo=Solarized
         plymouth_id=solarized
-        if [[ $2 == chiaro ]]; then
+        if [[ $2 == light ]]; then
             plymouth_id=solarized-chiaro
         fi
         ;;
@@ -53,29 +74,29 @@ case "$1" in
         plymouth_id=tumas-org
         ;;
     *)
-        printf 'Palette sconosciuta: %s\n' "$1" >&2
+        printf '%s: %s\n' "$(testo 'Palette sconosciuta' 'Unknown palette')" "$1" >&2
         uso
         ;;
 esac
 
 variante=$2
 case "$variante" in
-    chiaro|scuro) ;;
+    light|dark) ;;
     auto)
         if [[ $avvio == true ]]; then
-            printf 'Variante sconosciuta per avvio: %s\n' "$variante" >&2
+            printf '%s: %s\n' "$(testo 'Variante sconosciuta per avvio' 'Unknown variant for boot')" "$variante" >&2
             uso
         fi
         ;;
     *)
-        printf 'Variante sconosciuta: %s\n' "$variante" >&2
+        printf '%s: %s\n' "$(testo 'Variante sconosciuta' 'Unknown variant')" "$variante" >&2
         uso
         ;;
 esac
 
 uri_sfondo() {
     local immagini=images
-    if [[ $1 == scuro ]]; then
+    if [[ $1 == dark ]]; then
         immagini=images_dark
     fi
     printf 'file:///usr/share/wallpapers/%s/contents/%s/3840x2160.png' "$cartella_sfondo" "$immagini"
@@ -84,7 +105,8 @@ uri_sfondo() {
 if [[ $avvio == true ]]; then
     # TUMAS_PALETTE_EUID_PROVA sostituisce EUID solo per i test.
     if [[ ${TUMAS_PALETTE_EUID_PROVA-$EUID} != 0 ]]; then
-        printf 'Per modificare avvio e accesso, rilancia il comando con sudo.\n' >&2
+        printf '%s\n' "$(testo 'Per modificare avvio e accesso, rilancia il comando con sudo.' \
+            'To change boot and login, run the command again with sudo.')" >&2
         exit 1
     fi
 
@@ -106,7 +128,8 @@ if [[ $avvio == true ]]; then
         --delete-if-present=plymouth.splash=tumas-net \
         --delete-if-present=plymouth.splash=tumas-org \
         "--append=plymouth.splash=$plymouth_id"
-    printf 'Le modifiche ad avvio e accesso saranno attive dal prossimo riavvio.\n'
+    printf '%s\n' "$(testo 'Le modifiche ad avvio e accesso saranno attive dal prossimo riavvio.' \
+        'Boot and login changes will take effect after the next restart.')"
     exit 0
 fi
 
@@ -121,15 +144,15 @@ if [[ $variante == auto ]]; then
     scrivi_configurazione DefaultDarkLookAndFeel "$scura"
     scrivi_configurazione AutomaticLookAndFeel true
 
-    variante=scuro
+    variante=dark
     if ora=$(date +%H 2>/dev/null) && [[ $ora =~ ^[0-9]{1,2}$ ]] &&
         (( 10#$ora >= 7 && 10#$ora < 19 )); then
-        variante=chiaro
+        variante=light
     fi
 fi
 
 tema=$chiara
-if [[ $variante == scuro ]]; then
+if [[ $variante == dark ]]; then
     tema=$scura
 fi
 plasma-apply-lookandfeel -a "$tema"

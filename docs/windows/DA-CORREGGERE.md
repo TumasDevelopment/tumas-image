@@ -814,17 +814,17 @@ non esiste.
 
 ### Blocco schermo
 
-Eseguire `tumas-palette solarized chiaro`, bloccare lo schermo e controllare
+Eseguire `tumas-palette solarized light`, bloccare lo schermo e controllare
 che lo sfondo segua la variante chiara. Ripetere con
-`tumas-palette solarized scuro`. Poi eseguire `tumas-palette solarized auto`
+`tumas-palette solarized dark`. Poi eseguire `tumas-palette solarized auto`
 e verificare che lo sfondo del blocco segua la variante applicata in quel
 momento.
 
 ### Schermata di accesso e tema di avvio
 
-Eseguire `sudo tumas-palette avvio solarized scuro` e riavviare. Controllare
+Eseguire `sudo tumas-palette boot solarized dark` e riavviare. Controllare
 che il tema di avvio e lo sfondo della schermata di accesso siano Solarized.
-Per verificare il ripristino, eseguire `sudo tumas-palette avvio tumas-it scuro`
+Per verificare il ripristino, eseguire `sudo tumas-palette boot tumas-it dark`
 e riavviare. Controllare che entrambi tornino a Tumas IT.
 
 ## Giro 0.3 (Fase 3, strumenti Tumas)

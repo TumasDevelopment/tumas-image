@@ -136,7 +136,7 @@ class TestTumasStrumenti(unittest.TestCase):
         sezione = testo.split("\n## ", 1)[0]
         paragrafo = sezione.rsplit("\n\n", 1)[-1]
         self.assertIn("`tumasd`", paragrafo)
-        self.assertIn("`sudo tumas-palette avvio PALETTE chiaro|scuro`", paragrafo)
+        self.assertIn("`sudo tumas-palette boot PALETTE light|dark`", paragrafo)
         self.assertIn("`tumas theme boot PALETTE light|dark`", paragrafo)
         self.assertIn("password di amministratore", paragrafo)
         self.assertIn("dal riavvio successivo", paragrafo)
