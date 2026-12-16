@@ -114,6 +114,7 @@ class TestGuidaCodec(unittest.TestCase):
             ),
             "vp8": ("libav:avdec_vp8:libav VP8 decoder", "vpx:vp8dec:VP8 decoder"),
             "vp9": ("vpx:vp9dec:VP9 decoder", "libav:avdec_vp9:libav VP9 decoder"),
+            "mpeg2": ("libav:avdec_mpeg2video:libav MPEG-2 video decoder",),
             "aac": (
                 "libav:avdec_aac:libav AAC decoder",
                 "faad:faad:Free AAC Decoder",

@@ -2,6 +2,15 @@
 # Eseguire dalla cartella del repository con bash scripts/inventario-codec.sh.
 # Lo script controlla i codec del sistema in sola lettura.
 
+codec_vero() {
+    local libreria=${TUMAS_OPENH264_LIB:-/var/lib/tumas/openh264/lib64/libopenh264.so.8}
+    if [[ -f $libreria ]] ||
+        { command -v rpm >/dev/null 2>&1 && rpm -q openh264 >/dev/null 2>&1; }; then
+        return 0
+    fi
+    return 1
+}
+
 printf '== Versione ==\n'
 if [[ -r /etc/os-release ]]; then
     while IFS= read -r riga; do
@@ -17,7 +26,7 @@ printf '\n== Pacchetti dei codec ==\n'
 if ! command -v rpm >/dev/null 2>&1; then
     printf 'rpm non disponibile.\n'
 elif pacchetti=$(rpm -qa); then
-    nomi='ffmpeg|libavcodec|gstreamer[0-9]*|gst-plugins|gst-libav|(lib)?dav1d|fdk-aac|faad2|lame|flac|opus|(lib)?(vorbis|theora|vpx|aom)|svt-av1|libva|intel-media|intel-mediasdk|noopenh264|mozilla-openh264'
+    nomi='ffmpeg|libavcodec|gstreamer[0-9]*|gstreamer1-plugin-openh264|gst-plugins|gst-libav|(lib)?dav1d|fdk-aac|faad2|lame|flac|opus|(lib)?(vorbis|theora|vpx|aom)|svt-av1|libva|intel-media|intel-mediasdk|openh264|noopenh264|mozilla-openh264'
     while IFS= read -r riga; do
         if [[ $riga =~ ^($nomi)(-|$) ]]; then
             printf '%s\n' "$riga"
@@ -34,6 +43,13 @@ elif decodificatori=$(ffmpeg -hide_banner -decoders); then
     for codec in h264 hevc av1 vp8 vp9 mpeg2video mpeg4 aac mp3 opus vorbis flac ac3; do
         if [[ $decodificatori =~ (^|$'\n')[[:blank:]]*[VAS][A-Z.]{5}[[:blank:]]+$codec([[:blank:]]|$'\n'|$) ]]; then
             printf '%s: presente\n' "$codec"
+        elif [[ $codec = h264 &&
+            $decodificatori =~ (^|$'\n')[[:blank:]]*[VAS][A-Z.]{5}[[:blank:]]+libopenh264([[:blank:]]|$'\n'|$) ]]; then
+            if codec_vero; then
+                printf 'h264: presente\n'
+            else
+                printf 'h264: solo segnaposto (non riproduce)\n'
+            fi
         else
             printf '%s: non trovato\n' "$codec"
         fi
@@ -53,7 +69,7 @@ elif funzionalita=$(
         LC_ALL=C gst-inspect-1.0 2>/dev/null
 ); then
     voce='^[^:]+:[[:blank:]]*([^:]+):[[:blank:]]*(.*)$'
-    for codec in h264 h265 av1 vp8 vp9 aac mp3 opus vorbis flac; do
+    for codec in h264 h265 av1 vp8 vp9 mpeg2 aac mp3 opus vorbis flac; do
         case $codec in
             h264) nome='h\.?264|avc|(open|va)h264dec' ;;
             h265) nome='h\.?265|hevc|vah265dec' ;;
@@ -61,20 +77,27 @@ elif funzionalita=$(
             mp3) nome='mp3|mpg123' ;;
             *) nome=$codec ;;
         esac
-        trovato=0
+        righe_trovate=()
+        solo_openh264=1
         while IFS= read -r riga; do
             if [[ ${riga,,} =~ $voce ]]; then
                 elemento=${BASH_REMATCH[1]}
                 descrizione=${BASH_REMATCH[2]}
                 if [[ $elemento = *dec* || $descrizione =~ (^|[^a-z])decoder([^a-z]|$) ]] &&
                     [[ "$elemento $descrizione" =~ (^|[^[:alnum:]])($nome) ]]; then
-                    printf '%s: %s\n' "$codec" "$riga"
-                    trovato=1
+                    righe_trovate+=("$codec: $riga")
+                    if [[ ! $elemento =~ ^openh264dec[[:blank:]]*$ ]]; then
+                        solo_openh264=0
+                    fi
                 fi
             fi
         done <<< "$funzionalita"
-        if (( ! trovato )); then
+        if (( ${#righe_trovate[@]} == 0 )); then
             printf '%s: non trovato\n' "$codec"
+        elif [[ $codec = h264 && $solo_openh264 = 1 ]] && ! codec_vero; then
+            printf 'h264: solo segnaposto (non riproduce)\n'
+        else
+            printf '%s\n' "${righe_trovate[@]}"
         fi
     done
 else
