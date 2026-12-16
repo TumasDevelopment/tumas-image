@@ -19,6 +19,8 @@ TITOLI = (
     "## Dual boot con Windows",
     "## Copiare i file da Windows (Tumas Migra)",
     "## Reti Windows",
+    "## Scanner",
+    "## Controllo ortografico",
 )
 TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
 TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"

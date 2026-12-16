@@ -142,6 +142,12 @@ sed -i -E 's@^Exec=/opt/winboat/winboat([[:blank:]]|$)@Exec=/usr/bin/winboat\1@'
 # I namespace utente di Fedora permettono di rimuovere il SUID dello scriptlet.
 chmod 0755 /usr/lib/winboat/chrome-sandbox
 
+# Scanner e controllo ortografico. sane-backends, sane-airscan e ipp-usb
+# sono già nell'immagine di base: manca l'app di scansione. I pacchetti *-it
+# aggiungono i dizionari italiani a hunspell, hyphen e mythes.
+dnf5 -y install --setopt=install_weak_deps=False \
+    skanpage hunspell-it hyphen-it mythes-it
+
 # Flathub è la sorgente di applicazioni di Tumas OS. Il file del remoto viene da
 # quello di Fedora (stessa chiave GPG di Flathub), senza la riga del filtro.
 install -d /usr/share/tumas/flatpak
@@ -869,6 +875,19 @@ grub2-script-check /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 if ! rpm -q remmina remmina-plugins-rdp remmina-plugins-vnc remmina-plugins-secret \
     adcli sssd-ad oddjob-mkhomedir krdp samba samba-client samba-usershares cifs-utils \
     kio-extras kdenetwork-filesharing cups plasma-print-manager realmd freerdp sssd-client sssd-common; then echo "ERRORE: mancano pacchetti per le reti Windows" >&2; exit 1; fi
+
+# Verifica lo scanner e i dizionari italiani del controllo ortografico.
+if ! rpm -q skanpage hunspell-it hyphen-it mythes-it; then
+    echo "ERRORE: mancano pacchetti per lo scanner o il controllo ortografico" >&2
+    exit 1
+fi
+for percorso in /usr/share/hunspell/it_IT.dic /usr/share/hunspell/it_IT.aff \
+    /usr/share/applications/org.kde.skanpage.desktop; do
+    if [[ ! -f "$percorso" ]]; then
+        echo "ERRORE: manca $percorso" >&2
+        exit 1
+    fi
+done
 
 # Le unità Samba devono essere installate e solo lo stato esatto "enabled" indica l'abilitazione.
 for unita in smb.service nmb.service; do

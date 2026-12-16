@@ -369,3 +369,23 @@ nell'immagine. Sostituisci `DOMINIO` con il nome del dominio, cercalo con
 Per uscire dal dominio esegui `sudo realm leave`.
 
 L'operazione è manuale. La versione guidata è prevista nella PRO.
+
+## Scanner
+
+Tumas OS include Skanpage, l'applicazione per acquisire documenti e immagini.
+Si apre dal menu delle applicazioni.
+
+Gli scanner di rete moderni, che usano eSCL o WSD, e gli scanner USB con
+IPP over USB di solito non hanno bisogno di un driver. Gli scanner più
+vecchi possono richiedere un driver e potrebbero non funzionare.
+
+Non è stato provato con uno scanner vero.
+
+## Controllo ortografico
+
+I dizionari italiani per il controllo ortografico, la sillabazione e i
+sinonimi sono già nel sistema. Non serve installare nulla.
+
+I programmi che usano i dizionari di sistema, cioè hunspell per il controllo
+ortografico, hyphen per la sillabazione e mythes per i sinonimi, trovano
+l'italiano già disponibile.
