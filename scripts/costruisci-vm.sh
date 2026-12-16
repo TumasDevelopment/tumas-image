@@ -15,7 +15,9 @@ source image-template.env
 immagine="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
 
 scripts/prepara-grafica.sh
-podman build --pull=newer \
+# --pull=always: con --pull=newer una base che non si scarica viene
+# sostituita in silenzio dalla copia locale. Meglio fermarsi con un errore.
+podman build --pull=always \
     --build-arg VERSIONE_TUMAS="$VERSIONE_TUMAS" \
     --build-arg DATA_BUILD="$(date -u +%Y%m%d)" \
     --tag "$immagine" .
