@@ -1,0 +1,226 @@
+#!/bin/bash
+# Scarica e verifica OpenH264 sul PC. Lo chiamano tumas codec e il timer di sistema.
+set -euo pipefail
+umask 022
+# Lingua dell'utente, letta prima di forzare LC_ALL=C per i comandi chiamati.
+lingua=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+case $lingua in
+    it|it_*|it.*|it@*) italiano=1 ;;
+    *) italiano= ;;
+esac
+
+export LC_ALL=C
+
+dati=/var/lib/tumas
+licenza=/usr/share/licenses/tumas-openh264/BINARY_LICENSE.txt
+if [[ $EUID -eq 0 ]]; then
+    export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+else
+    dati=${TUMAS_OPENH264_DATI:-$dati}
+    licenza=${TUMAS_OPENH264_LICENZA:-$licenza}
+fi
+codec=$dati/openh264
+libreria=$codec/lib64/libopenh264.so.8
+segno=$dati/openh264.disattivato
+controllo=$dati/openh264.ultimo-controllo
+riserva=$dati/openh264.riserva
+
+testo() {
+    if [[ -n ${italiano:-} ]]; then
+        printf '%s' "$1"
+    else
+        printf '%s' "$2"
+    fi
+}
+
+errore() {
+    printf '%s: %s\n' "$(testo 'ERRORE' 'ERROR')" "$(testo "$1" "$2")" >&2
+    exit 1
+}
+
+uso() {
+    printf '%s\n' "$(testo \
+        'Uso: tumas-openh264 {status|license|enable|disable|auto}' \
+        'Usage: tumas-openh264 {status|license|enable|disable|auto}')" >&2
+    exit 2
+}
+
+versione_installata() {
+    if [[ -f "$codec/versione" ]]; then
+        awk '/^versione=/ { sub(/^versione=/, ""); print; exit }' "$codec/versione"
+    fi
+}
+
+# Aggiorna la cache del caricatore se non contiene ancora il codec.
+aggiorna_cache() {
+    local elenco
+    elenco=$(ldconfig -p 2>/dev/null) || elenco=
+    if [[ $elenco != *" => $libreria"* ]]; then
+        ldconfig -X >/dev/null 2>&1 ||
+            errore "Aggiornamento della cache del caricatore non riuscito." \
+                "Updating the loader cache failed."
+    fi
+}
+
+[[ $# -eq 1 ]] || uso
+azione=$1
+case "$azione" in
+    status)
+        if [[ -e "$segno" ]]; then
+            stato=disattivato
+        elif [[ -f "$libreria" ]]; then
+            stato=attivo
+        else
+            stato=da-scaricare
+        fi
+        printf 'stato=%s\nversione=%s\n' "$stato" "$(versione_installata)"
+        exit 0
+        ;;
+    license)
+        printf '%s\n' 'OpenH264 Video Codec provided by Cisco Systems, Inc.' \
+            "$(testo 'Licenza: https://www.openh264.org/BINARY_LICENSE.txt' \
+                'License: https://www.openh264.org/BINARY_LICENSE.txt')" \
+            "$(testo 'Per disattivarlo: tumas codec disable' \
+                'To disable it: tumas codec disable')"
+        if [[ -s "$licenza" ]]; then
+            printf '\n'
+            cat -- "$licenza"
+        fi
+        exit 0
+        ;;
+    enable|disable|auto) ;;
+    *) uso ;;
+esac
+
+[[ $(id -u) == 0 ]] || errore "Servono i privilegi di root." "Root privileges are required."
+if [[ "$azione" == auto && -e "$segno" ]]; then
+    exit 0
+fi
+install -d -m 0755 -- "$dati"
+exec 9>>"$dati/openh264.lock"
+flock -n -E 75 9 || {
+    [[ $? -eq 75 ]] || errore "Impossibile prendere il blocco." "Could not acquire the lock."
+    [[ "$azione" == auto ]] && exit 0
+    errore "Un'altra operazione su OpenH264 è in corso." "Another OpenH264 operation is in progress."
+}
+
+case "$azione" in
+    disable)
+        touch -- "$segno"
+        rm -rf -- "$codec" "$riserva"
+        exit 0
+        ;;
+    auto)
+        # disable può aver preso il blocco dopo il primo controllo.
+        [[ ! -e "$segno" ]] || exit 0
+        ;;
+    enable)
+        rm -f -- "$segno"
+        ;;
+esac
+
+# Recupera anche un aggiornamento interrotto tra le due rinomine.
+if [[ -d "$riserva" ]]; then
+    if [[ -d "$codec" ]]; then
+        rm -rf -- "$riserva"
+    else
+        mv -T -- "$riserva" "$codec"
+    fi
+fi
+
+if [[ -f "$libreria" ]]; then
+    aggiorna_cache
+fi
+
+fedora=$(rpm -E %fedora) || errore "Impossibile leggere la versione di Fedora." "Could not read the Fedora version."
+[[ "$fedora" =~ ^[0-9]+$ ]] || errore "Versione di Fedora non valida." "Invalid Fedora version."
+if [[ "$azione" == auto && -f "$libreria" && -f "$codec/versione" && -f "$controllo" ]] &&
+    grep -Fxq "fedora=$fedora" "$codec/versione" &&
+    [[ -n $(find "$controllo" -mmin -10080 -print) ]]; then
+    exit 0
+fi
+
+tmp=$(mktemp -d "$dati/openh264.XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+chmod 0700 -- "$tmp"
+if ! dnf5 download --repo=fedora-cisco-openh264 --arch=x86_64 --destdir="$tmp" \
+    openh264 mozilla-openh264 >/dev/null 2>&1; then
+    printf '%s\n' "$(testo \
+        'ERRORE: scaricamento di OpenH264 dal repository Fedora non riuscito.' \
+        'ERROR: downloading OpenH264 from the Fedora repository failed.')" >&2
+    [[ "$azione" == auto ]] && exit 0
+    exit 1
+fi
+
+shopt -s nullglob dotglob
+pacchetti=("$tmp"/*.rpm)
+[[ ${#pacchetti[@]} -eq 2 ]] || errore "Attesi esattamente due pacchetti RPM." "Exactly two RPM packages were expected."
+for pacchetto in "${pacchetti[@]}"; do
+    [[ -f "$pacchetto" && ! -L "$pacchetto" ]] || errore "File RPM non valido." "Invalid RPM file."
+done
+
+mkdir -- "$tmp/db"
+rpmkeys --dbpath "$tmp/db" --import "/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$fedora-x86_64" ||
+    errore "Importazione della chiave Fedora non riuscita." "Importing the Fedora key failed."
+rpmkeys --dbpath "$tmp/db" --define '_pkgverify_level all' --checksig "${pacchetti[@]}" ||
+    errore "Verifica delle firme RPM non riuscita." "RPM signature verification failed."
+
+principale=
+mozilla=
+for pacchetto in "${pacchetti[@]}"; do
+    identita=$(rpm -qp --qf '%{NAME} %{ARCH}\n' "$pacchetto") || errore "Metadati RPM illeggibili." "Unreadable RPM metadata."
+    case "$identita" in
+        'openh264 x86_64') principale=$pacchetto ;;
+        'mozilla-openh264 x86_64') mozilla=$pacchetto ;;
+        *) errore "Nome o architettura del pacchetto inattesi." "Unexpected package name or architecture." ;;
+    esac
+done
+[[ -n "$principale" && -n "$mozilla" ]] || errore "Manca uno dei due pacchetti richiesti." "One of the two required packages is missing."
+versione=$(rpm -qp --qf '%{VERSION}-%{RELEASE}\n' "$principale") || errore "Versione RPM illeggibile." "Unreadable RPM version."
+[[ -n "$versione" && "$versione" != *$'\n'* ]] || errore "Versione RPM non valida." "Invalid RPM version."
+if [[ -f "$libreria" && "$versione" == "$(versione_installata)" ]]; then
+    touch -- "$controllo"
+    exit 0
+fi
+
+mkdir -- "$tmp/estrazione"
+# cpio chiude lo stdin alla fine dell'archivio. In pipe rpm2cpio può ricevere
+# EPIPE e, con pipefail, far fallire l'estrazione.
+archivio=$tmp/archivio.cpio
+for pacchetto in "${pacchetti[@]}"; do
+    rpm2cpio "$pacchetto" > "$archivio" ||
+        errore "Estrazione del pacchetto OpenH264 non riuscita." \
+            "Extracting the OpenH264 package failed."
+    (
+        cd -- "$tmp/estrazione" &&
+        cpio -idm --quiet --no-absolute-filenames \
+            'usr/lib64/libopenh264.so*' './usr/lib64/libopenh264.so*' \
+            'usr/lib64/mozilla/plugins/gmp-gmpopenh264*' './usr/lib64/mozilla/plugins/gmp-gmpopenh264*' \
+            < "$archivio"
+    ) || errore "Estrazione dei file dal pacchetto OpenH264 non riuscita." \
+        "Extracting the files from the OpenH264 package failed."
+done
+nuova=$tmp/estrazione/usr
+[[ -f "$nuova/lib64/libopenh264.so.8" ]] || errore "Nel pacchetto manca libopenh264.so.8." "The package is missing libopenh264.so.8."
+printf 'versione=%s\nfedora=%s\n' "$versione" "$fedora" > "$nuova/versione"
+if [[ $EUID -eq 0 ]]; then
+    chown -R root:root -- "$nuova"
+fi
+find "$nuova" -type d -exec chmod 0755 -- {} +
+find "$nuova" -type f -exec chmod 0644 -- {} +
+
+if [[ -d "$codec" ]]; then
+    mv -T -- "$codec" "$riserva"
+fi
+if ! mv -T -- "$nuova" "$codec"; then
+    if [[ -d "$riserva" ]]; then
+        mv -T -- "$riserva" "$codec"
+    fi
+    errore "Impossibile installare il nuovo codec." "Could not install the new codec."
+fi
+rm -rf -- "$riserva"
+if command -v restorecon >/dev/null; then
+    restorecon -R "$codec"
+fi
+aggiorna_cache
+touch -- "$controllo"

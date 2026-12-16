@@ -37,9 +37,10 @@ class TestTumasWineSelinux(unittest.TestCase):
         return "\n".join(riga for riga in testo.splitlines() if not riga.lstrip().startswith("#"))
 
     def test_regola_dopo_i_pacchetti(self):
+        REGOLA_OPENH264 = "semanage fcontext -a -t lib_t '/var/lib/tumas/openh264(/.*)?'"
         comandi = self.senza_commenti(self.build)
         regole = re.findall(r"(?m)^[ \t]*semanage\b.*$", comandi)
-        self.assertEqual(regole, [REGOLA])
+        self.assertEqual(regole, [REGOLA, REGOLA_OPENH264])
         self.assertNotIn(PREFISSO_WOW64, regole[0])
 
         pacchetti = self.build.split("\n### 1. Pacchetti\n", 1)[1].split("\n### 2. ", 1)[0]
@@ -48,7 +49,7 @@ class TestTumasWineSelinux(unittest.TestCase):
         installazioni = list(re.finditer(r"(?m)^dnf5\b[^\n]*\binstall\b.*$", comandi_dnf))
         self.assertTrue(installazioni, "Installazioni dnf5 assenti nella sezione 1")
         self.assertLess(installazioni[-1].end(), comandi_dnf.index(REGOLA))
-        self.assertTrue(pacchetti.rstrip().endswith(REGOLA))
+        self.assertTrue(pacchetti.rstrip().endswith(REGOLA_OPENH264))
 
     def test_selinux_resta_attivo(self):
         self.assertNotRegex(

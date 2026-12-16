@@ -33,7 +33,8 @@ class TestTumasBenvenuto(unittest.TestCase):
         fine = righe.index("### 11. Pulizia")
         controlli = righe[inizio:fine]
         fine_center = controlli.index("rpm -q kf6-kirigami qt6-qtdeclarative > /dev/null")
-        self.assertEqual([riga for riga in controlli[fine_center + 1:] if riga and not riga.startswith("#")], [
+        comandi = [riga for riga in controlli[fine_center + 1:] if riga and not riga.startswith("#")]
+        benvenuto = [
             "test -x /usr/bin/tumas-benvenuto",
             'test "$(stat -c %a /usr/bin/tumas-benvenuto)" = 755',
             "test -f /usr/share/applications/net.tumas.Benvenuto.desktop",
@@ -45,5 +46,6 @@ class TestTumasBenvenuto(unittest.TestCase):
             'test "$?" -eq 0',
             "grep -q '^Exec=tumas-benvenuto$' /etc/xdg/autostart/net.tumas.Benvenuto.desktop",
             "grep -q '^Exec=tumas-benvenuto --sempre$' /usr/share/applications/net.tumas.Benvenuto.desktop",
-            "controlla_simboli",
-        ])
+        ]
+        self.assertEqual(comandi[:len(benvenuto)], benvenuto)
+        self.assertEqual(comandi[len(benvenuto):].count("controlla_simboli"), 1)

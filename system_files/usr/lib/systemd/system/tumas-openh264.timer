@@ -1,0 +1,10 @@
+[Unit]
+Description=Controlla periodicamente la disponibilità di OpenH264
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=15min
+Unit=tumas-openh264.service
+
+[Install]
+WantedBy=timers.target

@@ -90,7 +90,8 @@ fi
 dnf5 -y swap fedora-logos generic-logos
 # Font del terminale (Public Sans, font dell'interfaccia, arriva da tumas-artwork).
 # Il tema Plymouth script usa il plugin per mostrare in italiano la richiesta della passphrase.
-dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script
+# Il plugin GStreamer per OpenH264 non contiene il codec.
+dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script gstreamer1-plugin-openh264
 # Wine e font metricamente compatibili con Calibri e Cambria.
 # wine-core x86_64 include WoW64 per i programmi a 32 bit: i pacchetti i686
 # non servono e il metapacchetto wine li trascinerebbe nell'immagine.
@@ -160,6 +161,7 @@ dnf5 -y remove plasma-welcome plasma-welcome-fedora plasma-drkonqi \
 # Con lib_t i programmi a 32 bit e i file .msi non partono in Wine WoW64.
 # La regola usa /usr/lib perché file_contexts.subs_dist equipara /usr/lib64 a /usr/lib.
 semanage fcontext -a -f f -t textrel_shlib_t '/usr/lib/wine-wow64/wine/.+-windows/.+'
+semanage fcontext -a -t lib_t '/var/lib/tumas/openh264(/.*)?'
 
 ### 2. File di sistema del repository (dopo i pacchetti, così nessuna rimozione li cancella)
 cp -avf /ctx/system_files/. /
@@ -775,6 +777,8 @@ systemctl --global enable tumas-sfondo-tema.service tumas-sfondo-tema.path
 # Orologio in ora locale se il PC ha Windows (vedi lo script).
 chmod 0755 /usr/libexec/tumas-orologio-windows
 systemctl enable tumas-orologio-windows.service
+chmod 0755 /usr/libexec/tumas-openh264
+systemctl enable tumas-openh264.timer
 
 # Aggiornamenti firmati: bootc accetta l'immagine di Tumas OS da ghcr solo con
 # una firma cosign valida della chiave pubblica del repository (cosign.pub).
@@ -1012,6 +1016,44 @@ test "$?" -eq 0
 grep -q '^Exec=tumas-benvenuto$' /etc/xdg/autostart/net.tumas.Benvenuto.desktop
 grep -q '^Exec=tumas-benvenuto --sempre$' /usr/share/applications/net.tumas.Benvenuto.desktop
 controlla_simboli
+
+# Il binario Cisco si scarica sul PC. Nell'immagine serve solo il segnaposto.
+errore_openh264() {
+    echo "ERRORE: $*" >&2
+    exit 1
+}
+if rpm -q openh264 >/dev/null; then
+    errore_openh264 "Il pacchetto openh264 è presente nell'immagine."
+fi
+if rpm -q mozilla-openh264 >/dev/null; then
+    errore_openh264 "Il pacchetto mozilla-openh264 è presente nell'immagine."
+fi
+rpm -q noopenh264 gstreamer1-plugin-openh264 >/dev/null ||
+    errore_openh264 "Manca il segnaposto OpenH264 o il plugin GStreamer."
+test -f "/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-$(rpm -E %fedora)-x86_64" ||
+    errore_openh264 "Chiave Fedora per OpenH264 assente."
+grep -rqs '^\[fedora-cisco-openh264\]' /usr/share/dnf5/repos.d /etc/yum.repos.d ||
+    errore_openh264 "Repository fedora-cisco-openh264 assente."
+test -x /usr/libexec/tumas-openh264 || errore_openh264 "Script tumas-openh264 assente o non eseguibile."
+for percorso in /usr/lib/systemd/system/tumas-openh264.service \
+    /usr/lib/systemd/system/tumas-openh264.timer \
+    /usr/share/polkit-1/actions/net.tumas.openh264.policy \
+    /etc/ld.so.conf.d/00-tumas-openh264.conf; do
+    test -f "$percorso" && test -r "$percorso" || errore_openh264 "File assente o illeggibile: $percorso"
+done
+test -s /usr/share/licenses/tumas-openh264/BINARY_LICENSE.txt ||
+    errore_openh264 "Testo della licenza binaria di OpenH264 assente o vuoto."
+
+# Registra il percorso in /var nella cache. Sul PC il caricatore userà la
+# libreria in /usr/lib64 finché quella scaricata in /var non sarà disponibile.
+install -d -m 0755 /var/lib/tumas/openh264/lib64
+install -m 0755 /usr/lib64/libopenh264.so.8 /var/lib/tumas/openh264/lib64/libopenh264.so.8
+ldconfig
+rm -rf /var/lib/tumas/openh264
+rmdir /var/lib/tumas 2>/dev/null || true
+ldconfig -p | grep -F '/var/lib/tumas/openh264/lib64/libopenh264.so.8' >/dev/null ||
+    errore_openh264 "La cache del caricatore non contiene la libreria OpenH264 in /var."
+test ! -e /var/lib/tumas/openh264 || errore_openh264 "La cartella del codec è rimasta nell'immagine."
 
 ### 11. Pulizia
 dnf5 clean all

@@ -1,0 +1,13 @@
+[Unit]
+Description=Scarica e verifica il codec OpenH264
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/tumas/openh264.disattivato
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tumas-openh264 auto
+TimeoutStartSec=300
+PrivateTmp=yes
+ProtectHome=yes
+# NoNewPrivileges è omessa per consentire a dnf5, rpmkeys e restorecon di operare.
