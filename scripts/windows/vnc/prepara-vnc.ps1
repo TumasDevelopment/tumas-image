@@ -1,12 +1,13 @@
 # Prepara la console VNC locale della VM di prova e i file delle password.
 # Genera le password senza stamparle.
-# -Vmx: predefinito vm\TumasOS-prova\TumasOS-prova.vmx accanto ai repository, come crea-vm-vmware.ps1.
+# Senza -Vmx cerca vm\TumasOS-prova*\TumasOS-prova*.vmx accanto ai repository.
+# Se trova una VM la usa, se non ne trova prepara solo le password.
+# Se trova piu' VM prepara le password, poi si ferma e chiede -Vmx.
 param([string]$Vmx, [int]$Porta = 5971)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $Vmx) {
     $radice = Split-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) -Parent
-    $Vmx = Join-Path $radice 'vm\TumasOS-prova\TumasOS-prova.vmx'
 }
 
 function New-Parola([int]$Lunghezza) {
@@ -60,7 +61,27 @@ foreach ($voce in @(@('vnc-password.txt', 8), @('vm-password.txt', 16))) {
 $parolaVnc = [System.IO.File]::ReadAllText((Join-Path $cartella 'vnc-password.txt')).Trim()
 
 # Con QEMU bastano i file delle password: la VM di VMware si configura solo se esiste.
-if (Test-Path -LiteralPath $Vmx) {
+if (-not $Vmx) {
+    $cartellaVm = Join-Path $radice 'vm'
+    $trovate = @(
+        Get-ChildItem -LiteralPath $cartellaVm -Directory -Force -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like 'TumasOS-prova*' } |
+            ForEach-Object {
+                Get-ChildItem -LiteralPath $_.FullName -File -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -like 'TumasOS-prova*.vmx' }
+            }
+    )
+    if ($trovate.Count -eq 1) {
+        $Vmx = $trovate[0].FullName
+        "VM trovata: $Vmx"
+    } elseif ($trovate.Count -eq 0) {
+        "VM di VMware non trovata in ${cartellaVm}: preparati solo i file delle password"
+    } else {
+        $nomi = $trovate.Name -join ', '
+        throw "Piu' VM di VMware trovate in ${cartellaVm}: $nomi. I file delle password sono pronti in %USERPROFILE%\.tumasos\. Passa -Vmx con il percorso del file .vmx."
+    }
+}
+if ($Vmx -and (Test-Path -LiteralPath $Vmx)) {
     $righe = @([System.IO.File]::ReadAllLines($Vmx) | Where-Object { $_ -notmatch '^\s*RemoteDisplay\.vnc\.' })
     $righe += 'RemoteDisplay.vnc.enabled = "TRUE"'
     $righe += 'RemoteDisplay.vnc.ip = "127.0.0.1"'
@@ -68,7 +89,7 @@ if (Test-Path -LiteralPath $Vmx) {
     $righe += "RemoteDisplay.vnc.password = `"$parolaVnc`""
     [System.IO.File]::WriteAllLines($Vmx, [string[]]$righe, $senzaBom)
     "VNC su 127.0.0.1:$Porta aggiunto a $Vmx"
-} else {
+} elseif ($Vmx) {
     "VM di VMware non trovata ($Vmx): preparati solo i file delle password"
 }
 '--- permessi della cartella'
