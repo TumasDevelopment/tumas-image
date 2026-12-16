@@ -1133,6 +1133,44 @@ La versione dell'immagine è 0.5.4.
 
 La correzione della schermata di accesso nera è descritta nella voce «Schermata di accesso nera con KDE Frameworks a metà» del giro 0.5.3.
 
+## Giro 0.5.5 (Fase 5, H.264, scanner e italiano)
+
+La versione dell'immagine è 0.5.5.
+
+Prove a mano su un PC reale o in una macchina virtuale.
+
+- **H.264**: il codec H.264 di Cisco (OpenH264) non è nell'immagine. Al primo
+  collegamento a Internet lo scarica da solo dal repository
+  `fedora-cisco-openh264`, dopo il controllo della firma dei pacchetti. Si
+  comanda con `tumas codec status`, `tumas codec enable`,
+  `tumas codec disable` e `tumas codec license`. Resta da provare: un video
+  H.264 in un programma dell'immagine e in Firefox dopo il primo
+  scaricamento, con il browser riaperto, poi la disattivazione e la
+  riattivazione.
+- **Scanner e italiano**: l'immagine include Skanpage per acquisire documenti
+  e i dizionari italiani di hunspell, hyphen e mythes. Resta da provare:
+  un'acquisizione con uno scanner di rete e una con uno USB, e il controllo
+  ortografico italiano in un programma che usa i dizionari di sistema.
+- **Controllo finale della ISO**: `scripts/windows/ritocca-iso.sh` estrae
+  `platform.py` da `images/product.img` con il nome scritto da GNU cpio,
+  senza il prefisso `./`, quindi il controllo finale non si ferma più.
+  Resta da provare: una ISO 0.5.5 costruita per intero, che deve arrivare
+  in fondo.
+- **Inventario dei codec**: `scripts/inventario-codec.sh` distingue il
+  decodificatore H.264 vero dal segnaposto `noopenh264`, controlla anche
+  MPEG-2 e i pacchetti `openh264` e `gstreamer1-plugin-openh264`. Resta da
+  provare: eseguirlo su un PC con grafica Intel e su uno con grafica AMD e
+  confrontare il risultato con [`docs/CODEC.md`](../CODEC.md).
+- **Palette in inglese**: `tumas-palette` accetta solo argomenti in inglese,
+  come `tumas theme`: `list`, `light`, `dark`, `auto` e `boot`. Le parole
+  italiane di prima non funzionano più. I messaggi sono in italiano o in
+  inglese secondo la lingua del sistema. Resta da provare:
+  `tumas-palette solarized dark` e `sudo tumas-palette boot solarized dark`
+  con riavvio.
+- **Base sempre aggiornata**: la costruzione dell'immagine si ferma se la
+  base di Fedora non si scarica, invece di usare la copia locale. Resta da
+  provare: una costruzione senza rete, che deve fermarsi con un errore.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

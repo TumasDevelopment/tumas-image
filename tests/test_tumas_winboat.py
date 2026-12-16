@@ -132,12 +132,13 @@ class TestTumasWinBoat(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 6], [
+        self.assertEqual(titoli[indice - 1:indice + 7], [
             "## Giro 0.4.5 (Fase 4, Tumas Migra)", TITOLO_GIRO,
             "## Giro 0.5.1 (Fase 5, accanto a Windows)",
             "## Giro 0.5.2 (Fase 5, Wine a 32 bit e OneDrive)",
             "## Giro 0.5.3 (Fase 5, codec)",
             "## Giro 0.5.4 (Fase 5, correzione KDE Frameworks)",
+            "## Giro 0.5.5 (Fase 5, H.264, scanner e italiano)",
             "## Ancora da correggere",
         ])
         sezione = documento.split(f"\n{TITOLO_GIRO}\n\n", 1)[1].split("\n## ", 1)[0]
@@ -164,21 +165,21 @@ class TestTumasWinBoat(unittest.TestCase):
         for prova, frammenti in zip(prove, attese):
             self.verifica_contenuto(prova, frammenti)
 
-    def test_versione_0_5_4(self):
+    def test_versione_0_5_5(self):
         for percorso, riga in (
-            ("image-template.env", 'VERSIONE_TUMAS="0.5.4"'),
-            ("Containerfile", "ARG VERSIONE_TUMAS=0.5.4"),
-            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.5.4}"'),
+            ("image-template.env", 'VERSIONE_TUMAS="0.5.5"'),
+            ("Containerfile", "ARG VERSIONE_TUMAS=0.5.5"),
+            ("build_files/build.sh", 'VERSIONE_TUMAS="${VERSIONE_TUMAS:-0.5.5}"'),
             ("scripts/windows/costruisci-iso.sh",
-             '# L\'etichetta vale per esempio "0.5.4.AAAAMMGG": versione e data della costruzione.'),
+             '# L\'etichetta vale per esempio "0.5.5.AAAAMMGG": versione e data della costruzione.'),
         ):
             with self.subTest(percorso=percorso):
                 contenuto = self.leggi(percorso)
                 self.assertIn(riga, contenuto.splitlines())
                 if percorso == "build_files/build.sh":
-                    self.assertNotRegex(contenuto, r"(?m)^VERSIONE_TUMAS=.*0\.5\.3")
+                    self.assertNotRegex(contenuto, r"(?m)^VERSIONE_TUMAS=.*0\.5\.4")
                 else:
-                    self.assertNotIn("0.5.3", contenuto)
+                    self.assertNotIn("0.5.4", contenuto)
         readme = self.leggi("README.md")
-        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.5\.4 Alpha"')
-        self.assertNotIn("0.5.3", readme)
+        self.assertRegex(readme, r'(?m)^- \*\*Identità\*\*: "Tumas OS 0\.5\.5 Alpha"')
+        self.assertNotIn("0.5.4", readme)
