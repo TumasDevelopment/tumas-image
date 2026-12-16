@@ -9,11 +9,11 @@ RADICE = Path(__file__).resolve().parents[1]
 GUIDA = RADICE / "docs/CODEC.md"
 SCRIPT = RADICE / "scripts/inventario-codec.sh"
 TITOLI = (
-    "## Cosa si riproduce già",
+    "## Cosa si riproduce",
+    "## H.264: il codec di Cisco",
+    "## Attivare e disattivare",
     "## Cosa manca",
-    "## Perché",
     "## Controllare un PC",
-    "## Decisione in sospeso",
 )
 TITOLI_SCRIPT = (
     "== Versione ==",
@@ -40,19 +40,45 @@ class TestGuidaCodec(unittest.TestCase):
         self.assertEqual(re.findall(r"(?m)^## .+$", self.guida), list(TITOLI))
 
     def test_formati_verificati(self):
-        sezione = self.corpo_sezione("## Cosa si riproduce già")
+        sezione = self.corpo_sezione("## Cosa si riproduce")
         self.assertCountEqual(re.findall(r"(?m)^- (.+)$", sezione), (
-            "AV1", "MPEG-2 video", "MPEG-4 parte 2", "VP8", "VP9", "AAC",
+            "AV1", "H.264 (Baseline, Main e High a 8 bit)",
+            "MPEG-2 video", "MPEG-4 parte 2", "VP8", "VP9", "AAC",
             "AC-3", "FLAC", "MP3", "Opus", "Vorbis",
         ))
-        self.assertNotRegex(sezione, r"(?i)H\.26[45]")
+        self.assertNotRegex(sezione, r"(?i)H\.265")
+
+    def test_h264_cisco(self):
+        sezione = self.corpo_sezione("## H.264: il codec di Cisco")
+        for voce in (
+            "Cisco", "fedora-cisco-openh264", "firma",
+            "https://www.openh264.org/BINARY_LICENSE.txt", "riavviare", "browser",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+        self.assertIn(
+            "OpenH264 Video Codec provided by Cisco Systems, Inc.",
+            sezione.splitlines(),
+        )
+
+    def test_attivare_disattivare(self):
+        sezione = self.corpo_sezione("## Attivare e disattivare")
+        for comando in (
+            "tumas codec status", "tumas codec enable",
+            "tumas codec disable", "tumas codec license",
+        ):
+            with self.subTest(comando=comando):
+                self.assertIn(comando, sezione)
 
     def test_codec_mancanti(self):
         sezione = self.corpo_sezione("## Cosa manca")
-        for voce in ("H.264", "H.265", "ffmpeg", "noopenh264", "GStreamer"):
+        for voce in ("H.265", "H.264", "High 10", "interlacciato", "Flatpak", "brevetti"):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
-        self.assertRegex(sezione, r"\bscript\b")
+        self.assertIn(
+            "https://docs.fedoraproject.org/en-US/quick-docs/fedora-and-software-patents/",
+            sezione,
+        )
 
     def test_fonte_fedora(self):
         self.assertIn(
@@ -66,11 +92,8 @@ class TestGuidaCodec(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
 
-    def test_decisione_in_sospeso(self):
-        sezione = self.corpo_sezione("## Decisione in sospeso")
-        for voce in ("legale", "H.264", "H.265"):
-            with self.subTest(voce=voce):
-                self.assertIn(voce, sezione)
+    def test_nessuna_decisione_in_sospeso(self):
+        self.assertNotIn("Decisione in sospeso", self.guida)
 
     def test_rimando_dalla_guida_al_sistema_installato(self):
         guida = (RADICE / "docs/GUIDA-SISTEMA-INSTALLATO.md").read_text(encoding="utf-8")

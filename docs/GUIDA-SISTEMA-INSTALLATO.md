@@ -103,8 +103,9 @@ sessione locale e attiva, la password non serve.
 
 ## Codec
 
-La [guida ai codec](CODEC.md) spiega quali formati si riproducono già su
-Tumas OS, quali mancano e come controllare il proprio PC.
+Tumas OS riproduce anche H.264. Il codec di Cisco si scarica al primo
+collegamento a Internet. La [guida ai codec](CODEC.md) spiega come attivarlo,
+disattivarlo e controllare il PC.
 
 ## Tumas Center
 

@@ -1,11 +1,11 @@
 # Guida ai codec
 
-## Cosa si riproduce già
+## Cosa si riproduce
 
-La prova dell'11/12/2026 sull'immagine Tumas OS 0.5.1 ha confermato che
-`ffmpeg` può decodificare questi formati.
+Tumas OS riproduce questi formati. Per H.264 serve il codec di Cisco.
 
 - AV1
+- H.264 (Baseline, Main e High a 8 bit)
 - MPEG-2 video
 - MPEG-4 parte 2
 - VP8
@@ -17,19 +17,38 @@ La prova dell'11/12/2026 sull'immagine Tumas OS 0.5.1 ha confermato che
 - Opus
 - Vorbis
 
+## H.264: il codec di Cisco
+
+Per via dei brevetti e delle condizioni di licenza, l'immagine di Tumas OS
+non include il codec H.264 di Cisco. La licenza richiede che il binario
+OpenH264 venga scaricato a parte sul tuo PC.
+
+Al primo collegamento a Internet, Tumas OS scarica automaticamente il codec
+dal repository `fedora-cisco-openh264` e ne controlla la firma.
+
+OpenH264 Video Codec provided by Cisco Systems, Inc.
+
+[Licenza del codec di Cisco](https://www.openh264.org/BINARY_LICENSE.txt)
+
+Dopo il primo scaricamento, occorre riavviare il browser e i programmi video
+aperti.
+
+## Attivare e disattivare
+
+- `tumas codec status` mostra lo stato del codec.
+- `tumas codec enable` chiede la password di amministratore per scaricare e
+  attivare il codec.
+- Puoi eseguire più volte `tumas codec disable`, anche senza Internet, per
+  disattivare il codec e rimuoverne la cartella.
+- `tumas codec license` mostra la licenza di Cisco.
+
 ## Cosa manca
 
-Nell'immagine provata `ffmpeg` non decodifica H.264 (AVC) e H.265 (HEVC).
-Il pacchetto `noopenh264` è un segnaposto senza decodificatore.
+- H.265 manca per via dei brevetti.
+- H.264 a 10 bit (High 10) non funziona.
+- La riproduzione di H.264 interlacciato non è garantita.
 
-Per GStreamer, controlla i decodificatori H.264 e H.265 con lo script
-`scripts/inventario-codec.sh`. La prova in macchina virtuale non ha
-verificato del tutto quali decodificatori sono disponibili.
-
-## Perché
-
-Fedora esclude i codec coperti da brevetti. Tumas OS parte da Fedora Kinoite
-e non aggiunge questi codec all'immagine.
+Le app Flatpak usano i codec del loro runtime.
 
 [Fedora e i brevetti sul software](https://docs.fedoraproject.org/en-US/quick-docs/fedora-and-software-patents/)
 
@@ -42,15 +61,9 @@ bash scripts/inventario-codec.sh
 ```
 
 Lo script è di sola lettura e non installa nulla. Mostra la versione del
-sistema, i pacchetti dei codec, i decodificatori di `ffmpeg` e le voci
-candidate di GStreamer. Cerca anche l'esito di `vainfo` per l'accelerazione
-video e controlla se `mozilla-openh264` è installato.
+sistema, i pacchetti dei codec e i decodificatori di `ffmpeg` e GStreamer.
+Mostra anche l'esito di `vainfo` per l'accelerazione video e indica se
+`mozilla-openh264` è installato.
 
 In una macchina virtuale `vainfo` può non funzionare. Per verificare
 l'accelerazione video serve un PC reale con grafica Intel o AMD.
-
-## Decisione in sospeso
-
-Il modo di aggiungere H.264 e H.265 sarà deciso con il legale. Fino a quel
-momento, questa guida non indica pacchetti, archivi di pacchetti o app da
-installare.
