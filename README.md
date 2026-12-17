@@ -165,6 +165,7 @@ regola dell'immagine.
 
 Per preparare il PC e installare Tumas OS, segui la guida [Installare accanto a Windows](docs/INSTALLARE-ACCANTO-A-WINDOWS.md).
 Per provare Tumas OS in una macchina virtuale, senza modificare il PC, segui la guida [Provare Tumas OS in una macchina virtuale o emulata](docs/MACCHINA-VIRTUALE.md).
+Per provare Tumas OS prima di installarlo e conoscere i problemi già noti, segui la [Guida per i tester](docs/GUIDA-TESTER.md) e leggi i [Problemi noti](docs/PROBLEMI-NOTI.md).
 
 Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
 Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.
@@ -201,6 +202,8 @@ Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
 | `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL), VM di prova in VMware Workstation e strumenti di prova QEMU e VNC |
 | `docs/INSTALLARE-ACCANTO-A-WINDOWS.md` | Guida per installare Tumas OS accanto a Windows |
 | `docs/MACCHINA-VIRTUALE.md` | Guida per provare la ISO x86_64 in una macchina virtuale o emulata |
+| `docs/GUIDA-TESTER.md` | Guida per chi prova la versione di prova di Tumas OS |
+| `docs/PROBLEMI-NOTI.md` | Problemi noti della versione 0.5.5 e cose non ancora provate |
 | `docs/windows/` | Riassunto del lavoro su Windows (`RIASSUNTO.md`) e cose rimaste da correggere (`DA-CORREGGERE.md`) |
 | `docs/arm/` | Appunti sulla variante ARM64 provata sul Mac (`APPUNTI-MAC.md`), sospesa fino alla 1.0 x86_64 |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
