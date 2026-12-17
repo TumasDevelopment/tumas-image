@@ -1133,6 +1133,10 @@ La versione dell'immagine è 0.5.4.
 
 La correzione della schermata di accesso nera è descritta nella voce «Schermata di accesso nera con KDE Frameworks a metà» del giro 0.5.3.
 
+**`/boot` da 3 GiB.** Il 15/12/2026 la ISO ufficiale 0.5.4 è stata
+provata in QEMU con l'installazione cifrata e il partizionamento automatico:
+`/boot` è di 3 GiB e ne sono usati 259 MB. Il sistema è regolare.
+
 ## Giro 0.5.5 (Fase 5, H.264, scanner e italiano)
 
 La versione dell'immagine è 0.5.5.
@@ -1191,23 +1195,15 @@ Le voci sono in ordine di importanza.
   - **da escludere**: una traduzione `.mo` modificata. La pagina compare
     prima della scelta della lingua, quindi resta in inglese.
 
-### Prova delle ISO 0.1 in VMware
+### Prova in VMware
 
-- **Cosa succede**: la ISO 0.1 e quelle dei due giri di correzioni sono
-  state provate solo in QEMU. In VMware è stata provata solo la ISO di
-  `main`.
-- **Perché**: VMware chiede l'UAC a ogni accensione (vedi "Gruppo
-  `__vmware__`" più sotto) e durante le prove notturne nessuno poteva
-  approvarlo.
-- **Stato**: sul PC di prova la VM è già creata con la ISO di `c4f0e08`
-  (primo giro), con `crea-vm-vmware.ps1 -Sostituisci`. Per il secondo giro
-  va ricreata con la ISO di `23889e0`.
-- **Cosa fare**:
-  1. Lanciare `crea-vm-vmware.ps1 -Iso <ISO> -Sostituisci -Avvia` con la ISO
-     più recente.
-  2. Ripetere le verifiche di RIASSUNTO.md, più quelle proprie di VMware:
-     open-vm-tools, risoluzione dello schermo e Secure Boot con le chiavi di
-     VMware.
+- **Verificato**: il 15/12/2026 una macchina VMware con la 0.5.4 è stata
+  avviata fino alla schermata di accesso. Il disco era convertito da QEMU ed
+  era arrivato con un aggiornamento dalla 0.1.10. Secure Boot, la grafica
+  SVGA3D e VMware Tools erano attivi.
+- **Resta da provare a mano**: l'installazione con Anaconda e il desktop, con
+  la ISO più recente, lanciando
+  `crea-vm-vmware.ps1 -Iso ISO -Sostituisci -Avvia`.
 
 ### Errori nel journal
 
@@ -1266,11 +1262,6 @@ Le voci sono in ordine di importanza.
     si può comunque segnalare il difetto a KDE;
   - per il resto, niente nell'immagine. Eventualmente contribuire le
     traduzioni a KDE e segnalare gli altri difetti.
-
-### /boot da 3 GiB nell'installazione automatica
-
-- Provare la prossima ISO in QEMU o VMware con il partizionamento automatico e
-  controllare con `lsblk` che la partizione `/boot` sia di circa 3 GiB.
 
 ## Appunti per il futuro
 

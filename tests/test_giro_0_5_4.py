@@ -26,5 +26,8 @@ class TestGiro054(unittest.TestCase):
             sezione.strip("\n"),
             "La versione dell'immagine è 0.5.4.\n\n"
             "La correzione della schermata di accesso nera è descritta nella voce "
-            "«Schermata di accesso nera con KDE Frameworks a metà» del giro 0.5.3.",
+            "«Schermata di accesso nera con KDE Frameworks a metà» del giro 0.5.3.\n\n"
+            "**`/boot` da 3 GiB.** Il 15/12/2026 la ISO ufficiale 0.5.4 è stata\n"
+            "provata in QEMU con l'installazione cifrata e il partizionamento automatico:\n"
+            "`/boot` è di 3 GiB e ne sono usati 259 MB. Il sistema è regolare.",
         )
