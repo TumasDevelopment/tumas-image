@@ -48,7 +48,7 @@ VOCI_PROVE = (
     "riavvio del browser", "Discover", ".exe", "doppio clic",
 )
 VOCI_PROBLEMI = (
-    "Welcome to Plasma Desktop", "Italiano (Italia)", "Íslenska", "0.5_5",
+    "Welcome to Plasma Desktop", "Italiano (Italia)", "Íslenska", "0.5_6",
     "Discover", "2 GiB", "3 GiB", "0.1.11", "0.5.3", "0.5.4", "H.265",
     "High 10", "interlacciato", "anti-cheat", "Adobe Creative Cloud",
     "Office", "WinBoat", "Podman", "USB", "NVIDIA", "x86_64", "ARM64",
@@ -85,7 +85,7 @@ class TestGuidaTester(unittest.TestCase):
 
     def test_versione_dei_problemi_noti(self):
         testa = self.problemi.split("\n## ", 1)[0]
-        self.assertIn("0.5.5", testa)
+        self.assertIn("0.5.6", testa)
 
     def test_elenco_delle_prove(self):
         sezione = self.corpo_sezione(self.guida, "## Cosa provare")

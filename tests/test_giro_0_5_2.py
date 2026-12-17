@@ -14,12 +14,13 @@ class TestGiro052(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 5], [
+        self.assertEqual(titoli[indice - 1:indice + 6], [
             "## Giro 0.5.1 (Fase 5, accanto a Windows)",
             TITOLO_GIRO,
             "## Giro 0.5.3 (Fase 5, codec)",
             "## Giro 0.5.4 (Fase 5, correzione KDE Frameworks)",
             "## Giro 0.5.5 (Fase 5, H.264, scanner e italiano)",
+            "## Giro 0.5.6 (Fase 5, accesso, guida dei tester e rapporto)",
             "## Ancora da correggere",
         ])
         sezione = documento.split(f"\n{TITOLO_GIRO}\n", 1)[1].split("\n## ", 1)[0]

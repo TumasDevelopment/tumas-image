@@ -1175,6 +1175,32 @@ Prove a mano su un PC reale o in una macchina virtuale.
   base di Fedora non si scarica, invece di usare la copia locale. Resta da
   provare: una costruzione senza rete, che deve fermarsi con un errore.
 
+## Giro 0.5.6 (Fase 5, accesso, guida dei tester e rapporto)
+
+La versione dell'immagine è 0.5.6.
+
+Prove a mano su un PC reale o in una macchina virtuale.
+
+- **Schermata di accesso**: lo sfondo segue la palette scelta con
+  `tumas-palette`. Il predefinito sta in
+  `/etc/plasmalogin.conf.d/10-tumas-it.conf` e lo sostituisce
+  `50-tumas-palette.conf`. Uno sfondo scelto dalle Impostazioni di Plasma
+  vince sempre. Resta da provare: lo sfondo dietro Plasma Setup al primo
+  avvio, con la ISO 0.5.6.
+- **Konsole**: conserva i colori del tema a ogni accesso
+  (`tumas-konsole-colori`). Resta da provare: più accessi di seguito su un PC
+  reale dopo un cambio di palette.
+- **Guida dei tester**: `docs/GUIDA-TESTER.md` elenca le prove e
+  `docs/PROBLEMI-NOTI.md` i problemi noti. Resta da provare: una prova
+  completa seguita da un tester con la sola guida.
+- **Rapporto per le segnalazioni**: `tumas report` salva in un file i dati
+  utili per una segnalazione. Resta da provare: il comando su un PC reale,
+  rileggendo il file prima di condividerlo.
+- **Pubblicazione su ghcr**: il controllo delle etichette nella CI
+  (`.github/workflows/build.yml`) viene ripetuto se il registro non risponde
+  subito con i valori nuovi. Resta da provare: una pubblicazione in cui il
+  primo controllo non riesce.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
