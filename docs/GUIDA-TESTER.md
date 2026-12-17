@@ -65,12 +65,18 @@ Se l'impronta non coincide, non usare la ISO: riscaricala.
 
 - [ ] Un programma si installa da Discover e si avvia.
 - [ ] Un file `.exe` semplice si apre con il doppio clic.
+- [ ] `tumas compat add vcredist` mostra le licenze, chiede conferma e termina
+      senza errori.
+- [ ] `tumas libs install gtk2` installa il gruppo e, dopo il riavvio,
+      `tumas libs` lo mostra come installato.
 
 ### Aggiornamento
 
 - [ ] `tumas update` installa l'aggiornamento.
 - [ ] Dopo il riavvio, `tumas version` mostra la versione nuova.
 - [ ] `tumas rollback` riporta alla versione precedente.
+- [ ] Con una libreria aggiunta, `tumas update` riesce e la libreria c'è ancora
+      dopo il riavvio.
 
 ## Come segnalare un problema
 

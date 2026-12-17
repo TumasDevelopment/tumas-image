@@ -16,10 +16,16 @@ di quella nuova durante un aggiornamento.
 
 Provato il 07/12/2026 in QEMU.
 
-`tumas update` esegue la stessa operazione di `sudo bootc upgrade`, mentre
-`tumas rollback` equivale a `sudo bootc rollback`. Entrambi passano da
-`tumasd`, chiedono la password di amministratore tramite polkit e hanno
-effetto dal riavvio successivo. `bootc` resta utilizzabile.
+`tumas update` aggiorna il sistema e `tumas rollback` equivale a
+`sudo bootc rollback`. Entrambi passano da `tumasd`, chiedono la password di
+amministratore tramite polkit e hanno effetto dal riavvio successivo.
+`bootc` resta utilizzabile.
+
+Senza pacchetti aggiunti, `tumas update` usa `bootc upgrade`, come
+`sudo bootc upgrade`. Con librerie o pacchetti aggiunti usa
+`rpm-ostree upgrade` e li conserva. In questo caso `sudo bootc upgrade` non
+funziona: usa `tumas update`. Se i pacchetti di Fedora sono più avanti
+dell'immagine, l'aggiornamento può fallire e il sistema resta com'è.
 
 ## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)
 
@@ -101,6 +107,37 @@ I comandi chiamano direttamente `flatpak`. Per installare e disinstallare
 serve l'autenticazione di amministratore. Per un utente `wheel` in una
 sessione locale e attiva, la password non serve.
 
+## Librerie su richiesta
+
+Le librerie non sono nell'immagine: si aggiungono solo su richiesta.
+
+```bash
+tumas libs [list]
+tumas libs install compat java
+tumas libs remove java
+```
+
+`tumas libs` e `tumas libs list` mostrano i gruppi disponibili e il loro
+stato. Con `install` e `remove` puoi indicare uno o più nomi della tabella.
+In `tumas libs install gtk2`, `gtk2` è il nome del gruppo. Il comando accetta
+solo i gruppi elencati qui.
+
+| Gruppo | A cosa serve | Su disco |
+| --- | --- | --- |
+| `compat` | AppImage e programmi Linux meno recenti | |
+| `python` | Strumenti per installare programmi Python | |
+| `java` | Java 25 | circa 240 MB |
+| `dotnet` | .NET 10 per programmi Linux | circa 80 MB |
+| `opencl` | Calcolo sulla scheda grafica con OpenCL | circa 220 MB |
+| `gtk2` | Programmi GTK 2 | |
+| `qt5` | Programmi Qt 5 | |
+| `windows` | Componenti aggiuntivi per programmi Windows | |
+
+Per l'installazione serve una connessione a Internet. I pacchetti vengono dai
+repository di Fedora. Installazione e rimozione richiedono l'autorizzazione di
+un amministratore e diventano effettive dopo il riavvio. `tumas update`
+conserva le librerie aggiunte.
+
 ## Codec
 
 Tumas OS riproduce anche H.264. Il codec di Cisco si scarica al primo
@@ -161,6 +198,18 @@ un file `.exe` o `.msi` apre «Esegui programma Windows» tramite
 Per i documenti sono disponibili i font Carlito e Caladea.
 Bottles, Steam e Heroic si installano solo da Flatpak con `tumas install`
 e non sono preinstallati. Usa `tumas search` per trovare l'ID dell'app.
+
+Per i componenti di Windows che mancano, usa `tumas compat add`. Da solo
+elenca i componenti disponibili. `tumas compat add vcredist dotnet` installa
+Visual C++ v14 Redistributable e .NET Desktop Runtime 10, nelle versioni x64
+e x86. I componenti si scaricano da Microsoft, dopo aver mostrato le licenze
+e chiesto conferma; `--accept-license` salta la domanda. Si lancia senza
+privilegi e vale per il prefisso di Wine di chi lo lancia. Chiudi e riapri i
+programmi Windows già aperti: non serve riavviare il PC. Tumas OS non
+distribuisce questi componenti. Per altri componenti, come DirectX 9 o i
+font, usa `winetricks`, che è nel gruppo `windows` di `tumas libs` e scarica
+anche da siti di terze parti. `dotnet` di `tumas libs` serve ai programmi
+Linux; `dotnet` di `tumas compat add` serve ai programmi Windows.
 
 La compatibilità non è garantita per anti-cheat a livello di kernel,
 Adobe Creative Cloud, Office recente, driver per Windows e alcuni sistemi

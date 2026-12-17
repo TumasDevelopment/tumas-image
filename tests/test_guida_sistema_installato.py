@@ -11,6 +11,7 @@ TITOLI = (
     '## Avviso "fstab has been modified" sui sistemi installati prima della 0.1.11',
     "## Verifica della firma degli aggiornamenti",
     "## Installare applicazioni",
+    "## Librerie su richiesta",
     "## Codec",
     "## Tumas Center",
     "## Tumas Benvenuto",
@@ -132,7 +133,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         )
         self.assertIsNotNone(voce_readme, "Voce Strumenti Tumas mancante")
         descrizione = " ".join(voce_readme.group().split())
-        center = self.corpo_sezione(self.guida, TITOLI[6])
+        center = self.corpo_sezione(self.guida, TITOLI[7])
 
         for voce in (
             "Tumas Center", "`tumas-center`", "menu delle applicazioni", "`tumas`", "polkit",
@@ -161,7 +162,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             inizio_benvenuto, -1, "Tumas Benvenuto mancante nella voce Strumenti Tumas",
         )
         benvenuto_readme = descrizione[inizio_benvenuto:]
-        benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[7]).split())
+        benvenuto = " ".join(self.corpo_sezione(self.guida, TITOLI[8]).split())
 
         for voce in (
             "Tumas Benvenuto", "`tumas-benvenuto`", "Plasma Setup",
@@ -386,3 +387,52 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
+
+    def test_guida_spiega_le_librerie_su_richiesta(self):
+        sezione = self.corpo_sezione(self.guida, "## Librerie su richiesta")
+        for gruppo in (
+            "compat", "python", "java", "dotnet",
+            "opencl", "gtk2", "qt5", "windows",
+        ):
+            with self.subTest(gruppo=gruppo):
+                self.assertIn(f"| `{gruppo}` |", sezione)
+        for voce in (
+            "tumas libs", "tumas libs install", "tumas libs remove",
+            "Internet", "repository di Fedora", "amministratore",
+            "dopo il riavvio", "tumas update", "conserva",
+            "non sono nell'immagine",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_guida_spiega_i_componenti_di_windows(self):
+        sezione = " ".join(
+            self.corpo_sezione(self.guida, "## Programmi Windows").split()
+        )
+        for voce in (
+            "`tumas compat add`", "`tumas compat add vcredist dotnet`",
+            "Visual C++ v14 Redistributable", ".NET Desktop Runtime 10",
+            "x64 e x86", "Microsoft", "licenze", "conferma",
+            "`--accept-license`", "senza privilegi", "prefisso di Wine",
+            "riapri i programmi Windows", "non serve riavviare il PC",
+            "Tumas OS non distribuisce", "`winetricks`",
+            "gruppo `windows` di `tumas libs`", "siti di terze parti",
+            "`dotnet` di `tumas libs`", "`dotnet` di `tumas compat add`",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_guida_spiega_gli_aggiornamenti_con_le_librerie(self):
+        sezione = " ".join(
+            self.corpo_sezione(self.guida, TITOLI[0]).split()
+        )
+        self.assertIn("rpm-ostree upgrade", sezione)
+        self.assertIn("bootc upgrade", sezione)
+        self.assertNotIn(
+            "esegue la stessa operazione di `sudo bootc upgrade`", sezione
+        )
+        self.assertIn("può fallire", sezione)
+        self.assertIn("resta com'è", sezione)
+        self.assertIn("tumas rollback", sezione)
+        self.assertIn("polkit", sezione)
+        self.assertIn("riavvio", sezione)

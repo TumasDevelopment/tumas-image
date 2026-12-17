@@ -122,6 +122,22 @@ class TestGuidaTester(unittest.TestCase):
         self.assertIn("non invia", sezione)
         self.assertIn("rileggi", sezione.lower())
 
+    def test_voci_nuove_su_librerie_e_componenti(self):
+        sezione = self.corpo_sezione(self.guida, "## Cosa provare")
+        programmi = sezione.split("\n### Programmi\n", 1)[1]
+        programmi = programmi.split("\n### ", 1)[0]
+        aggiornamento = sezione.split("\n### Aggiornamento\n", 1)[1]
+        aggiornamento = aggiornamento.split("\n### ", 1)[0]
+        for voce in (
+            "tumas compat add vcredist", "licenze", "conferma",
+            "tumas libs install gtk2", "dopo il riavvio", "tumas libs",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, programmi)
+        for voce in ("tumas update", "libreria", "dopo il riavvio"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, aggiornamento)
+
     def test_collegamenti_relativi(self):
         for documento, percorso in ((self.guida, GUIDA), (self.problemi, PROBLEMI)):
             for collegamento in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", documento):

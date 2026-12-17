@@ -77,6 +77,7 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   temi usa `tumas theme list`, `tumas theme set` e `tumas theme boot`.
   Per gli aggiornamenti usa `tumas update` e `tumas rollback`. Per le app
   Flatpak usa `tumas install`, `tumas remove`, `tumas list` e `tumas search`.
+  Per le librerie aggiuntive usa `tumas libs`.
   L'applicazione grafica Tumas Center è installata come `tumas-center` e si
   apre dal menu delle applicazioni. Ha le pagine Sistema, Aspetto,
   Aggiornamenti e Applicazioni. Usa il comando `tumas` e, quando serve,
@@ -103,6 +104,9 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   `tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode.
   `tumas compat list` mostra la lista curata in
   `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
+  `tumas compat add` installa i componenti di Windows che mancano, come
+  Visual C++ v14 Redistributable e .NET Desktop Runtime 10: si scaricano da
+  Microsoft e non sono nell'immagine.
 - **Reti Windows**: il client Samba e il supporto per la stampa condivisa
   permettono di aprire le cartelle dei PC Windows da Dolphin e di usare le
   loro stampanti condivise. Remmina si collega ai PC Windows con RDP.
