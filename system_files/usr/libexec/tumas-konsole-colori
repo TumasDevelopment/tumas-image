@@ -6,8 +6,10 @@
 # scelto nelle Impostazioni o con un tema globale.
 #
 # Ogni palette Tumas ha uno schema di Konsole con lo stesso nome dello schema
-# colori di Plasma (per esempio TumasFoundationChiaro). Qui si legge lo schema
-# in ~/.config/kdeglobals ([General] ColorScheme) e lo si mette nella copia
+# colori di Plasma (per esempio TumasFoundationChiaro). KConfig legge lo schema
+# ([General] ColorScheme) in ~/.config/kdeglobals e nei kdeglobals delle cartelle
+# di XDG_CONFIG_DIRS. Plasma scrive lo schema del tema globale in
+# ~/.config/kdedefaults/kdeglobals. Lo schema letto si mette nella copia
 # dell'utente del profilo, ~/.local/share/konsole/Tumas.profile, che per Konsole
 # prende il posto di quella di sistema. Del profilo cambia solo lo schema
 # colori: le altre impostazioni dell'utente restano.
@@ -28,6 +30,17 @@ globali=$config/kdeglobals
 profilo=$dati/konsole/Tumas.profile
 di_sistema=/usr/share/konsole/Tumas.profile
 predefinito=TumasITScuro
+
+# Plasma scrive lo schema del tema globale in ~/.config/kdedefaults/kdeglobals,
+# non in ~/.config/kdeglobals. startplasma mette quella cartella in testa a
+# XDG_CONFIG_DIRS, ma questo servizio parte con default.target, prima di
+# startplasma: senza questa riga kreadconfig6 non vedrebbe la chiave e userebbe
+# il predefinito.
+case ":${XDG_CONFIG_DIRS:=/etc/xdg}:" in
+    *":$config/kdedefaults:"*) ;;
+    *) XDG_CONFIG_DIRS=$config/kdedefaults:$XDG_CONFIG_DIRS ;;
+esac
+export XDG_CONFIG_DIRS
 
 leggi() { # file gruppo chiave
     [ -f "$1" ] || return 0

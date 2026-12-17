@@ -58,7 +58,29 @@ if scrittura:
     with percorso.open("w", encoding="utf-8") as file_ini:
         config.write(file_ini, space_around_delimiters=False)
 else:
-    print(config.get(opzioni.group, opzioni.key, fallback=""))
+    with open(os.environ["PROVA_REGISTRO_LETTURE"], "a", encoding="utf-8") as registro:
+        registro.write(json.dumps({
+            "file": str(opzioni.file),
+            "XDG_CONFIG_DIRS": os.environ.get("XDG_CONFIG_DIRS"),
+        }) + "\n")
+    valore = config.get(opzioni.group, opzioni.key, fallback=None)
+    if valore is None and opzioni.file.name == "kdeglobals":
+        for cartella in os.environ.get("XDG_CONFIG_DIRS", "").split(":"):
+            if not cartella:
+                continue
+            percorso_altro = (Path(cartella) / "kdeglobals").resolve()
+            if not percorso_altro.is_relative_to(Path(os.environ["PROVA_CARTELLA"])):
+                continue
+            if not percorso_altro.is_file():
+                continue
+            altro = configparser.ConfigParser(interpolation=None)
+            altro.optionxform = str
+            with percorso_altro.open(encoding="utf-8") as file_ini:
+                altro.read_file(file_ini)
+            valore = altro.get(opzioni.group, opzioni.key, fallback=None)
+            if valore is not None:
+                break
+    print(valore if valore is not None else "")
 """
 
 
@@ -129,8 +151,10 @@ class TestTumasKonsoleColori(unittest.TestCase):
         self.profilo.parent.mkdir(parents=True, exist_ok=True)
         self.profilo.write_text(contenuto, encoding="utf-8")
 
-    def avvia(self, *, errore_scrittura=0, traccia=False):
+    def avvia(self, *, errore_scrittura=0, traccia=False, xdg_config_dirs=None):
+        self.registro_letture = self.cartella / "letture.jsonl"
         self.registro.unlink(missing_ok=True)
+        self.registro_letture.unlink(missing_ok=True)
         ambiente = {
             "PATH": str(self.bin),
             "HOME": str(self.casa),
@@ -140,8 +164,11 @@ class TestTumasKonsoleColori(unittest.TestCase):
             "LC_ALL": "C",
             "PROVA_CARTELLA": str(self.cartella),
             "PROVA_REGISTRO": str(self.registro),
+            "PROVA_REGISTRO_LETTURE": str(self.registro_letture),
             "ESITO_KWRITECONFIG": str(errore_scrittura),
         }
+        if xdg_config_dirs is not None:
+            ambiente["XDG_CONFIG_DIRS"] = xdg_config_dirs
         argomenti = [str(self.bin / "bash")]
         if traccia:
             argomenti.append("-x")
@@ -199,6 +226,61 @@ class TestTumasKonsoleColori(unittest.TestCase):
                     self.globali.write_text(contenuto, encoding="utf-8")
                 self.avvia()
                 self.verifica_nessuna_copia()
+
+    def scrivi_kdedefaults(self, schema):
+        cartella = self.config / "kdedefaults"
+        cartella.mkdir()
+        (cartella / "kdeglobals").write_text(f"[General]\nColorScheme={schema}\n", encoding="utf-8")
+        return cartella
+
+    def verifica_xdg_config_dirs(self, atteso):
+        self.assertTrue(self.registro_letture.is_file(), self.diagnostica)
+        letture = [json.loads(riga) for riga in self.registro_letture.read_text(encoding="utf-8").splitlines()]
+        globali = [lettura["XDG_CONFIG_DIRS"] for lettura in letture if lettura["file"] == str(self.globali)]
+        self.assertEqual(globali, [atteso], self.diagnostica)
+
+    def test_schema_in_kdedefaults_con_xdg_config_dirs_assente_o_vuota(self):
+        self.globali.write_text("[General]\nName=Tumas\n", encoding="utf-8")
+        kdedefaults = self.scrivi_kdedefaults(PALETTE)
+        for argomenti in ({}, {"xdg_config_dirs": ""}):
+            with self.subTest(**argomenti):
+                self.profilo.unlink(missing_ok=True)
+                self.avvia(**argomenti)
+                self.verifica_xdg_config_dirs(f"{kdedefaults}:/etc/xdg")
+                self.verifica_profilo(PALETTE, PROFILO_SISTEMA)
+                self.verifica_scrittura(PALETTE)
+
+    def test_schema_nei_globali_utente_precede_kdedefaults(self):
+        self.scrivi_globali(PALETTE)
+        self.scrivi_kdedefaults(PREDEFINITO)
+        self.avvia()
+        self.verifica_profilo(PALETTE, PROFILO_SISTEMA)
+        self.verifica_scrittura(PALETTE)
+
+    def test_kdedefaults_in_testa_o_gia_presente_in_xdg_config_dirs(self):
+        self.globali.write_text("[General]\nName=Tumas\n", encoding="utf-8")
+        kdedefaults = self.scrivi_kdedefaults(PALETTE)
+        altro = self.cartella / "altro"
+        altro.mkdir()
+        (altro / "kdeglobals").write_text(f"[General]\nColorScheme={PREDEFINITO}\n", encoding="utf-8")
+        casi = (
+            (f"{kdedefaults}:/etc/xdg", f"{kdedefaults}:/etc/xdg"),
+            (f"/etc/xdg:{kdedefaults}:{altro}", f"/etc/xdg:{kdedefaults}:{altro}"),
+            (str(altro), f"{kdedefaults}:{altro}"),
+        )
+        for valore, atteso in casi:
+            with self.subTest(xdg_config_dirs=valore):
+                self.profilo.unlink(missing_ok=True)
+                self.avvia(xdg_config_dirs=valore)
+                self.verifica_xdg_config_dirs(atteso)
+                self.verifica_profilo(PALETTE, PROFILO_SISTEMA)
+                self.verifica_scrittura(PALETTE)
+
+    def test_kdedefaults_assente_usa_il_predefinito(self):
+        self.globali.write_text("[General]\nName=Tumas\n", encoding="utf-8")
+        esito = self.avvia(xdg_config_dirs=f"{self.config / 'kdedefaults'}:/etc/xdg")
+        self.assertEqual(esito.stdout, f"Konsole: schema {PREDEFINITO} (profilo di sistema)\n")
+        self.verifica_nessuna_copia()
 
     def test_profilo_utente_cambia_solo_lo_schema(self):
         self.crea_profilo_utente()
