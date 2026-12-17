@@ -226,7 +226,25 @@ jobs:
           command -v skopeo || { sudo apt-get update && sudo apt-get install -y skopeo; }
           for tag in ${ALIAS_TAGS}; do
             skopeo copy --preserve-digests docker://${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST} docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}
-            if [[ "$(skopeo inspect --raw docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag} | sha256sum | cut -d' ' -f1)" != "${DIGEST#sha256:}" ]]; then
+            attese=(5 10 15 20 25)
+            for tentativo in 1 2 3 4 5 6; do
+              if impronta=$(skopeo inspect --raw docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag} | sha256sum | cut -d' ' -f1); then
+                letto=1
+                if [[ "${impronta}" == "${DIGEST#sha256:}" ]]; then
+                  break
+                fi
+              else
+                letto=0
+              fi
+              if (( tentativo < 6 )); then
+                sleep "${attese[tentativo-1]}"
+              fi
+            done
+            if (( ! letto )); then
+              echo "ERRORE: ${tag} non è leggibile nel registro" >&2
+              exit 1
+            fi
+            if [[ "${impronta}" != "${DIGEST#sha256:}" ]]; then
               echo "ERRORE: ${tag} ha un digest diverso da quello firmato" >&2
               exit 1
             fi

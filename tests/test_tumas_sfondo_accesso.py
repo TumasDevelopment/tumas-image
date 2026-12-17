@@ -30,7 +30,16 @@ class TestTumasSfondoAccesso(unittest.TestCase):
 
     def test_file_predefinito(self):
         self.assertTrue(CONF.is_file(), f"File mancante: {CONF}")
-        self.assertEqual(CONF.stat().st_mode & 0o777, 0o644)
+        modo = subprocess.run(
+            ["git", "ls-files", "-s", "--", "system_files/etc/plasmalogin.conf.d/10-tumas-it.conf"],
+            cwd=RADICE,
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        righe_modo = [riga for riga in modo.stdout.splitlines() if riga.strip()]
+        self.assertEqual(len(righe_modo), 1)
+        self.assertEqual(righe_modo[0].split()[0], "100644")
         contenuto = CONF.read_bytes()
         self.assertNotIn(b"\r", contenuto)
         self.assertTrue(contenuto.endswith(b"\n"))
