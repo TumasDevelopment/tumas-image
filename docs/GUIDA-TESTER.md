@@ -88,8 +88,31 @@ Includi sempre:
 
 ## Raccogliere le informazioni tecniche
 
-Questi comandi sono di sola lettura: non cambiano il sistema. Copia quello che
-stampano e allegalo alla segnalazione.
+Prima di tutto, da utente normale e senza `sudo`, esegui:
+
+```bash
+tumas report
+```
+
+Il comando prepara il file `tumas-report-AAAAMMGG-HHMMSS.txt` nella cartella
+Home e stampa il percorso. Il file va allegato alla segnalazione. Il comando
+non cambia il sistema e non invia nulla: funziona anche senza rete.
+
+Il file contiene la versione, lo stato dell'immagine, l'hardware, il codec
+H.264, lo spazio su disco, i servizi falliti, gli arresti anomali e gli
+errori dell'avvio attuale e di quello precedente.
+
+Per un altro percorso usa `tumas report --output FILE`; un file già esistente
+non viene sovrascritto.
+
+Apri e rileggi il file prima di mandarlo. I nomi del PC e dell'utente,
+gli indirizzi e i nomi delle reti vengono sostituiti in automatico con
+segnaposto come `<user>`, `<host>`, `<ip>`, `<mac>`, `<email>` e `<network>`,
+ma qualcosa può sfuggire: togli quello che non vuoi condividere.
+Non mandare mai password o passphrase.
+
+Se `tumas report` non c'è (versione vecchia) o non riesce, usa questi comandi
+di sola lettura:
 
 ```bash
 tumas status
@@ -103,9 +126,9 @@ Per un blocco avvenuto al riavvio precedente:
 journalctl -b -1 -p err --no-pager
 ```
 
-Il journal può contenere il nome del PC, il nome utente e i nomi delle reti.
-Rileggilo prima di mandarlo e togli quello che non vuoi condividere. Non mandare
-mai password o passphrase.
+L'uscita di questi comandi NON è oscurata: può contenere il nome del PC,
+il nome utente e i nomi delle reti. Rileggila prima di mandarla e togli
+quello che non vuoi condividere. Non mandare mai password o passphrase.
 
 ## Se il sistema non parte
 

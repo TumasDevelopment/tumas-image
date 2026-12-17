@@ -33,6 +33,7 @@ COMANDI = (
     "tumas version",
     "tumas rollback",
     "tumas status",
+    "tumas report",
     "systemctl --failed",
     "journalctl -b -p err --no-pager",
     "journalctl -b -1 -p err --no-pager",
@@ -109,6 +110,17 @@ class TestGuidaTester(unittest.TestCase):
         for voce in ("nome del PC", "nome utente", "reti", "password", "passphrase"):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
+
+    def test_report_prima_dei_comandi(self):
+        sezione = self.corpo_sezione(
+            self.guida, "## Raccogliere le informazioni tecniche"
+        )
+        self.assertIn("tumas report", sezione)
+        self.assertLess(
+            sezione.index("tumas report"), sezione.index("systemctl --failed")
+        )
+        self.assertIn("non invia", sezione)
+        self.assertIn("rileggi", sezione.lower())
 
     def test_collegamenti_relativi(self):
         for documento, percorso in ((self.guida, GUIDA), (self.problemi, PROBLEMI)):
