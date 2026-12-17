@@ -518,16 +518,24 @@ cat > /usr/share/kde-settings/kde-profile/default/xdg/ksplashrc << 'EOF'
 Engine=KSplashQML
 Theme=org.tumas.tumasit.desktop
 EOF
-# Sfondo della schermata di accesso (plasma-login-manager, che lo mostra anche
-# dietro Plasma Setup al primo avvio) e del blocco schermo: erano quelli di
-# Fedora. Diventa l'immagine scura di Tumas IT.
+# Lo sfondo della schermata di accesso appare anche dietro Plasma Setup al
+# primo avvio. Il predefinito in /etc/plasmalogin.conf.d/10-tumas-it.conf
+# viene letto prima di 50-tumas-palette.conf, che può così sostituirlo.
+# Lasciare le immagini fuori da defaults.conf, che viene letto dopo entrambi.
+# Per il blocco schermo usare l'immagine scura di Tumas IT.
 SFONDO=/usr/share/wallpapers/TumasIT/contents/images_dark/3840x2160.png
 test -f "$SFONDO"
-for f in /usr/lib/plasmalogin/defaults.conf \
-         /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc; do
-    sed -i -E "s#^(Image|PreviewImage)=.*#\1=file://${SFONDO}#" "$f"
-    grep -q "^Image=file://${SFONDO}$" "$f"
-done
+sed -i -E "s#^(Image|PreviewImage)=.*#\1=file://${SFONDO}#" \
+    /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc
+grep -q "^Image=file://${SFONDO}$" \
+    /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc
+sed -i -E '/^(Image|PreviewImage)=/d' /usr/lib/plasmalogin/defaults.conf
+if grep -qE '^(Image|PreviewImage)=' /usr/lib/plasmalogin/defaults.conf; then
+    printf 'ERRORE: /usr/lib/plasmalogin/defaults.conf contiene ancora Image o PreviewImage\n' >&2
+    exit 1
+fi
+grep -Fxq "Image=file://${SFONDO}" /etc/plasmalogin.conf.d/10-tumas-it.conf
+grep -Fxq "PreviewImage=file://${SFONDO}" /etc/plasmalogin.conf.d/10-tumas-it.conf
 # Sfondo di ripiego dei temi di Plasma ("Next", di KDE).
 for f in $(grep -l '^defaultWallpaperTheme=' /usr/share/plasma/desktoptheme/*/plasmarc); do
     sed -i 's/^defaultWallpaperTheme=.*/defaultWallpaperTheme=TumasIT/' "$f"
