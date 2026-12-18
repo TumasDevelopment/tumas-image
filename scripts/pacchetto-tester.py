@@ -137,8 +137,11 @@ class Markdown:
                 grassetto = numero if grassetto is None else None
             elif token["etichetta"]:
                 etichetta, valore = self.in_linea(token["etichetta"], numero, link=False)
-                href = self.collegamento(token["destinazione"], numero)
+                destinazione = token["destinazione"]
+                href = self.collegamento(destinazione, numero)
                 html.append(f'<a href="{escape(href)}">{etichetta}</a>' if href and link else etichetta)
+                if valore != destinazione and re.match(r"https://[^/?#\\]+", destinazione, re.IGNORECASE):
+                    valore += f" ({destinazione})"
                 piano.append(valore)
             elif token["url"] and link:
                 href = simbolo.rstrip(".,;:!?")

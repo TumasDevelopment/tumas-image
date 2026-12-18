@@ -343,6 +343,21 @@ class PacchettoTester(unittest.TestCase):
                           "<p>Altro paragrafo &amp; &lt;ip&gt;.</p>", "<code>** &lt;script&gt;</code>"):
             self.assertIn(frammento, html)
 
+    def test_indirizzi_dei_collegamenti_esterni_nel_modulo(self):
+        testo = self.file["MODULO-SEGNALAZIONE.txt"].decode("utf-8")
+        self.assertIn("Tumas Link (https://link.tumas.net)", testo)
+
+        radice, docs, uscita = self.finto()
+        (docs / "MODULO-SEGNALAZIONE.md").write_text(
+            "# Modulo\n\n[Sito](https://esempio.invalid/pagina)\n\n"
+            "[https://esempio.invalid](https://esempio.invalid)\n", encoding="utf-8")
+        esito = esegui(radice, uscita)
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+        testo = (uscita / NOME / "MODULO-SEGNALAZIONE.txt").read_text(encoding="utf-8")
+        self.assertEqual(testo,
+                         "Modulo\n\nSito (https://esempio.invalid/pagina)\n\n"
+                         "https://esempio.invalid\n")
+
     def test_ripristino_dopo_rinomina_fallita(self):
         radice, _, uscita = self.finto()
         guasto = """
