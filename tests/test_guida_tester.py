@@ -7,6 +7,7 @@ from urllib.parse import unquote, urlsplit
 RADICE = Path(__file__).resolve().parents[1]
 GUIDA = RADICE / "docs/GUIDA-TESTER.md"
 PROBLEMI = RADICE / "docs/PROBLEMI-NOTI.md"
+MODULO = RADICE / "docs/MODULO-SEGNALAZIONE.md"
 README = RADICE / "README.md"
 TITOLI_GUIDA = (
     "## Prima di iniziare",
@@ -15,8 +16,16 @@ TITOLI_GUIDA = (
     "## Come segnalare un problema",
     "## Raccogliere le informazioni tecniche",
     "## Se il sistema non parte",
+    "## Smettere di provare",
 )
 TITOLI_PROBLEMI = ("## Non ancora provato",)
+TITOLI_MODULO = (
+    "## Dati del PC",
+    "## Il problema",
+    "## Gravità",
+    "## Allegati",
+    "## Prima di inviare",
+)
 GRUPPI_PROVE = (
     "### Installazione",
     "### Primo avvio",
@@ -65,10 +74,11 @@ def collegamenti_http(testo):
 
 class TestGuidaTester(unittest.TestCase):
     def setUp(self):
-        for percorso in (GUIDA, PROBLEMI):
+        for percorso in (GUIDA, PROBLEMI, MODULO):
             self.assertTrue(percorso.is_file(), f"Documento mancante: {percorso.name}")
         self.guida = GUIDA.read_text(encoding="utf-8")
         self.problemi = PROBLEMI.read_text(encoding="utf-8")
+        self.modulo = MODULO.read_text(encoding="utf-8")
 
     def corpo_sezione(self, documento, titolo):
         _, intestazione, corpo = documento.partition(f"\n{titolo}\n")
@@ -138,8 +148,78 @@ class TestGuidaTester(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, aggiornamento)
 
+    def test_rimando_al_modulo_di_segnalazione(self):
+        sezione = self.corpo_sezione(self.guida, "## Come segnalare un problema")
+        self.assertIn(
+            "[modulo di segnalazione](MODULO-SEGNALAZIONE.md)", sezione
+        )
+        self.assertIn("[Problemi noti](PROBLEMI-NOTI.md)", sezione)
+        self.assertIn("Scrivi alla persona che ti ha dato la ISO", sezione)
+        for voce in (
+            "tumas version", "modello del PC", "scheda grafica",
+            "cosa stavi facendo", "cosa ti aspettavi", "cosa è successo",
+            "se succede sempre", "una foto dello schermo",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_installazione_accanto_a_windows(self):
+        prova = self.corpo_sezione(self.guida, "## Cosa provare")
+        installazione = prova.split("\n### Installazione\n", 1)[1]
+        installazione = installazione.split("\n### ", 1)[0]
+        for voce in (
+            "Installazione accanto a Windows",
+            "Windows che parte ancora dopo",
+            "`controlla-pc.ps1`",
+            "esito che corrisponde al PC",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, installazione)
+        prima = self.corpo_sezione(self.guida, "## Prima di iniziare")
+        for voce in ("non è ancora stata provata", "PC di prova", "BitLocker"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, prima)
+
+    def test_smettere_di_provare(self):
+        sezione = self.corpo_sezione(self.guida, "## Smettere di provare")
+        for voce in (
+            "copia su un disco esterno", "Dolphin",
+            "accanto a Windows", "non è ancora", "descritta",
+            "Non cancellare partizioni",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_modulo_di_segnalazione(self):
+        self.assertRegex(self.modulo, r"\A# Modulo di segnalazione\n")
+        self.assertEqual(
+            re.findall(r"(?m)^## .+$", self.modulo), list(TITOLI_MODULO)
+        )
+        self.assertEqual(self.modulo.count("- [ ] "), 9)
+        for voce in (
+            "`tumas version`", "Modello del PC", "Processore",
+            "Scheda grafica", "da solo", "accanto a Windows",
+            "macchina virtuale", "Disco cifrato",
+            "Cosa stavo facendo", "Cosa mi aspettavo", "Cosa è successo",
+            "Passi per ripeterlo", "sempre / a volte / una volta sola",
+            "Perdita di dati", "Windows non parte più",
+            "Il sistema non si avvia o non si installa",
+            "Una funzione non va", "Difetto estetico o testo sbagliato",
+            "senza tentare riparazioni",
+            "`tumas report`", "Foto dello schermo",
+            "Ho riletto il report", "password", "passphrase",
+            "chiave di ripristino BitLocker",
+            "[Problemi noti](PROBLEMI-NOTI.md)",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, self.modulo)
+
     def test_collegamenti_relativi(self):
-        for documento, percorso in ((self.guida, GUIDA), (self.problemi, PROBLEMI)):
+        for documento, percorso in (
+            (self.guida, GUIDA),
+            (self.problemi, PROBLEMI),
+            (self.modulo, MODULO),
+        ):
             for collegamento in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", documento):
                 url = urlsplit(collegamento)
                 if url.scheme or url.netloc:
@@ -159,6 +239,8 @@ class TestGuidaTester(unittest.TestCase):
             "[Problemi noti](docs/PROBLEMI-NOTI.md)",
             "| `docs/GUIDA-TESTER.md` |",
             "| `docs/PROBLEMI-NOTI.md` |",
+            "| `docs/MODULO-SEGNALAZIONE.md` |",
+            "[modulo di segnalazione](docs/MODULO-SEGNALAZIONE.md)",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, readme)
@@ -175,10 +257,14 @@ class TestGuidaTester(unittest.TestCase):
     def test_nessun_indirizzo(self):
         consentiti = set()
         for percorso in (RADICE / "docs").rglob("*.md"):
-            if percorso in (GUIDA, PROBLEMI):
+            if percorso in (GUIDA, PROBLEMI, MODULO):
                 continue
             consentiti |= collegamenti_http(percorso.read_text(encoding="utf-8"))
-        for documento, percorso in ((self.guida, GUIDA), (self.problemi, PROBLEMI)):
+        for documento, percorso in (
+            (self.guida, GUIDA),
+            (self.problemi, PROBLEMI),
+            (self.modulo, MODULO),
+        ):
             for collegamento in collegamenti_http(documento):
                 with self.subTest(documento=percorso.name, collegamento=collegamento):
                     self.assertIn(collegamento, consentiti)

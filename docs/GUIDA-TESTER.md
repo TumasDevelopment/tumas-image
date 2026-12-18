@@ -7,6 +7,9 @@ Tumas OS è in versione di prova: non è un sistema finito.
 - Fai una copia dei tuoi dati prima di cominciare.
 - Usa un PC di prova o una macchina virtuale. Non usare l'unico PC con cui
   lavori.
+- L'installazione accanto a un Windows vero non è ancora stata provata:
+  falla solo su un PC di prova, con una copia dei dati e la chiave di
+  ripristino BitLocker salvata altrove.
 - Serve un PC x86_64, con processore Intel o AMD, che avvia in modalità UEFI.
 - Le schede NVIDIA usano il driver libero. Il driver proprietario non c'è.
 
@@ -34,6 +37,8 @@ Se l'impronta non coincide, non usare la ISO: riscaricala.
 - [ ] Installazione senza la cifratura del disco.
 - [ ] Nella passphrase del disco cifrato, la tastiera italiana scrive i
       caratteri giusti.
+- [ ] Installazione accanto a Windows, con Windows che parte ancora dopo.
+- [ ] `controlla-pc.ps1` dà un esito che corrisponde al PC.
 
 ### Primo avvio
 
@@ -80,7 +85,13 @@ Se l'impronta non coincide, non usare la ISO: riscaricala.
 
 ## Come segnalare un problema
 
+Per segnalare un problema, compila il
+[modulo di segnalazione](MODULO-SEGNALAZIONE.md): una copia per ogni
+problema.
+
 Scrivi alla persona che ti ha dato la ISO. Un canale pubblico non c'è ancora.
+
+Prima di segnalare, controlla i [Problemi noti](PROBLEMI-NOTI.md).
 
 Includi sempre:
 
@@ -146,3 +157,11 @@ Se dopo l'accesso lo schermo resta bloccato o nero, passa a una console di
 testo con `Ctrl+Alt+F3`, accedi con nome utente e password, raccogli le
 informazioni della sezione «Raccogliere le informazioni tecniche» e torna al
 desktop con `Ctrl+Alt+F1` o `Ctrl+Alt+F2`.
+
+## Smettere di provare
+
+Prima di smettere, copia su un disco esterno i file che ti servono, per
+esempio con Dolphin.
+
+La rimozione di Tumas OS installato accanto a Windows non è ancora
+descritta. Non cancellare partizioni: chiedi prima a chi ti ha dato la ISO.

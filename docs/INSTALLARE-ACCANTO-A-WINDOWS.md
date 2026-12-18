@@ -12,15 +12,26 @@
 
 ## Controllare il PC
 
-Apri PowerShell come amministratore ed esegui il comando dalla cartella del
-repository.
+Se hai il pacchetto per i tester, apri PowerShell come amministratore, vai
+nella cartella del pacchetto estratto ed esegui:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File strumenti\controlla-pc.ps1
+```
+
+Se hai il repository, apri PowerShell come amministratore ed esegui il comando
+dalla cartella del repository:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\controlla-pc.ps1
 ```
 
+`-ExecutionPolicy Bypass` vale solo per quell'esecuzione: non cambia le
+impostazioni di PowerShell.
+
 Lo script legge le informazioni del PC senza cambiare nulla. Per leggerne
-l'aiuto, usa `Get-Help .\scripts\windows\controlla-pc.ps1 -Full`.
+l'aiuto, usa `Get-Help .\strumenti\controlla-pc.ps1 -Full` dal pacchetto o
+`Get-Help .\scripts\windows\controlla-pc.ps1 -Full` dal repository.
 
 Leggi l'esito di ogni controllo.
 

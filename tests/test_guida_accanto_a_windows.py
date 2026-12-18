@@ -38,6 +38,19 @@ class TestGuidaAccantoAWindows(unittest.TestCase):
             testo, r"\*\*Se l'installatore [^.!?]*propone di recuperare spazio, fermati"
         )
 
+    def test_comandi_del_pacchetto_e_del_repository(self):
+        sezione = self.guida.split("\n## Controllare il PC\n", 1)[1]
+        sezione = sezione.split("\n## ", 1)[0]
+        for voce in (
+            "strumenti\\controlla-pc.ps1",
+            "scripts\\windows\\controlla-pc.ps1",
+            "Get-Help .\\strumenti\\controlla-pc.ps1 -Full",
+            "Get-Help .\\scripts\\windows\\controlla-pc.ps1 -Full",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+        self.assertIn("solo per quell'esecuzione", sezione)
+
     def test_collegamenti_locali_e_ancore(self):
         collegamenti = re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", self.guida)
         for ancora in ("dual-boot-con-windows", "copiare-i-file-da-windows-tumas-migra"):

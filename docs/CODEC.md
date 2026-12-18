@@ -54,7 +54,14 @@ Le app Flatpak usano i codec del loro runtime.
 
 ## Controllare un PC
 
-Esegui questo comando dalla cartella del repository.
+Se hai il pacchetto per i tester, apri un terminale nella cartella del
+pacchetto estratto ed esegui:
+
+```bash
+bash strumenti/inventario-codec.sh
+```
+
+Se hai il repository, esegui questo comando dalla cartella del repository:
 
 ```bash
 bash scripts/inventario-codec.sh

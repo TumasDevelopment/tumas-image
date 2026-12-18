@@ -92,6 +92,15 @@ class TestGuidaCodec(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
 
+    def test_comandi_del_pacchetto_e_del_repository(self):
+        sezione = self.corpo_sezione("## Controllare un PC")
+        for voce in (
+            "bash strumenti/inventario-codec.sh",
+            "bash scripts/inventario-codec.sh",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
     def test_nessuna_decisione_in_sospeso(self):
         self.assertNotIn("Decisione in sospeso", self.guida)
 

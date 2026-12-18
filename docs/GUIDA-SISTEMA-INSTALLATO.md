@@ -162,8 +162,7 @@ Ha quattro pagine.
 
 Tumas Center usa il comando `tumas`. Le operazioni che lo richiedono passano
 da `tumasd` e polkit chiede la password di amministratore quando serve.
-Per i dettagli, vedi il README del repository `tumas-strumenti` e
-`docs/DA-PROVARE.md`, sezione «Tumas Center».
+Per i dettagli dei comandi, usa `tumas --help` e `tumas COMANDO --help`.
 
 ## Tumas Benvenuto
 
@@ -184,9 +183,8 @@ Nella sessione di Plasma Setup resta inattiva. Tumas Benvenuto si riapre dalla
 voce di menu «Benvenuto in Tumas OS» del menu delle applicazioni.
 
 Tumas Benvenuto gira senza privilegi e usa il comando `tumas`. Per Flatpak,
-polkit chiede la password di amministratore quando serve. Per i dettagli, vedi
-il README del repository `tumas-strumenti` e `docs/DA-PROVARE.md`, sezione
-«Tumas Benvenuto».
+polkit chiede la password di amministratore quando serve.
+Per i dettagli dei comandi, usa `tumas --help` e `tumas COMANDO --help`.
 
 ## Programmi Windows
 

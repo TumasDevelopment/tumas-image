@@ -145,7 +145,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
                 self.assertIn(pagina, descrizione)
                 self.assertIn(f"- **{pagina}**", center)
         self.assertIn("menu delle applicazioni", " ".join(center.split()))
-        for voce in ("`tumas`", "polkit", "docs/DA-PROVARE.md"):
+        for voce in ("`tumas`", "polkit", "`tumas --help`"):
             with self.subTest(voce=voce):
                 self.assertIn(voce, center)
 
@@ -172,7 +172,7 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, benvenuto_readme)
                 self.assertIn(voce, benvenuto)
-        self.assertIn("docs/DA-PROVARE.md", benvenuto)
+        self.assertIn("`tumas --help`", benvenuto)
         self.assertIn("polkit", benvenuto)
 
     def test_da_correggere_ha_il_giro_0_3(self):
@@ -436,3 +436,12 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertIn("tumas rollback", sezione)
         self.assertIn("polkit", sezione)
         self.assertIn("riavvio", sezione)
+
+    def test_nessun_rimando_ai_repository(self):
+        self.assertNotIn("tumas-strumenti", self.guida)
+        self.assertNotIn("DA-PROVARE.md", self.guida)
+        for titolo in ("## Tumas Center", "## Tumas Benvenuto"):
+            with self.subTest(titolo=titolo):
+                sezione = self.corpo_sezione(self.guida, titolo)
+                self.assertIn("`tumas --help`", sezione)
+                self.assertIn("`tumas COMANDO --help`", sezione)
