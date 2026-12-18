@@ -20,6 +20,9 @@ Per installarlo accanto a Windows, segui la guida
 
 ## Controllare la ISO
 
+La ISO si scarica da https://iso.tumas.net con il nome utente e la password
+personali che hai ricevuto da chi ti ha invitato. Non darli ad altre persone.
+
 Accanto alla ISO c'è un file con estensione `.sha256` che contiene l'impronta
 del file.
 
@@ -89,7 +92,13 @@ Per segnalare un problema, compila il
 [modulo di segnalazione](MODULO-SEGNALAZIONE.md): una copia per ogni
 problema.
 
-Scrivi alla persona che ti ha dato la ISO. Un canale pubblico non c'è ancora.
+Le segnalazioni si fanno su [Tumas Link](https://link.tumas.net). Iscriviti
+con il nome «Tester Tumas OS Alpha [nome.cognome]»: al posto di nome e
+cognome scrivi i tuoi, in minuscolo e separati da un punto. Manda lì il
+modulo compilato con gli allegati.
+
+Scrivi alla persona che ti ha dato la ISO, se non riesci ad accedere a
+Tumas Link.
 
 Prima di segnalare, controlla i [Problemi noti](PROBLEMI-NOTI.md).
 

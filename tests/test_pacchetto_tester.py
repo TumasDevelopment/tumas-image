@@ -218,6 +218,7 @@ class PacchettoTester(unittest.TestCase):
         indice = self.pagine["LEGGIMI.html"]
         self.assertIn(f"Tumas OS {VERSIONE}", "".join(indice.titolo))
         self.assertIn(VERSIONE, "".join(indice.testo))
+        self.assertIn("Tumas Link", "".join(indice.testo))
         pagine = {f"{p.stem}.html" for p in self.fonti}
         prime = [f"{guida}.html" for guida in GUIDE if f"{guida}.html" in pagine]
         altre = sorted(pagine - set(prime), key=lambda nome: ("".join(self.pagine[nome].titolo).casefold(), nome))

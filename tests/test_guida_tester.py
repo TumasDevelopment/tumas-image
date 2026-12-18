@@ -148,6 +148,11 @@ class TestGuidaTester(unittest.TestCase):
             with self.subTest(voce=voce):
                 self.assertIn(voce, aggiornamento)
 
+    def test_controllare_la_iso(self):
+        sezione = self.corpo_sezione(self.guida, "## Controllare la ISO")
+        self.assertIn("https://iso.tumas.net", sezione)
+        self.assertIn("personali", sezione)
+
     def test_rimando_al_modulo_di_segnalazione(self):
         sezione = self.corpo_sezione(self.guida, "## Come segnalare un problema")
         self.assertIn(
@@ -155,6 +160,10 @@ class TestGuidaTester(unittest.TestCase):
         )
         self.assertIn("[Problemi noti](PROBLEMI-NOTI.md)", sezione)
         self.assertIn("Scrivi alla persona che ti ha dato la ISO", sezione)
+        self.assertIn("Tumas Link", sezione)
+        self.assertIn("https://link.tumas.net", sezione)
+        self.assertIn("Tester Tumas OS Alpha [nome.cognome]", sezione)
+        self.assertNotIn("Un canale pubblico non c'è ancora", sezione)
         for voce in (
             "tumas version", "modello del PC", "scheda grafica",
             "cosa stavi facendo", "cosa ti aspettavi", "cosa è successo",
@@ -195,7 +204,10 @@ class TestGuidaTester(unittest.TestCase):
         self.assertEqual(
             re.findall(r"(?m)^## .+$", self.modulo), list(TITOLI_MODULO)
         )
-        self.assertEqual(self.modulo.count("- [ ] "), 9)
+        self.assertEqual(self.modulo.count("- [ ] "), 10)
+        self.assertIn("Ho fatto l'iscrizione a Tumas Link come", self.modulo)
+        self.assertIn("«Tester Tumas OS Alpha [nome.cognome]»", self.modulo)
+        self.assertIn("https://link.tumas.net", self.modulo)
         for voce in (
             "`tumas version`", "Modello del PC", "Processore",
             "Scheda grafica", "da solo", "accanto a Windows",
@@ -241,6 +253,7 @@ class TestGuidaTester(unittest.TestCase):
             "| `docs/PROBLEMI-NOTI.md` |",
             "| `docs/MODULO-SEGNALAZIONE.md` |",
             "[modulo di segnalazione](docs/MODULO-SEGNALAZIONE.md)",
+            "Tumas Link",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, readme)
@@ -260,6 +273,12 @@ class TestGuidaTester(unittest.TestCase):
             if percorso in (GUIDA, PROBLEMI, MODULO):
                 continue
             consentiti |= collegamenti_http(percorso.read_text(encoding="utf-8"))
+        consentiti |= {
+            "https://link.tumas.net",
+            "https://link.tumas.net/",
+            "https://iso.tumas.net",
+            "https://iso.tumas.net/",
+        }
         for documento, percorso in (
             (self.guida, GUIDA),
             (self.problemi, PROBLEMI),

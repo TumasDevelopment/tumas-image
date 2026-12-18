@@ -347,7 +347,9 @@ def documenti_html(radice, versione):
     titolo = f"Tumas OS {versione} – Pacchetto per i tester"
     file["LEGGIMI.html"] = pagina(
         titolo, f"<h1>{escape(titolo)}</h1>\n<p>Qui trovi guide, strumenti e licenza.</p>\n"
-        f"<p>Comincia dalla guida per i tester.</p>\n<ul>\n{link}\n</ul>", indice=True
+        f"<p>Comincia dalla guida per i tester.</p>\n"
+        f"<p>I problemi si segnalano su Tumas Link, come spiega la guida "
+        f"per i tester.</p>\n<ul>\n{link}\n</ul>", indice=True
     ).encode("utf-8")
     return file
 

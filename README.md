@@ -169,7 +169,7 @@ regola dell'immagine.
 
 Per preparare il PC e installare Tumas OS, segui la guida [Installare accanto a Windows](docs/INSTALLARE-ACCANTO-A-WINDOWS.md).
 Per provare Tumas OS in una macchina virtuale, senza modificare il PC, segui la guida [Provare Tumas OS in una macchina virtuale o emulata](docs/MACCHINA-VIRTUALE.md).
-Per provare Tumas OS prima di installarlo e conoscere i problemi già noti, segui la [Guida per i tester](docs/GUIDA-TESTER.md) e leggi i [Problemi noti](docs/PROBLEMI-NOTI.md). Per segnalare un problema, compila il [modulo di segnalazione](docs/MODULO-SEGNALAZIONE.md).
+Per provare Tumas OS prima di installarlo e conoscere i problemi già noti, segui la [Guida per i tester](docs/GUIDA-TESTER.md) e leggi i [Problemi noti](docs/PROBLEMI-NOTI.md). Per segnalare un problema, compila il [modulo di segnalazione](docs/MODULO-SEGNALAZIONE.md). Le segnalazioni si fanno su Tumas Link.
 
 Prima di installare Tumas OS, salva la chiave di ripristino BitLocker.
 Windows può chiederla dopo modifiche all'avvio. Lascia Secure Boot attivo.

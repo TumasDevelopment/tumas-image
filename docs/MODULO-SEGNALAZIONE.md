@@ -3,6 +3,8 @@
 Copia questo modulo in un file di testo o stampalo. Compila una copia per
 ogni problema e allega i file che hai raccolto.
 
+Manda il modulo compilato su [Tumas Link](https://link.tumas.net).
+
 ## Dati del PC
 
 - Versione, dall'uscita di `tumas version`:
@@ -37,6 +39,8 @@ Scegli una sola casella.
 
 ## Prima di inviare
 
+- [ ] Ho fatto l'iscrizione a Tumas Link come
+      «Tester Tumas OS Alpha [nome.cognome]».
 - [ ] Ho riletto il report.
 - [ ] Non ci sono password, passphrase, chiave di ripristino BitLocker o
       altri dati che non voglio condividere.
