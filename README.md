@@ -203,6 +203,7 @@ Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
 | `scripts/prepara-grafica.sh` | Copia `../tumas-artwork` in `./artwork` (solo i file salvati nel repository) |
 | `scripts/costruisci-vm.sh` | Costruzione ARM sul Mac e disco qcow2 da 25 GiB per UTM |
 | `scripts/crea-vm-utm.applescript` | Crea in UTM la macchina virtuale con quel disco |
+| `scripts/pacchetto-tester.py` | Raccoglie guide in HTML, `LEGGIMI`, strumenti e licenza per i tester in una cartella e in uno ZIP |
 | `scripts/windows/` | ISO x86_64 costruita su Windows (in WSL), VM di prova in VMware Workstation e strumenti di prova QEMU e VNC |
 | `docs/INSTALLARE-ACCANTO-A-WINDOWS.md` | Guida per installare Tumas OS accanto a Windows |
 | `docs/MACCHINA-VIRTUALE.md` | Guida per provare la ISO x86_64 in una macchina virtuale o emulata |
@@ -213,6 +214,8 @@ Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
 | `docs/arm/` | Appunti sulla variante ARM64 provata sul Mac (`APPUNTI-MAC.md`), sospesa fino alla 1.0 x86_64 |
 | `.gitattributes` | Fine riga LF per tutti i file di testo: gli script bash devono arrivare in WSL senza CRLF |
 | `cosign.pub` | Chiave pubblica per verificare le immagini firmate |
+
+Crea il pacchetto per i tester con `python3 scripts/pacchetto-tester.py --versione VERSIONE --uscita output/tester`.
 
 ## Provare Tumas OS sul Mac
 
