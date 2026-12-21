@@ -5,6 +5,7 @@ import io
 from itertools import chain
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 from typing import NamedTuple
@@ -12,6 +13,7 @@ from typing import NamedTuple
 
 NESSUNO = "(none)"
 COMANDO_RPM = r"rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\t%{ARCH}\t%{LICENSE}\t%{SOURCERPM}\t%{VENDOR}\n'"
+LICENZE_GPL_MPL = re.compile(r"(?<![A-Za-z])(?:[AL]?GPL|MPL)", re.IGNORECASE | re.ASCII)
 
 
 class Pacchetto(NamedTuple):
@@ -89,8 +91,7 @@ def riepilogo(pacchetti, ignorati, numero_srpm):
         testo_markdown(f"- {p.nome} {p.versione} (SRPM: {p.srpm}, licenza: {p.licenza})")
         for p in pacchetti if p.srpm == NESSUNO or p.licenza in ("", NESSUNO)
     )
-    licenze = (p.licenza.upper() for p in pacchetti)
-    numero_gpl_mpl = sum("GPL" in licenza or "MPL" in licenza for licenza in licenze)
+    numero_gpl_mpl = sum(bool(LICENZE_GPL_MPL.search(p.licenza)) for p in pacchetti)
 
     return "\n".join([
         "# Elenco di pacchetti e sorgenti", "",

@@ -95,6 +95,32 @@ class ElencoSorgenti(unittest.TestCase):
         self.assertIn("Il conteggio è una ricerca nel testo e non un parere legale.", riepilogo)
         self.assertEqual(riepilogo.count("- Nessuno.\n"), 2)
 
+    def test_licenze_gpl_mpl_solo_se_la_sigla_comincia_li(self):
+        licenze = (
+            "GPL-2.0-or-later",
+            "gpl-2.0-or-later",
+            "LGPLv2+",
+            "AGPL-3.0-only",
+            "MPL-2.0",
+            "MPLv1.1",
+            "LicenseRef-Callaway-LGPLv2+",
+            "(GPL-3.0-or-later OR MIT)",
+            "(MPL-2.0 OR GPL-2.0-only)",
+            "HPND-Pbmplus",
+            "LicenseRef-BSD-3-Clause-Clear-WITH-AdditionRef-AOMPL-1.0",
+            "LicenseRef-BSD-3-Clause-Clear-WITH-AdditionRef-AOMPL-1.0",
+            "MIT",
+        )
+        ingresso = "".join(
+            f"p{numero}\t1-1\tnoarch\t{licenza}\tcomune.src.rpm\tFedora Project\n"
+            for numero, licenza in enumerate(licenze)
+        )
+        esito = self.da_file(ingresso)
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+        riepilogo = self.riepilogo()
+        self.assertIn("9 pacchetti nominano GPL, LGPL, AGPL o MPL.", riepilogo)
+        self.assertIn("Il conteggio è una ricerca nel testo e non un parere legale.", riepilogo)
+
     def test_srpm_o_licenza_mancanti(self):
         casi = (("a", "MIT", "(none)"), ("b", "", "b.src.rpm"), ("c", "(none)", "c.src.rpm"))
         ingresso = "".join(f"{nome}\t1-1\tnoarch\t{licenza}\t{srpm}\tFedora Project\n"
