@@ -295,12 +295,11 @@ Se il criterio di esecuzione di PowerShell blocca gli script, lanciali così: `p
 
 - **`build.yml`**:
   - costruisce l'immagine x86_64 a ogni modifica su `main` e in ogni pull request;
-  - **non pubblica nulla** finché i repository sono privati;
-  - per pubblicare su GHCR, con rechunk e firma, imposta la variabile del
-    repository `PUBBLICA_IMMAGINE` a `true`.
+  - su `main` pubblica l'immagine su GHCR, con rechunk e firma, se la variabile
+    del repository `PUBBLICA_IMMAGINE` vale `true`;
+  - nelle pull request **non pubblica nulla**.
 - **`build-disk.yml`**: disattivato. Verrà adattato per creare la ISO x86_64 su
-  richiesta e caricarla su Cloudflare R2 (download da tumas.net) quando il bucket
-  sarà pronto.
+  richiesta. I file ISO si distribuiscono solo da tumas.net, non da GHCR.
 
 **Segreti del repository:**
 
@@ -315,5 +314,5 @@ gli utenti dovranno fidarsi di una chiave nuova.
 
 ## Licenza
 
-Apache-2.0, come il modello di partenza (vedi `LICENSE`). Loghi e grafica hanno
-le loro condizioni, descritte in `tumas-artwork`.
+Apache-2.0, come il modello di partenza (vedi `LICENSE`). La grafica è GPL-3.0 e
+i loghi sono marchi di Tumas: le condizioni sono descritte in `tumas-artwork`.

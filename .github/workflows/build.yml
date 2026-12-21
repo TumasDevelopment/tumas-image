@@ -1,10 +1,9 @@
 ---
 # Costruisce l'immagine di Tumas OS (x86_64) a ogni modifica, per verificarla.
 #
-# Finché i repository sono privati (fino alla 1.0) l'immagine NON viene
-# pubblicata: lo spazio gratuito per i pacchetti privati di GitHub è troppo
-# piccolo. Rechunk, pubblicazione su GHCR e firma con cosign partono solo se
-# la variabile del repository PUBBLICA_IMMAGINE vale "true".
+# Rechunk, pubblicazione su GHCR e firma con cosign partono solo su main e solo
+# se la variabile del repository PUBBLICA_IMMAGINE vale "true". Le pull request
+# costruiscono l'immagine ma non pubblicano nulla.
 # La costruzione quotidiana del modello originale è disattivata.
 #
 # Segreti usati:
@@ -46,7 +45,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # La grafica sta in un repository privato separato: la legge con una
+      # La grafica sta in un repository separato: la legge con una
       # deploy key in sola lettura e la mette in ./artwork per il Containerfile.
       - name: Checkout tumas-artwork
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
