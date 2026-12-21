@@ -6,7 +6,7 @@ Usa questa guida per provare la ISO x86_64 di Tumas OS in una macchina
 virtuale o emulata, senza installare il sistema sul PC.
 
 - Procurati la ISO x86_64 di Tumas OS.
-- Scegli un programma per macchine virtuali, come QEMU, UTM o VMware Workstation.
+- Scegli un programma per macchine virtuali, come QEMU, VirtualBox, Hyper-V, UTM o VMware Workstation.
 - Verifica che il processore sia compatibile con il programma e la modalità scelti.
 
 Crea una macchina virtuale, collega la ISO come CD/DVD e avvia la macchina.
@@ -29,6 +29,8 @@ Emulare significa che QEMU traduce le istruzioni x86_64 in istruzioni della CPU 
 | Piattaforma | Come si esegue | Cosa aspettarsi | Provato |
 | --- | --- | --- | --- |
 | PC Windows o Linux x86_64 | Su Linux, QEMU con KVM o in emulazione. Su Windows, VMware Workstation o QEMU con WHPX. | Veloce con la virtualizzazione, come una macchina virtuale normale. Il JIT non serve. L'emulazione su Linux è molto più lenta. | Provati QEMU 11.1.3 con KVM e in emulazione su Linux e VMware Workstation su Windows. QEMU con WHPX non provato. |
+| PC Windows o Linux x86_64 con VirtualBox | VirtualBox, con EFI attivo. | Non provato. | Non provato. |
+| PC Windows con Hyper-V | Hyper-V, con una macchina di seconda generazione. | Non provato. Se l'avvio protetto rifiuta la ISO, scegli il modello «Autorità di certificazione UEFI Microsoft». | Non provato. |
 | Mac Intel | QEMU con Hypervisor.framework, per esempio UTM in modalità **Virtualize**. | Veloce. Il JIT non serve. | Non provato. |
 | Mac Apple Silicon | UTM con **Emulate** e architettura **x86_64**. | Lento perché la ISO x86_64 è emulata. Prestazioni non misurate su ARM. | Non provato. |
 | Windows su ARM | QEMU con TCG. | Lento perché la ISO x86_64 è emulata. Prestazioni non misurate su ARM. | Non provato. |
@@ -94,6 +96,19 @@ Il comando è un esempio. Le misure usavano `-display egl-headless`, quindi
 - Usa tastiera e mouse USB per interagire con la macchina virtuale.
   `usb-tablet` muove il puntatore in modo assoluto.
 
+## VirtualBox e Hyper-V
+
+I componenti per l'ospite sono già nell'immagine: non serve installare le
+Guest Additions.
+
+In VirtualBox attiva EFI nella macchina virtuale. In Hyper-V usa una macchina
+di seconda generazione; se l'avvio protetto rifiuta la ISO, scegli il modello
+«Autorità di certificazione UEFI Microsoft».
+
+Come negli altri esempi, assegna 4 processori e 8 GB di memoria.
+
+Nessuno dei due è stato provato.
+
 ## UTM su Mac Apple Silicon
 
 Questa configurazione non è stata provata.
@@ -144,7 +159,8 @@ Apri un terminale dentro Tumas OS ed esegui `systemd-detect-virt`.
 ## Cosa è stato provato
 
 - Provato QEMU 11.1.3 su Linux x86_64 con KVM e in emulazione, e VMware Workstation su Windows.
-- Non provati QEMU con WHPX, Mac Intel, Mac Apple Silicon con UTM, Windows su ARM,
-  iPhone e iPad e `-display gtk,gl=on`. Nessuna misura su un processore ARM.
+- Non provati QEMU con WHPX, VirtualBox, Hyper-V, Mac Intel, Mac Apple Silicon
+  con UTM, Windows su ARM, iPhone e iPad e `-display gtk,gl=on`. Nessuna misura
+  su un processore ARM.
 - Le misure riguardano avvio, calcolo, cifratura e desktop.
 - Non abbiamo provato tutte le combinazioni di hardware e software.

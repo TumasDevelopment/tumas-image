@@ -897,6 +897,14 @@ for percorso in /usr/share/hunspell/it_IT.dic /usr/share/hunspell/it_IT.aff \
     fi
 done
 
+# Verifica i componenti per firmware, stampa, scanner, accessibilità e macchine virtuali.
+if ! rpm -q fwupd fwupd-efi plasma-discover; then echo "ERRORE: mancano pacchetti per il firmware del PC" >&2; exit 1; fi
+if [[ ! -f /usr/lib64/qt6/plugins/discover/fwupd-backend.so ]]; then echo "ERRORE: manca il backend fwupd per il firmware di Discover" >&2; exit 1; fi
+if ! rpm -q cups cups-filters ipp-usb gutenprint-cups hplip plasma-print-manager; then echo "ERRORE: mancano pacchetti per le stampanti" >&2; exit 1; fi
+if ! rpm -q sane-backends sane-airscan; then echo "ERRORE: mancano pacchetti per gli scanner" >&2; exit 1; fi
+if ! rpm -q orca speech-dispatcher speech-dispatcher-espeak-ng espeak-ng brltty; then echo "ERRORE: mancano pacchetti per l'accessibilità" >&2; exit 1; fi
+if ! rpm -q open-vm-tools open-vm-tools-desktop virtualbox-guest-additions hyperv-daemons qemu-guest-agent spice-vdagent; then echo "ERRORE: mancano pacchetti per le macchine virtuali" >&2; exit 1; fi
+
 # Le unità Samba devono essere installate e solo lo stato esatto "enabled" indica l'abilitazione.
 for unita in smb.service nmb.service; do
     if [[ ! -f "/usr/lib/systemd/system/$unita" ]]; then echo "ERRORE: manca $unita" >&2; exit 1; fi
