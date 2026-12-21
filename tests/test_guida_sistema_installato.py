@@ -20,8 +20,11 @@ TITOLI = (
     "## Dual boot con Windows",
     "## Copiare i file da Windows (Tumas Migra)",
     "## Reti Windows",
+    "## Stampanti",
     "## Scanner",
     "## Controllo ortografico",
+    "## Firmware del PC",
+    "## Accessibilità",
 )
 TITOLO_GIRO_COMPAT = "## Giro 0.4.1 (Fase 4, Wine e programmi Windows)"
 TITOLO_GIRO_GIOCHI = "## Giro 0.4.2 (Fase 4, giochi e NTSYNC)"
@@ -74,6 +77,61 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
     def test_intestazioni_in_ordine(self):
         intestazioni = re.findall(r"^## .+$", self.guida, re.MULTILINE)
         self.assertEqual(intestazioni, list(TITOLI))
+
+    def test_sezioni_firmware_stampanti_accessibilita_una_volta_e_in_ordine(self):
+        intestazioni = re.findall(r"(?m)^## .+$", self.guida)
+        for titolo in ("## Stampanti", "## Firmware del PC", "## Accessibilità"):
+            with self.subTest(titolo=titolo):
+                self.assertEqual(intestazioni.count(titolo), 1)
+
+        ordine = (
+            "## Stampanti", "## Scanner", "## Controllo ortografico",
+            "## Firmware del PC", "## Accessibilità",
+        )
+        for prima, dopo in zip(ordine, ordine[1:]):
+            with self.subTest(prima=prima, dopo=dopo):
+                self.assertLess(intestazioni.index(prima), intestazioni.index(dopo))
+
+    def test_guida_spiega_il_firmware(self):
+        sezione = " ".join(self.corpo_sezione(self.guida, "## Firmware del PC").split())
+        for voce in (
+            "fwupd", "LVFS", "Discover", "`fwupdmgr get-devices`",
+            "`fwupdmgr refresh`", "`fwupdmgr get-updates`", "`fwupdmgr update`",
+            "Non tutti i produttori pubblicano su LVFS", "istruzioni del produttore del PC",
+            "salva i dati importanti", "collega l'alimentatore", "non spegnere il PC",
+            "BitLocker", "chiave di ripristino",
+            "`tumas update` aggiorna il sistema, non il firmware.",
+            "`tumas rollback` non riporta indietro il firmware.",
+            "I comandi di lettura sono stati provati in una macchina virtuale; nessun aggiornamento di firmware è stato provato su un PC reale.",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_guida_spiega_le_stampanti(self):
+        sezione = " ".join(self.corpo_sezione(self.guida, "## Stampanti").split())
+        for voce in (
+            "Impostazioni di sistema", "Stampanti", "«Aggiungi…»",
+            "`ipp://INDIRIZZO/ipp/print`", "IPP Everywhere", "AirPrint",
+            "non hanno bisogno di un driver", "HPLIP", "Gutenprint",
+            "Il primo utente, che è amministratore, aggiunge e toglie una stampante senza password.",
+            "Reti Windows", "Cartelle e stampanti di altri PC",
+            "Non è stato provato con una stampante vera.",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
+
+    def test_guida_spiega_l_accessibilita(self):
+        sezione = " ".join(self.corpo_sezione(self.guida, "## Accessibilità").split())
+        for voce in (
+            "Accessibilità", "zoom", "lente d'ingrandimento", "Meta+Ctrl", "rotella",
+            "tasti modificatori", "filtri tastiera", "navigazione con mouse",
+            "clic temporizzato", "correzione del daltonismo", "inversione dei colori",
+            "Orca", "espeak-ng", "«Abilita il lettore dello schermo»", "Meta+Alt+S",
+            "Tumas Alto Contrasto", "Colori", "«Mostra tastiera su schermo»",
+            "Orca si avvia e si ferma in una macchina virtuale, ma la qualità della voce non è stata ascoltata e non c'è stata una prova con persone che usano un lettore dello schermo ogni giorno.",
+        ):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, sezione)
 
     def test_comando_fstab_identico_alla_voce_di_riferimento(self):
         riferimento = (RADICE / "docs/windows/DA-CORREGGERE.md").read_bytes()

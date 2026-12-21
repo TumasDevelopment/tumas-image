@@ -417,6 +417,24 @@ Per uscire dal dominio esegui `sudo realm leave`.
 
 L'operazione è manuale. La versione guidata è prevista nella PRO.
 
+## Stampanti
+
+Apri Impostazioni di sistema, scegli Stampanti e fai clic su «Aggiungi…»:
+compare l'elenco delle stampanti trovate. Se la tua non c'è, puoi scrivere
+l'indirizzo, per esempio `ipp://INDIRIZZO/ipp/print`.
+
+Le stampanti recenti di rete o USB con IPP (IPP Everywhere, AirPrint) di solito
+non hanno bisogno di un driver. Per molti modelli HP e per i modelli più vecchi
+sono inclusi HPLIP e Gutenprint.
+
+Il primo utente, che è amministratore, aggiunge e toglie una stampante senza
+password.
+
+Per le stampanti condivise da un PC Windows vedi la sezione «Reti Windows»,
+sottosezione «Cartelle e stampanti di altri PC».
+
+Non è stato provato con una stampante vera.
+
 ## Scanner
 
 Tumas OS include Skanpage, l'applicazione per acquisire documenti e immagini.
@@ -436,3 +454,49 @@ sinonimi sono già nel sistema. Non serve installare nulla.
 I programmi che usano i dizionari di sistema, cioè hunspell per il controllo
 ortografico, hyphen per la sillabazione e mythes per i sinonimi, trovano
 l'italiano già disponibile.
+
+## Firmware del PC
+
+Tumas OS include fwupd, che usa il catalogo LVFS. Discover mostra gli
+aggiornamenti del firmware insieme agli altri.
+
+Dal terminale puoi usare questi comandi:
+
+- `fwupdmgr get-devices` mostra i componenti riconosciuti;
+- `fwupdmgr refresh` scarica il catalogo;
+- `fwupdmgr get-updates` mostra gli aggiornamenti disponibili;
+- `fwupdmgr update` li installa.
+
+Non tutti i produttori pubblicano su LVFS. Se non compare nulla, segui le
+istruzioni del produttore del PC.
+
+Prima di aggiornare salva i dati importanti, collega l'alimentatore e non
+spegnere il PC durante l'operazione. Se sul PC c'è anche Windows con BitLocker,
+tieni a portata di mano la chiave di ripristino: un cambio di firmware può
+farla chiedere.
+
+`tumas update` aggiorna il sistema, non il firmware. `tumas rollback` non
+riporta indietro il firmware.
+
+I comandi di lettura sono stati provati in una macchina virtuale; nessun
+aggiornamento di firmware è stato provato su un PC reale.
+
+## Accessibilità
+
+In Impostazioni di sistema, la pagina Accessibilità raccoglie lo zoom e la
+lente d'ingrandimento (Meta+Ctrl e rotella), i tasti modificatori, i filtri
+tastiera, la navigazione con mouse, il clic temporizzato, il lettore dello
+schermo, la correzione del daltonismo e l'inversione dei colori.
+
+Il lettore dello schermo è Orca, con la voce italiana di espeak-ng. Si accende
+da «Abilita il lettore dello schermo» o con Meta+Alt+S.
+
+Gli schemi di colori Tumas Alto Contrasto, chiaro e scuro, si scelgono in
+Impostazioni di sistema > Colori.
+
+La schermata di accesso ha la tastiera su schermo: si attiva con «Mostra
+tastiera su schermo».
+
+Orca si avvia e si ferma in una macchina virtuale, ma la qualità della voce non
+è stata ascoltata e non c'è stata una prova con persone che usano un lettore
+dello schermo ogni giorno.

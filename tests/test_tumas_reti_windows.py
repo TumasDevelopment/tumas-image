@@ -87,9 +87,10 @@ class TestTumasRetiWindows(unittest.TestCase):
         guida = self.leggi("docs/GUIDA-SISTEMA-INSTALLATO.md")
         titoli = re.findall(r"(?m)^## .+$", guida)
         self.assertEqual(titoli.count(TITOLO_GUIDA), 1)
-        self.assertEqual(titoli[-5:], [
+        self.assertEqual(titoli[-8:], [
             "## Dual boot con Windows", "## Copiare i file da Windows (Tumas Migra)",
-            TITOLO_GUIDA, "## Scanner", "## Controllo ortografico",
+            TITOLO_GUIDA, "## Stampanti", "## Scanner", "## Controllo ortografico",
+            "## Firmware del PC", "## Accessibilità",
         ])
         sezioni = re.split(r"(?m)^### (.+)\n", guida.split(f"{TITOLO_GUIDA}\n", 1)[1])
         self.assertEqual(sezioni[1::2], [
