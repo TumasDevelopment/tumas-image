@@ -2,6 +2,9 @@
 
 Questa pagina vale per la versione 0.5.6.
 
+Le voci su Haruna e VLC valgono per i sistemi aggiornati dal 22/12/2026: la
+ISO 0.5.6 non contiene queste app.
+
 - **Plasma Setup, titolo.** La prima pagina dice `Welcome to Plasma Desktop`.
   Non blocca nulla.
 - **Plasma Setup, lingua.** Scelto l'italiano, descrizioni e pulsanti restano
@@ -21,6 +24,13 @@ Questa pagina vale per la versione 0.5.6.
   non installare quelle versioni.
 - **Codec.** Manca H.265; H.264 a 10 bit (High 10) non funziona; H.264
   interlacciato non è garantito. Vedi la [guida ai codec](CODEC.md).
+- **Haruna, righe nere.** Nelle prove in macchina virtuale il video a volte si
+  apre con righe nere o tutto nero, e resta così finché non si chiude la
+  finestra. La causa non è nota. Chiudi e riapri il video, oppure aprilo con
+  VLC («Apri con»).
+- **VLC, primo avvio.** Chiede se può scaricare da Internet le informazioni sui
+  file, con la casella già attiva. Se non vuoi, togli la spunta prima di
+  continuare.
 - **Programmi Windows.** La compatibilità non è garantita per anti-cheat a
   livello di kernel, Adobe Creative Cloud, Office recente, driver per Windows e
   alcuni sistemi anticopia.
@@ -35,3 +45,4 @@ Questa pagina vale per la versione 0.5.6.
 - I controller RST o VMD.
 - Uno scanner vero.
 - L'accelerazione video su PC reali.
+- Haruna, VLC, Gwenview e Okular su PC reali.

@@ -61,8 +61,11 @@ VOCI_PROBLEMI = (
     "Discover", "2 GiB", "3 GiB", "0.1.11", "0.5.3", "0.5.4", "H.265",
     "High 10", "interlacciato", "anti-cheat", "Adobe Creative Cloud",
     "Office", "WinBoat", "Podman", "USB", "NVIDIA", "x86_64", "ARM64",
+    "Haruna", "VLC",
 )
-VOCI_NON_PROVATE = ("BitLocker", "RST", "VMD", "scanner", "accelerazione video")
+VOCI_NON_PROVATE = (
+    "BitLocker", "RST", "VMD", "scanner", "accelerazione video", "Okular",
+)
 
 
 def collegamenti_http(testo):

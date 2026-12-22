@@ -129,9 +129,9 @@ solo i gruppi elencati qui.
 | `python` | Strumenti per installare programmi Python | |
 | `java` | Java 25 | circa 2 MB |
 | `dotnet` | .NET 10 per programmi Linux | circa 80 MB |
-| `opencl` | Calcolo sulla scheda grafica con OpenCL | circa 220 MB |
+| `opencl` | Calcolo sulla scheda grafica con OpenCL | circa 270 MB |
 | `gtk2` | Programmi GTK 2 | |
-| `qt5` | Programmi Qt 5 | |
+| `qt5` | Programmi Qt 5 | circa 180 MB |
 | `windows` | Componenti aggiuntivi per programmi Windows | |
 
 La parte di Java senza finestre è già nel sistema perché serve a LibreOffice.
