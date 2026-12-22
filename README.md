@@ -295,6 +295,10 @@ Se il criterio di esecuzione di PowerShell blocca gli script, lanciali così: `p
 
 - **`build.yml`**:
   - costruisce l'immagine x86_64 a ogni modifica su `main` e in ogni pull request;
+  - la costruzione settimanale parte il lunedì alle 03:17 UTC per prendere gli
+    aggiornamenti di Fedora anche quando il repository non cambia. GitHub sospende
+    le esecuzioni pianificate dopo 60 giorni senza attività nel repository. Si
+    riattivano dalla pagina Actions;
   - su `main` pubblica l'immagine su GHCR, con rechunk e firma, se la variabile
     del repository `PUBBLICA_IMMAGINE` vale `true`;
   - nelle pull request **non pubblica nulla**.

@@ -1,10 +1,12 @@
 ---
-# Costruisce l'immagine di Tumas OS (x86_64) a ogni modifica, per verificarla.
+# Costruisce l'immagine di Tumas OS (x86_64) a ogni modifica e una volta alla settimana.
 #
 # Rechunk, pubblicazione su GHCR e firma con cosign partono solo su main e solo
 # se la variabile del repository PUBBLICA_IMMAGINE vale "true". Le pull request
 # costruiscono l'immagine ma non pubblicano nulla.
-# La costruzione quotidiana del modello originale è disattivata.
+# La costruzione settimanale sostituisce quella quotidiana del modello originale.
+# GitHub sospende le esecuzioni pianificate dopo 60 giorni senza attività nel
+# repository. Si riattivano dalla pagina Actions.
 #
 # Segreti usati:
 #   ARTWORK_DEPLOY_KEY  chiave SSH in sola lettura per TumasDevelopment/tumas-artwork
@@ -22,6 +24,10 @@ on:
       - '**/README.md'
       - '**/*.md'
   workflow_dispatch:
+  schedule:
+    # Ogni lunedì alle 03:17 UTC: prende gli aggiornamenti di Fedora anche
+    # quando il repository non cambia.
+    - cron: '17 3 * * 1'
 
 env:
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
