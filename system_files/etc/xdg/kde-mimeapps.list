@@ -1,0 +1,20 @@
+# KDE associa già video, immagini e PDF a Haruna, Gwenview e Okular.
+# Per la musica il file di Fedora indica un'app assente. Senza questa lista
+# gli MP3 si aprono con VLC e i FLAC con Haruna. Qui tutta la musica va a VLC.
+[Default Applications]
+audio/aac=vlc.desktop
+audio/ac3=vlc.desktop
+audio/flac=vlc.desktop
+audio/mp4=vlc.desktop
+audio/mpeg=vlc.desktop
+audio/ogg=vlc.desktop
+audio/vnd.wave=vlc.desktop
+audio/webm=vlc.desktop
+audio/x-flac+ogg=vlc.desktop
+audio/x-matroska=vlc.desktop
+audio/x-mpegurl=vlc.desktop
+audio/x-ms-wma=vlc.desktop
+audio/x-opus+ogg=vlc.desktop
+audio/x-speex+ogg=vlc.desktop
+audio/x-vorbis+ogg=vlc.desktop
+audio/x-wav=vlc.desktop

@@ -452,8 +452,19 @@ per KDE. LibreOffice si aggiorna con il sistema.
 - **Base** per le basi di dati.
 
 I documenti di Word, Excel e PowerPoint si aprono rispettivamente con Writer,
-Calc e Impress. I PDF si aprono con Firefox. Per modificarli, fai clic con il
+Calc e Impress. I PDF si aprono con Okular. Per modificarli, fai clic con il
 tasto destro sul file, scegli «Apri con» e seleziona Draw.
+
+## Immagini, video e PDF
+
+Tumas OS include Gwenview per le immagini, Haruna per i video, VLC per la
+musica e come seconda app per i video («Apri con»), e Okular per i PDF, con
+note ed evidenziazioni. Le quattro app sono già installate e si aggiornano
+con il sistema.
+
+Per cambiare l'app predefinita fai clic con il tasto destro sul file e scegli
+«Proprietà», oppure apri la pagina «Applicazioni predefinite» nelle
+Impostazioni di sistema. Per i formati video vedi la [guida ai codec](CODEC.md).
 
 ## Scanner
 

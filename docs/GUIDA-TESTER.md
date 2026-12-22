@@ -63,7 +63,11 @@ Se l'impronta non coincide, non usare la ISO: riscaricala.
 - [ ] La stampante stampa una pagina di prova.
 - [ ] Skanpage acquisisce un documento dallo scanner.
 - [ ] LibreOffice apre un documento, lo modifica e lo salva.
-- [ ] Un PDF si apre con il doppio clic.
+- [ ] Un PDF si apre con Okular con il doppio clic.
+- [ ] Un'immagine si apre con Gwenview.
+- [ ] Un video si apre con Haruna.
+- [ ] Lo stesso video si apre con VLC tramite «Apri con».
+- [ ] Un file MP3 si apre con VLC.
 
 ### Video
 

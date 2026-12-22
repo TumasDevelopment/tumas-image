@@ -23,6 +23,7 @@ FIREBIRD = (
     "mv -T /var/lib/firebird /usr/share/factory/var/lib/firebird\n"
     "rm -r /var/log/firebird\n"
 )
+PDF_OKULAR = "application/pdf=org.kde.okular.desktop;\n"
 PDF_FIREFOX = "application/pdf=org.mozilla.firefox.desktop;\n"
 PDF_DRAW = "application/pdf=libreoffice-draw.desktop;\n"
 PREDEFINITI = "[Default Applications]\n"
@@ -49,7 +50,7 @@ class TestLibreOffice(unittest.TestCase):
     def controlli(self):
         sezione = self.sezione("\n### 10. Controlli", "\n### 11. Pulizia")
         dopo_scanner = sezione.split("org.kde.skanpage.desktop; do\n", 1)[1]
-        return dopo_scanner.split("\ndone\n", 1)[1].split("\n# Verifica i componenti", 1)[0]
+        return dopo_scanner.split("\ndone\n", 1)[1].split("\n# Verifica le app per immagini", 1)[0]
 
     def blocco_rpm(self):
         blocco = re.search(
@@ -110,13 +111,14 @@ class TestLibreOffice(unittest.TestCase):
         testo = "text/plain=org.kde.kate.desktop;\n"
         dopo = "[Added Associations]\n" + PDF_DRAW + "\n[Removed Associations]\n" + PDF_FIREFOX
         casi = (
-            ("assente", prima + testo + dopo, prima + testo + PDF_FIREFOX + dopo),
-            ("Draw", prima + PDF_DRAW + testo + dopo, prima + PDF_FIREFOX + testo + dopo),
-            ("Firefox", prima + PDF_FIREFOX + dopo, prima + PDF_FIREFOX + dopo),
+            ("assente", prima + testo + dopo, prima + testo + PDF_OKULAR + dopo),
+            ("Draw", prima + PDF_DRAW + testo + dopo, prima + PDF_OKULAR + testo + dopo),
+            ("Firefox", prima + PDF_FIREFOX + dopo, prima + PDF_OKULAR + dopo),
+            ("Okular", prima + PDF_OKULAR + dopo, prima + PDF_OKULAR + dopo),
             ("doppia", prima + PDF_DRAW + testo + PDF_FIREFOX + dopo,
-             prima + PDF_FIREFOX + testo + dopo),
-            ("senza sezione", dopo, dopo + PREDEFINITI + PDF_FIREFOX),
-            ("vuoto", "", PREDEFINITI + PDF_FIREFOX),
+             prima + PDF_OKULAR + testo + dopo),
+            ("senza sezione", dopo, dopo + PREDEFINITI + PDF_OKULAR),
+            ("vuoto", "", PREDEFINITI + PDF_OKULAR),
         )
         with tempfile.TemporaryDirectory() as cartella:
             originale = Path(cartella) / "preferenze.list"
@@ -163,13 +165,14 @@ class TestLibreOffice(unittest.TestCase):
         _, inizio, resto = self.controlli().partition("\nif ! awk '\n")
         self.assertTrue(inizio, "Controllo dell'associazione PDF mancante")
         blocco = inizio + resto
-        altre_associazioni = "[Added Associations]\n" + PDF_FIREFOX
+        altre_associazioni = "[Added Associations]\n" + PDF_OKULAR
         casi = (
-            ("corretta", PREDEFINITI + PDF_FIREFOX + altre_associazioni, 0),
+            ("corretta", PREDEFINITI + PDF_OKULAR + altre_associazioni, 0),
             ("assente", PREDEFINITI + altre_associazioni, 1),
             ("Draw", PREDEFINITI + PDF_DRAW, 1),
-            ("due app", PREDEFINITI + PDF_FIREFOX + PDF_DRAW, 1),
-            ("Firefox doppio", PREDEFINITI + PDF_FIREFOX * 2, 1),
+            ("Firefox", PREDEFINITI + PDF_FIREFOX, 1),
+            ("due app", PREDEFINITI + PDF_OKULAR + PDF_DRAW, 1),
+            ("Okular doppio", PREDEFINITI + PDF_OKULAR * 2, 1),
         )
         with tempfile.TemporaryDirectory() as cartella:
             mimeapps = Path(cartella) / "mimeapps.list"

@@ -22,6 +22,7 @@ TITOLI = (
     "## Reti Windows",
     "## Stampanti",
     "## Documenti e ufficio",
+    "## Immagini, video e PDF",
     "## Scanner",
     "## Controllo ortografico",
     "## Firmware del PC",

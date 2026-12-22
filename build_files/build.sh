@@ -153,6 +153,10 @@ install -d /usr/share/factory/var/lib
 mv -T /var/lib/firebird /usr/share/factory/var/lib/firebird
 rm -r /var/log/firebird
 
+# Applicazioni per video, musica, immagini e PDF.
+dnf5 -y install --setopt=install_weak_deps=False \
+    haruna vlc gwenview okular
+
 # Scanner e controllo ortografico. sane-backends, sane-airscan e ipp-usb
 # sono già nell'immagine di base: manca l'app di scansione. I pacchetti *-it
 # aggiungono i dizionari italiani a hunspell, hyphen e mythes.
@@ -224,11 +228,11 @@ awk -F '[[:blank:]]*=' -v tipi="${TIPI_MIME_WINDOWS[*]}" '
 cat "$mimeapps_aggiornato" > "$MIMEAPPS"
 rm "$mimeapps_aggiornato"
 
-# I PDF si aprono con Firefox finché l'immagine non include un lettore dedicato.
-# Senza questa associazione si aprirebbero con Draw, che serve a modificarli.
+# Okular è il lettore di PDF. L'associazione serve anche fuori da KDE,
+# dove altrimenti i PDF si aprirebbero con Draw.
 mimeapps_pdf=$(mktemp)
 awk '
-    BEGIN { pdf = "application/pdf=org.mozilla.firefox.desktop;" }
+    BEGIN { pdf = "application/pdf=org.kde.okular.desktop;" }
     /^[[:blank:]]*\[/ {
         if (nei_predefiniti && !pdf_scritto) {
             print pdf
@@ -977,13 +981,29 @@ if ! awk '
     }
     nei_predefiniti && /^[[:blank:]]*application\/pdf[[:blank:]]*=/ {
         righe_pdf++
-        if ($0 == "application/pdf=org.mozilla.firefox.desktop;") righe_firefox++
+        if ($0 == "application/pdf=org.kde.okular.desktop;") righe_okular++
     }
-    END { exit (righe_pdf != 1 || righe_firefox != 1) }
+    END { exit (righe_pdf != 1 || righe_okular != 1) }
 ' "$MIMEAPPS"; then
-    echo "ERRORE: serve una sola associazione predefinita per i PDF con Firefox" >&2
+    echo "ERRORE: serve una sola associazione predefinita per i PDF con Okular" >&2
     exit 1
 fi
+
+# Verifica le app per immagini, video, musica e PDF.
+if ! rpm -q haruna vlc gwenview okular; then
+    echo "ERRORE: mancano pacchetti per immagini, video, musica e PDF" >&2
+    exit 1
+fi
+for percorso in /usr/share/applications/org.kde.haruna.desktop \
+    /usr/share/applications/vlc.desktop \
+    /usr/share/applications/org.kde.gwenview.desktop \
+    /usr/share/applications/org.kde.okular.desktop \
+    /etc/xdg/kde-mimeapps.list; do
+    if [[ ! -f "$percorso" ]]; then
+        echo "ERRORE: manca $percorso" >&2
+        exit 1
+    fi
+done
 
 # Verifica i componenti per firmware, stampa, scanner, accessibilità e macchine virtuali.
 if ! rpm -q fwupd fwupd-efi plasma-discover; then echo "ERRORE: mancano pacchetti per il firmware del PC" >&2; exit 1; fi
