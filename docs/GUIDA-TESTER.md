@@ -62,6 +62,8 @@ Se l'impronta non coincide, non usare la ISO: riscaricala.
 - [ ] Un secondo schermo viene riconosciuto e mostra il desktop.
 - [ ] La stampante stampa una pagina di prova.
 - [ ] Skanpage acquisisce un documento dallo scanner.
+- [ ] LibreOffice apre un documento, lo modifica e lo salva.
+- [ ] Un PDF si apre con il doppio clic.
 
 ### Video
 

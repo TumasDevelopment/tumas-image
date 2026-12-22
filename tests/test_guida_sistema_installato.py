@@ -21,6 +21,7 @@ TITOLI = (
     "## Copiare i file da Windows (Tumas Migra)",
     "## Reti Windows",
     "## Stampanti",
+    "## Documenti e ufficio",
     "## Scanner",
     "## Controllo ortografico",
     "## Firmware del PC",

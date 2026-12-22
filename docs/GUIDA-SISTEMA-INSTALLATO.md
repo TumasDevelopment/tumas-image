@@ -109,7 +109,8 @@ sessione locale e attiva, la password non serve.
 
 ## Librerie su richiesta
 
-Le librerie non sono nell'immagine: si aggiungono solo su richiesta.
+Le librerie non sono nell'immagine, salvo la parte di Java senza finestre che
+serve a LibreOffice. Le altre si aggiungono su richiesta.
 
 ```bash
 tumas libs [list]
@@ -126,12 +127,15 @@ solo i gruppi elencati qui.
 | --- | --- | --- |
 | `compat` | AppImage e programmi Linux meno recenti | |
 | `python` | Strumenti per installare programmi Python | |
-| `java` | Java 25 | circa 240 MB |
+| `java` | Java 25 | circa 2 MB |
 | `dotnet` | .NET 10 per programmi Linux | circa 80 MB |
 | `opencl` | Calcolo sulla scheda grafica con OpenCL | circa 220 MB |
 | `gtk2` | Programmi GTK 2 | |
 | `qt5` | Programmi Qt 5 | |
 | `windows` | Componenti aggiuntivi per programmi Windows | |
+
+La parte di Java senza finestre è già nel sistema perché serve a LibreOffice.
+Il gruppo `java` aggiunge quella per i programmi con le finestre.
 
 Per l'installazione serve una connessione a Internet. I pacchetti vengono dai
 repository di Fedora. Installazione e rimozione richiedono l'autorizzazione di
@@ -434,6 +438,22 @@ Per le stampanti condivise da un PC Windows vedi la sezione «Reti Windows»,
 sottosezione «Cartelle e stampanti di altri PC».
 
 Non è stato provato con una stampante vera.
+
+## Documenti e ufficio
+
+Tumas OS include LibreOffice, già installato in italiano con l'integrazione
+per KDE. LibreOffice si aggiorna con il sistema.
+
+- **Writer** per i documenti di testo.
+- **Calc** per i fogli di calcolo.
+- **Impress** per le presentazioni.
+- **Draw** per i disegni e la modifica dei PDF.
+- **Math** per le formule matematiche.
+- **Base** per le basi di dati.
+
+I documenti di Word, Excel e PowerPoint si aprono rispettivamente con Writer,
+Calc e Impress. I PDF si aprono con Firefox. Per modificarli, fai clic con il
+tasto destro sul file, scegli «Apri con» e seleziona Draw.
 
 ## Scanner
 

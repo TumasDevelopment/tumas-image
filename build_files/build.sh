@@ -142,6 +142,17 @@ sed -i -E 's@^Exec=/opt/winboat/winboat([[:blank:]]|$)@Exec=/usr/bin/winboat\1@'
 # I namespace utente di Fedora permettono di rimuovere il SUID dello scriptlet.
 chmod 0755 /usr/lib/winboat/chrome-sandbox
 
+# LibreOffice completo con integrazione KDE, interfaccia e guida in italiano.
+dnf5 -y install --setopt=install_weak_deps=False \
+    libreoffice libreoffice-kf6 libreoffice-langpack-it libreoffice-help-it
+
+# Base porta con sé Firebird, che mette i suoi file in /var. Gli aggiornamenti
+# bootc mantengono /var dei sistemi già installati. I file iniziali vanno quindi
+# in /usr, da cui li copia systemd-tmpfiles.
+install -d /usr/share/factory/var/lib
+mv -T /var/lib/firebird /usr/share/factory/var/lib/firebird
+rm -r /var/log/firebird
+
 # Scanner e controllo ortografico. sane-backends, sane-airscan e ipp-usb
 # sono già nell'immagine di base: manca l'app di scansione. I pacchetti *-it
 # aggiungono i dizionari italiani a hunspell, hyphen e mythes.
@@ -212,6 +223,34 @@ awk -F '[[:blank:]]*=' -v tipi="${TIPI_MIME_WINDOWS[*]}" '
 # Scrive attraverso un eventuale collegamento simbolico.
 cat "$mimeapps_aggiornato" > "$MIMEAPPS"
 rm "$mimeapps_aggiornato"
+
+# I PDF si aprono con Firefox finché l'immagine non include un lettore dedicato.
+# Senza questa associazione si aprirebbero con Draw, che serve a modificarli.
+mimeapps_pdf=$(mktemp)
+awk '
+    BEGIN { pdf = "application/pdf=org.mozilla.firefox.desktop;" }
+    /^[[:blank:]]*\[/ {
+        if (nei_predefiniti && !pdf_scritto) {
+            print pdf
+            pdf_scritto = 1
+        }
+        nei_predefiniti = ($0 ~ /^[[:blank:]]*\[Default Applications\][[:space:]]*$/)
+    }
+    nei_predefiniti && /^[[:blank:]]*application\/pdf[[:blank:]]*=/ {
+        if (!pdf_scritto) print pdf
+        pdf_scritto = 1
+        next
+    }
+    { print }
+    END {
+        if (!pdf_scritto) {
+            if (!nei_predefiniti) print "[Default Applications]"
+            print pdf
+        }
+    }
+' "$MIMEAPPS" > "$mimeapps_pdf"
+cat "$mimeapps_pdf" > "$MIMEAPPS"
+rm "$mimeapps_pdf"
 
 ### 3. Identità del sistema (os-release)
 # ID e VERSION_ID restano "fedora" e "45": li usano dnf, bootc-image-builder e
@@ -896,6 +935,55 @@ for percorso in /usr/share/hunspell/it_IT.dic /usr/share/hunspell/it_IT.aff \
         exit 1
     fi
 done
+
+# Verifica LibreOffice, i dati iniziali di Firebird e l'apertura dei PDF.
+if ! rpm -q libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-math libreoffice-base libreoffice-kf6 libreoffice-langpack-it libreoffice-help-it; then
+    echo "ERRORE: mancano pacchetti per LibreOffice" >&2
+    exit 1
+fi
+for percorso in /usr/share/applications/libreoffice-base.desktop \
+    /usr/share/applications/libreoffice-calc.desktop \
+    /usr/share/applications/libreoffice-draw.desktop \
+    /usr/share/applications/libreoffice-impress.desktop \
+    /usr/share/applications/libreoffice-math.desktop \
+    /usr/share/applications/libreoffice-startcenter.desktop \
+    /usr/share/applications/libreoffice-writer.desktop \
+    /usr/lib64/libreoffice/program/libvclplug_kf6lo.so; do
+    if [[ ! -f "$percorso" ]]; then
+        echo "ERRORE: manca $percorso" >&2
+        exit 1
+    fi
+done
+for percorso in /usr/lib64/libreoffice/help/it \
+    /usr/lib64/libreoffice/program/resource/it /usr/share/factory/var/lib/firebird; do
+    if [[ ! -d "$percorso" ]]; then
+        echo "ERRORE: manca la cartella $percorso" >&2
+        exit 1
+    fi
+done
+if [[ $(systemctl is-enabled firebird.service) == enabled ]]; then
+    echo "ERRORE: firebird.service è abilitato" >&2
+    exit 1
+fi
+for percorso in /var/lib/firebird /var/log/firebird; do
+    if [[ -e "$percorso" || -L "$percorso" ]]; then
+        echo "ERRORE: $percorso è ancora presente nell'immagine" >&2
+        exit 1
+    fi
+done
+if ! awk '
+    /^[[:blank:]]*\[/ {
+        nei_predefiniti = ($0 ~ /^[[:blank:]]*\[Default Applications\][[:space:]]*$/)
+    }
+    nei_predefiniti && /^[[:blank:]]*application\/pdf[[:blank:]]*=/ {
+        righe_pdf++
+        if ($0 == "application/pdf=org.mozilla.firefox.desktop;") righe_firefox++
+    }
+    END { exit (righe_pdf != 1 || righe_firefox != 1) }
+' "$MIMEAPPS"; then
+    echo "ERRORE: serve una sola associazione predefinita per i PDF con Firefox" >&2
+    exit 1
+fi
 
 # Verifica i componenti per firmware, stampa, scanner, accessibilità e macchine virtuali.
 if ! rpm -q fwupd fwupd-efi plasma-discover; then echo "ERRORE: mancano pacchetti per il firmware del PC" >&2; exit 1; fi
