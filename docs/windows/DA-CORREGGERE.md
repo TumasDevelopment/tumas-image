@@ -522,6 +522,7 @@ mostrava "0.1". Le due correzioni sono arrivate con la 0.1.9.
   `.github/workflows/build-disk.yml`. Il passo non aggiunge segreti e i
   caricamenti restano invariati.
 - **Da verificare**. La prova sarà la prossima ISO costruita dalla CI.
+- Aggiornamento del 22/12/2026. Il workflow è stato tolto e la prova prevista non si farà. Il ritocco resta nella costruzione locale con `scripts/windows/costruisci-iso.ps1`. Le ISO si distribuiscono solo da tumas.net.
 
 ### Passphrase in italiano all'avvio
 
@@ -596,6 +597,7 @@ da zero e disco cifrato.
 - **Aggiornamento del digest**. Riprovare `latest` solo dopo una pubblicazione
   corretta. Per aggiornare bootc-image-builder, cambiare il digest in entrambi
   i file, verificare che una ISO si costruisca e aggiornare il test.
+- Aggiornamento del 22/12/2026. Il digest è ora fissato solo in `image-template.env`. Per aggiornarlo basta modificare quel file, verificare che si costruisca una ISO e aggiornare il test.
 
 ## Corretto con il giro 0.1.11
 

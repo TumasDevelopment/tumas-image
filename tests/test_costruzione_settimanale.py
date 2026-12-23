@@ -50,9 +50,12 @@ class TestCostruzioneSettimanale(unittest.TestCase):
                 self.assertIn(nome, passi)
                 self.assertRegex(passi[nome], rf"(?m)^ +if:[^\n]*{ESCLUSIONE_PR}")
 
-    def test_iso_senza_pianificazione(self):
-        disco = (WORKFLOW / "build-disk.yml").read_text(encoding="utf-8")
-        self.assertNotRegex(disco, r"(?m)^[ \t]*schedule[ \t]*:")
+    def test_unico_workflow(self):
+        nomi = sorted(
+            percorso.name for percorso in WORKFLOW.iterdir()
+            if percorso.is_file() and percorso.suffix in (".yml", ".yaml")
+        )
+        self.assertEqual(nomi, ["build.yml"])
 
     def test_readme_documenta_la_pianificazione(self):
         readme = (RADICE / "README.md").read_text(encoding="utf-8")

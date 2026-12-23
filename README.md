@@ -302,8 +302,8 @@ Se il criterio di esecuzione di PowerShell blocca gli script, lanciali così: `p
   - su `main` pubblica l'immagine su GHCR, con rechunk e firma, se la variabile
     del repository `PUBBLICA_IMMAGINE` vale `true`;
   - nelle pull request **non pubblica nulla**.
-- **`build-disk.yml`**: disattivato. Verrà adattato per creare la ISO x86_64 su
-  richiesta. I file ISO si distribuiscono solo da tumas.net, non da GHCR.
+- Le ISO si costruiscono in locale con `scripts/windows/costruisci-iso.ps1`,
+  fuori da GitHub Actions. Si distribuiscono solo da tumas.net, senza passare da GHCR.
 
 **Segreti del repository:**
 

@@ -13,7 +13,6 @@ class TestBibFisso(unittest.TestCase):
     def test_riferimento_fissato(self):
         for percorso, modello in (
             ("image-template.env", r"^[ \t]*BIB_IMAGE=(.*)$"),
-            (".github/workflows/build-disk.yml", r"^[ \t]*BIB_IMAGE:[ \t]*(.*)$"),
         ):
             with self.subTest(percorso=percorso):
                 testo = (RADICE / percorso).read_text(encoding="utf-8")

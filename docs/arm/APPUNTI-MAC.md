@@ -118,7 +118,9 @@ Regole emerse:
 ## Quando si riprende
 
 1. Partire da `main` x86_64 alla 1.0, senza differenze tranne l'architettura.
-2. Il workflow `build-disk.yml` ha già la piattaforma `arm64` (runner
-   `ubuntu-26.04-arm`). Il ritocco della ISO nella CI c'è solo per amd64.
+2. Il workflow `build-disk.yml` è stato tolto il 22/12/2026 e resta nella storia
+   di git. Se servirà costruire su GitHub per arm64, il workflow va riscritto.
+   Le ISO si costruiscono in locale con `scripts/windows/costruisci-iso.ps1`
+   e si distribuiscono solo da tumas.net.
 3. Ricreare la macchina Podman rootful, poi `scripts/costruisci-vm.sh` e
    `scripts/crea-vm-utm.applescript`.

@@ -283,9 +283,14 @@ class TestFirmaNelProgetto(unittest.TestCase):
         self.assertNotIn("podman push --digestfile=/tmp/digestfile-alias", workflow)
 
     def test_workflow_senza_id_token(self):
-        for nome in ("build.yml", "build-disk.yml"):
-            with self.subTest(nome=nome):
-                workflow = (RADICE / ".github/workflows" / nome).read_text(encoding="utf-8")
+        percorsi = sorted(
+            percorso for percorso in (RADICE / ".github/workflows").iterdir()
+            if percorso.is_file() and percorso.suffix in (".yml", ".yaml")
+        )
+        self.assertTrue(percorsi)
+        for percorso in percorsi:
+            with self.subTest(nome=percorso.name):
+                workflow = percorso.read_text(encoding="utf-8")
                 self.assertNotIn("id-token", workflow)
 
 
