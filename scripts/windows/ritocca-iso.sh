@@ -121,6 +121,42 @@ xorriso -report_about WARNING -osirrox on -indev "$originale" \
 chmod u+w "$lavoro"/*
 mtype -i "$lavoro/efiboot.img" ::/EFI/BOOT/grub.cfg > "$lavoro/grub-efiboot.cfg"
 
+inserisci_colori_grub() {
+    local f="$1" frammento motivo
+    frammento="$(dirname -- "${BASH_SOURCE[0]}")/../../system_files/usr/lib/bootupd/grub2-static/configs.d/30_tumas-colori-menu.cfg"
+    [[ -f $frammento && -r $frammento ]] || errore "in $(basename "$f"): frammento $frammento mancante o non leggibile."
+    motivo="$(python3 -I - "$f" "$frammento" 2>&1 <<'PY'
+from pathlib import Path
+import re
+import sys
+
+configurazione, frammento = map(Path, sys.argv[1:])
+try:
+    colori = frammento.read_bytes()
+except OSError as causa:
+    sys.exit(f"frammento non leggibile ({causa}).")
+if not colori.strip():
+    sys.exit(f"frammento {frammento} vuoto.")
+
+# Conserva tutti i byte originali e copia il frammento senza interpretarlo.
+testo = configurazione.read_bytes()
+ancore = list(re.finditer(rb"(?m)^[ \t]*set[ \t]+gfxpayload=keep[ \t]*\r?\n", testo))
+if len(ancore) != 1:
+    sys.exit("attesa una sola riga set gfxpayload=keep.")
+ancora = ancore[0]
+menu = re.search(rb"(?m)^[ \t]*(?:menuentry|submenu)[ \t]", testo)
+if not ancora[0].startswith(b"set") or (menu and menu.start() < ancora.start()):
+    sys.exit("set gfxpayload=keep deve essere globale e precedere le voci del menu.")
+assegnazione = rb"""(?m)(?:^|;)[ \t]*(?:(?:then|else|do)[ \t]+)?set[ \t]+['"]?menu_color_(?:normal|highlight)="""
+if re.search(assegnazione, testo):
+    sys.exit("assegnazioni menu_color già presenti.")
+
+posizione = ancora.end()
+configurazione.write_bytes(testo[:posizione] + colori + testo[posizione:])
+PY
+    )" || errore "in $(basename "$f"): $motivo"
+}
+
 # Etichetta ovunque; versione solo nel titolo delle voci del menu, tra gli apici
 # ('Install Tumas OS 45', 'Install Tumas OS 45 in basic graphics mode').
 ritocca_grub() {
@@ -141,6 +177,7 @@ ritocca_grub() {
         || errore "in $(basename "$f") il numero di etichette non torna."
     grep -q -E "^[[:space:]]*menuentry '[^']* ${versione//./[.]}'" "$f" \
         || errore "in $(basename "$f") non trovo voci con la versione ${versione}."
+    inserisci_colori_grub "$f"
 }
 for f in grub-efi.cfg grub-bios.cfg grub-efiboot.cfg; do
     ritocca_grub "$lavoro/$f"
