@@ -1203,6 +1203,19 @@ Prove a mano su un PC reale o in una macchina virtuale.
   subito con i valori nuovi. Resta da provare: una pubblicazione in cui il
   primo controllo non riesce.
 
+## Giro 0.5.7 (Fase 5, app complete, Benvenuto corretto e guide)
+
+La versione dell'immagine è 0.5.7.
+
+Prove a mano su un PC reale o in una macchina virtuale.
+
+- **LibreOffice completo**: LibreOffice è nell'immagine con l'integrazione KDE, l'interfaccia e la guida in italiano. Resta da provare: un documento di Writer, un foglio di Calc, una presentazione di Impress e un database di Base in italiano.
+- **App multimediali**: Haruna per i video, VLC per la musica, Gwenview per le immagini e Okular per i PDF sono nell'immagine. Resta da provare: un video, un file audio, un'immagine e un PDF aperti con le app predefinite; Haruna su un PC reale.
+- **Benvenuto**: la pagina «App consigliate» non propone più LibreOffice e VLC, che sono già nell'immagine; restano GIMP, Thunderbird, Kdenlive e Flatseal. Resta da provare: la pagina delle app consigliate in un sistema installato dalla ISO.
+- **Librerie su richiesta**: `tumas libs list` mostra `java` senza dimensione, `opencl` circa 270 MB e `qt5` circa 180 MB. Resta da provare: `tumas libs list` in un sistema aggiornato.
+- **Guide**: `docs/GUIDA-SISTEMA-INSTALLATO.md` ha le sezioni «Firmware del PC», «Stampanti» e «Accessibilità»; `docs/PROBLEMI-NOTI.md` cita Haruna, VLC e lo spazio delle librerie. Resta da provare: le guide su un PC reale.
+- **Immagine settimanale**: `build.yml` ricostruisce l'immagine ogni lunedì alle 03:17 UTC; `build-disk.yml` è stato tolto. Resta da provare: una costruzione settimanale automatica.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.

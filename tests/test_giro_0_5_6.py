@@ -15,16 +15,17 @@ class TestGiro056(unittest.TestCase):
 
     def sezione(self):
         return self.documento.split(f"{TITOLO_GIRO}\n", 1)[1].split(
-            "\n## Ancora da correggere", 1
+            "\n## Giro 0.5.7", 1
         )[0]
 
     def test_titolo_unico_e_in_ordine(self):
         titoli = re.findall(r"(?m)^## .+$", self.documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 2], [
+        self.assertEqual(titoli[indice - 1:indice + 3], [
             "## Giro 0.5.5 (Fase 5, H.264, scanner e italiano)",
             TITOLO_GIRO,
+            "## Giro 0.5.7 (Fase 5, app complete, Benvenuto corretto e guide)",
             "## Ancora da correggere",
         ])
 

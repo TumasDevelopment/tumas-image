@@ -1,6 +1,6 @@
 # Problemi noti
 
-Questa pagina vale per la versione 0.5.6.
+Questa pagina vale per la versione 0.5.7.
 
 Le voci su Haruna e VLC valgono per i sistemi aggiornati dal 22/12/2026: la
 ISO 0.5.6 non contiene queste app.
@@ -13,7 +13,7 @@ ISO 0.5.6 non contiene queste app.
   può restare vuoto. `Italiano (Italia)` si trova scorrendo, dopo `Íslenska`.
   Non blocca nulla.
 - **Versione in Anaconda.** L'installatore mostra la versione con il trattino
-  basso, per esempio `0.5_6`. È voluto.
+  basso, per esempio `0.5_7`. È voluto.
 - **Discover durante un aggiornamento.** Se è aperto mentre un aggiornamento è
   in corso da terminale, mostra un errore. Aspetta la fine.
 - **`/boot` da 2 GiB.** Chi ha installato una versione precedente alla 0.5.4 e

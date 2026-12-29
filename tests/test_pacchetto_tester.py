@@ -16,7 +16,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 RADICE = Path(__file__).resolve().parents[1]
 SCRIPT = Path("scripts/pacchetto-tester.py")
-VERSIONE = "0.5.6"
+VERSIONE = "0.5.7"
 NOME = f"tumas-os-{VERSIONE}-tester"
 ZIP = NOME + ".zip"
 GUIDE = ("GUIDA-TESTER", "PROBLEMI-NOTI", "INSTALLARE-ACCANTO-A-WINDOWS", "MACCHINA-VIRTUALE")
@@ -280,12 +280,12 @@ class PacchettoTester(unittest.TestCase):
         self.assertEqual(aiuto.returncode, 0, aiuto.stderr)
         for testo in ("--versione", "--uscita", "versione di Tumas OS", "cartella in cui"):
             self.assertIn(testo, aiuto.stdout)
-        for valore in ("0.5", "v0.5.6", "../0.5.6", "0.5.6\n"):
+        for valore in ("0.5", "v0.5.7", "../0.5.7", "0.5.7\n"):
             self.assertEqual(esegui(radice, uscita, valore).returncode, 2)
         for argomenti in ([], ["--versione", VERSIONE], ["--uscita", str(uscita)]):
             esito = subprocess.run([sys.executable, "-B", str(radice / SCRIPT), *argomenti], capture_output=True)
             self.assertEqual(esito.returncode, 2)
-        self.errore(esegui(radice, uscita, "0.5.7"), "PROBLEMI-NOTI.md", "0.5.7", VERSIONE)
+        self.errore(esegui(radice, uscita, "0.5.8"), "PROBLEMI-NOTI.md", "0.5.8", VERSIONE)
         (docs / "PROBLEMI-NOTI.md").write_text("# Problemi noti\n", encoding="utf-8")
         self.errore(esegui(radice, uscita), "PROBLEMI-NOTI.md", "manca la frase")
         self.vuota(uscita)

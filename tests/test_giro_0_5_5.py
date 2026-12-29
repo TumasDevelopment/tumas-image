@@ -22,10 +22,11 @@ class TestGiro055(unittest.TestCase):
         titoli = re.findall(r"(?m)^## .+$", self.documento)
         self.assertEqual(titoli.count(TITOLO_GIRO), 1)
         indice = titoli.index(TITOLO_GIRO)
-        self.assertEqual(titoli[indice - 1:indice + 3], [
+        self.assertEqual(titoli[indice - 1:indice + 4], [
             "## Giro 0.5.4 (Fase 5, correzione KDE Frameworks)",
             TITOLO_GIRO,
             "## Giro 0.5.6 (Fase 5, accesso, guida dei tester e rapporto)",
+            "## Giro 0.5.7 (Fase 5, app complete, Benvenuto corretto e guide)",
             "## Ancora da correggere",
         ])
 
