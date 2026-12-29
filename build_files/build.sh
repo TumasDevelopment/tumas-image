@@ -467,6 +467,8 @@ VARIANTI_GLOBALI=(
     "tumas-it|org.tumas.tumasitchiaro.desktop|Tumas IT Chiaro|TumasITChiaro|TumasIT"
     "tumas-net|org.tumas.tumasdevelopmentchiaro.desktop|Tumas Development Chiaro|TumasDevelopmentChiaro|TumasDevelopment"
     "tumas-org|org.tumas.tumasfoundationscuro.desktop|Tumas Foundation Scuro|TumasFoundationScuro|TumasFoundation"
+    "tumas-it|org.tumas.tumasaltocontrastochiaro.desktop|Tumas Alto Contrasto Chiaro|TumasAltoContrastoChiaro|TumasAltoContrasto"
+    "tumas-it|org.tumas.tumasaltocontrastoscuro.desktop|Tumas Alto Contrasto Scuro|TumasAltoContrastoScuro|TumasAltoContrasto"
 )
 for riga in "${VARIANTI_GLOBALI[@]}"; do
     installa_tema_globale "$riga"

@@ -28,6 +28,10 @@ class TestVariantiGlobali(unittest.TestCase):
              "TumasDevelopmentChiaro", "TumasDevelopment"],
             ["tumas-org", "org.tumas.tumasfoundationscuro.desktop", "Tumas Foundation Scuro",
              "TumasFoundationScuro", "TumasFoundation"],
+            ["tumas-it", "org.tumas.tumasaltocontrastochiaro.desktop", "Tumas Alto Contrasto Chiaro",
+             "TumasAltoContrastoChiaro", "TumasAltoContrasto"],
+            ["tumas-it", "org.tumas.tumasaltocontrastoscuro.desktop", "Tumas Alto Contrasto Scuro",
+             "TumasAltoContrastoScuro", "TumasAltoContrasto"],
         ])
 
     def test_id_look_and_feel_univoci(self):
@@ -47,10 +51,24 @@ class TestVariantiGlobali(unittest.TestCase):
         self.assertEqual(schema_base, "TumasITScuro")
         schemi.add(schema_base)
 
-        for palette in ("TumasIT", "Solarized", "TumasDevelopment", "TumasFoundation"):
+        for palette in ("TumasIT", "Solarized", "TumasDevelopment", "TumasFoundation",
+                        "TumasAltoContrasto"):
             with self.subTest(palette=palette):
                 self.assertIn(f"{palette}Chiaro", schemi)
                 self.assertIn(f"{palette}Scuro", schemi)
+
+    def test_il_ciclo_delle_varianti_installa_i_temi_globali(self):
+        self.assertIn(
+            '\nfor riga in "${VARIANTI_GLOBALI[@]}"; do\n'
+            '    installa_tema_globale "$riga"\n'
+            'done\n',
+            self.testo,
+        )
+
+    def test_alto_contrasto_escluso_dai_temi_della_grafica_di_sistema(self):
+        schemi = {schema for _, _, _, schema, _ in self.leggi_temi("TEMI_GLOBALI")}
+        self.assertNotIn("TumasAltoContrastoChiaro", schemi)
+        self.assertNotIn("TumasAltoContrastoScuro", schemi)
 
     def test_plymouth_usa_solo_i_temi_della_grafica_di_sistema(self):
         sezione, _ = self.testo.split("\n### 7.", 1)[1].split("\n### 8.", 1)

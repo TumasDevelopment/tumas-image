@@ -522,8 +522,10 @@ schermo, la correzione del daltonismo e l'inversione dei colori.
 Il lettore dello schermo è Orca, con la voce italiana di espeak-ng. Si accende
 da «Abilita il lettore dello schermo» o con Meta+Alt+S.
 
-Gli schemi di colori Tumas Alto Contrasto, chiaro e scuro, si scelgono in
-Impostazioni di sistema > Colori.
+Scegli **Tumas Alto Contrasto Chiaro** o **Tumas Alto Contrasto Scuro** in
+Impostazioni di sistema → Aspetto → Tema globale. Per cambiare solo lo schema,
+usa Impostazioni di sistema → Aspetto → Colori. Le due varianti sono disponibili
+solo per il desktop. Per l'avvio si usano i temi delle palette di sistema.
 
 La schermata di accesso ha la tastiera su schermo: si attiva con «Mostra
 tastiera su schermo».

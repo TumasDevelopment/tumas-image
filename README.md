@@ -41,8 +41,10 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
     di avvio usa `tumas theme boot`, che chiede la password di amministratore.
     `sudo tumas-palette boot` resta disponibile per cambiare il tema di avvio
     e lo sfondo dell'accesso;
-  - Tumas Alto Contrasto: `TumasAltoContrastoChiaro` e `TumasAltoContrastoScuro`
-    si scelgono in Impostazioni > Colori, senza tema globale né tema di avvio;
+  - **Tumas Alto Contrasto Chiaro** e **Tumas Alto Contrasto Scuro** si scelgono in
+    Impostazioni di sistema → Aspetto → Tema globale. Per applicare solo lo schema
+    `TumasAltoContrastoChiaro` o `TumasAltoContrastoScuro`, usa Impostazioni di
+    sistema → Aspetto → Colori. Le due varianti sono disponibili solo per il desktop;
   - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.
 - **Font**: Public Sans per l'interfaccia, JetBrains Mono per il terminale.
 - **Aggiornamenti firmati**: `bootc` accetta l'immagine
