@@ -371,11 +371,32 @@ sostituendo `NOMEUTENTE` con il tuo nome utente.
 sudo systemctl enable --now smb
 sudo firewall-cmd --permanent --add-service=samba
 sudo firewall-cmd --reload
+grep -q '^usershares:' /etc/group || getent group usershares | sudo tee -a /etc/group
 sudo usermod -aG usershares NOMEUTENTE
 ```
 
+La riga con `getent` copia in `/etc/group` il gruppo `usershares` fornito
+dall'immagine prima di aggiungervi l'utente. Nella prova in macchina
+virtuale i comandi hanno funzionato due volte di seguito.
+
 Esci e rientra nella sessione. In Dolphin fai clic con il tasto destro sulla
-cartella, apri Proprietà e scegli Condivisione.
+cartella, apri Proprietà e scegli Condivisione. La prima volta Dolphin ti
+chiede di impostare una password per Samba. Usala insieme al tuo nome
+utente per accedere dagli altri PC. Se Dolphin mostra l'avviso «Questa
+cartella necessita di permessi aggiuntivi», puoi accedere con il tuo utente
+senza premere «Correggi i permessi».
+
+SELinux nega a Samba l'accesso finché non imposti l'etichetta della cartella
+condivisa. Esegui questo comando per ogni cartella condivisa, sostituendo
+`CARTELLA` con il suo percorso relativo alla tua cartella personale.
+
+```bash
+chcon -R -t samba_share_t ~/CARTELLA
+```
+
+Le altre cartelle personali restano protette. I file copiati o creati nella
+cartella condivisa prendono l'etichetta giusta. Se sposti file da un'altra
+cartella, ripeti `chcon` per renderli accessibili.
 
 Per disattivare la condivisione e richiudere la porta esegui questi comandi.
 
@@ -383,6 +404,13 @@ Per disattivare la condivisione e richiudere la porta esegui questi comandi.
 sudo systemctl disable --now smb
 sudo firewall-cmd --permanent --remove-service=samba
 sudo firewall-cmd --reload
+```
+
+Per ripristinare l'etichetta normale di una cartella che non condividi più,
+sostituisci `CARTELLA` come sopra ed esegui questo comando.
+
+```bash
+restorecon -R -F ~/CARTELLA
 ```
 
 ### Collegarsi a un PC Windows

@@ -112,23 +112,34 @@ class TestTumasRetiWindows(unittest.TestCase):
         self.verifica_contenuto(condivisione, (
             "La condivisione è spenta di serie",
             "`smb` e `nmb` non sono abilitate e la porta 445 è chiusa",
+            "La riga con `getent` copia in `/etc/group` il gruppo `usershares` fornito "
+            "dall'immagine prima di aggiungervi l'utente",
             "Esci e rientra nella sessione",
             "In Dolphin fai clic con il tasto destro sulla cartella, apri Proprietà e scegli Condivisione",
+            "La prima volta Dolphin ti chiede di impostare una password per Samba. "
+            "Usala insieme al tuo nome utente per accedere dagli altri PC",
+            "senza premere «Correggi i permessi»",
+            "Le altre cartelle personali restano protette",
+            "Se sposti file da un'altra cartella, ripeti `chcon` per renderli accessibili",
         ))
+        self.assertNotRegex(condivisione, r"\b(?:setsebool|semanage)\b")
         self.assertEqual(re.findall(r"(?ms)^```bash\n(.*?)^```$", condivisione), [
             "\n".join((
                 "sudo systemctl enable --now smb",
                 "sudo firewall-cmd --permanent --add-service=samba",
                 RICARICA_FIREWALL,
+                "grep -q '^usershares:' /etc/group || getent group usershares | sudo tee -a /etc/group",
                 "sudo usermod -aG usershares NOMEUTENTE",
                 "",
             )),
+            "chcon -R -t samba_share_t ~/CARTELLA\n",
             "\n".join((
                 "sudo systemctl disable --now smb",
                 "sudo firewall-cmd --permanent --remove-service=samba",
                 RICARICA_FIREWALL,
                 "",
             )),
+            "restorecon -R -F ~/CARTELLA\n",
         ])
         self.verifica_contenuto(rdp, (
             "In Remmina scegli il protocollo RDP", "il nome o l'indirizzo del PC Windows",
