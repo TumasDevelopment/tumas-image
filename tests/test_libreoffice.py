@@ -101,8 +101,27 @@ class TestLibreOffice(unittest.TestCase):
         self.assertEqual([riga for riga in righe if riga and not riga.startswith("#")], [
             "C /var/lib/firebird - - - -",
             "Z /var/lib/firebird/* - firebird firebird -",
-            "d /var/log/firebird 0770 firebird firebird - -",
+            "d /var/log/firebird 0750 firebird firebird - -",
         ])
+
+    def test_permessi_cartelle_log_tmpfiles(self):
+        trovata = False
+        cartella = RADICE / "system_files/usr/lib/tmpfiles.d"
+        for conf in sorted(cartella.glob("*.conf")):
+            for numero, riga in enumerate(conf.read_text(encoding="utf-8").splitlines(), 1):
+                if not riga.strip() or riga.lstrip().startswith("#"):
+                    continue
+                tipo, percorso, *campi = shlex.split(riga)
+                if not tipo.startswith(("d", "D")) or not percorso.startswith("/var/log/"):
+                    continue
+                trovata = True
+                modo = campi[0].lstrip("~:") if campi else "-"
+                permessi = 0o755 if modo == "-" else int(modo, 8)
+                self.assertEqual(
+                    permessi & 0o022, 0,
+                    f"{conf.name}:{numero}: {percorso} è scrivibile dal gruppo o dagli altri",
+                )
+        self.assertTrue(trovata, "Nessuna cartella sotto /var/log/ nei file tmpfiles.d")
 
     def test_associazione_pdf(self):
         self.richiedi_comandi("bash", "awk")
