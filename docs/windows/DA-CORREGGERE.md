@@ -1250,6 +1250,10 @@ Prove a mano su un PC reale o in una macchina virtuale.
   una connessione lenta.
 - **Servizio `tumasd`**: la richiesta che lo avvia non va più persa.
   Resta da provare: l'uso per più giorni.
+- **DirectX nel Wine di sistema**: `tumas-direct3d.service` sceglie all'avvio
+  se usare DXVK per DirectX 9, 10 e 11 e VKD3D-Proton 3.2 per DirectX 12
+  oppure le DLL di Wine. Resta da provare: su un PC reale con scheda grafica
+  vera, un programma DirectX 11 e uno DirectX 12 a 64 bit.
 
 ### Prove riuscite in QEMU il 30/12/2026
 
@@ -1277,10 +1281,10 @@ Sono prove in macchina virtuale e non sostituiscono quelle su PC reale.
 - 3275 avvii di `tumasd` senza richieste perse; prima della correzione 5 su
   696.
 
-Non fanno parte di queste prove: le voci Blocco schermo in automatico,
-`tumas-contrasto` in `tumas-palette` e le sezioni dual boot, macchina
-virtuale, installazione app e componenti di Microsoft della pagina
-Programmi Windows.
+Non fanno parte di queste prove: le voci DirectX nel Wine di sistema,
+Blocco schermo in automatico, `tumas-contrasto` in `tumas-palette` e le
+sezioni dual boot, macchina virtuale, installazione app e componenti di
+Microsoft della pagina Programmi Windows.
 
 ## Ancora da correggere
 

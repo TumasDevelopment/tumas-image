@@ -38,9 +38,9 @@ class TestGiro057(unittest.TestCase):
         )
         self.assertEqual(prima_riga, "La versione dell'immagine è 0.5.7.")
 
-    def test_elenca_le_tredici_voci(self):
+    def test_elenca_le_quattordici_voci(self):
         sezione = self.sezione_voci()
-        self.assertEqual(len(re.findall(r"(?m)^- ", sezione)), 13)
+        self.assertEqual(len(re.findall(r"(?m)^- ", sezione)), 14)
         for voce in (
             "LibreOffice", "Writer", "Calc", "Impress", "Base",
             "Haruna", "VLC", "Gwenview", "Okular",
@@ -53,13 +53,14 @@ class TestGiro057(unittest.TestCase):
             "Pagine di Tumas Center", "Alto Contrasto",
             "Blocco schermo in automatico", "Menu di avvio",
             "Reti Windows", "Operazioni lunghe", "Servizio `tumasd`",
+            "**DirectX nel Wine di sistema**",
         ):
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
 
     def test_ogni_voce_ha_resta_da_provare(self):
         voci = re.findall(r"(?m)^- .+(?:\n  .+)*", self.sezione_voci())
-        self.assertEqual(len(voci), 13)
+        self.assertEqual(len(voci), 14)
         for voce in voci:
             with self.subTest(voce=voce.splitlines()[0]):
                 self.assertIn("Resta da provare", voce)

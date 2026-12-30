@@ -316,6 +316,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
             "`0666`", "`com.valvesoftware.Steam`", "`com.heroicgameslauncher.hgl`",
             "`tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode",
+            "VKD3D-Proton", "DirectX 12", "`tumas-direct3d.service`",
+            "`/etc/tumas/direct3d`", "32 bit",
             "`tumas compat list`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
             "collegamento a ProtonDB",
         ):
@@ -334,6 +336,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "lista curata", "`/usr/share/tumas/compat/programmi.toml`", "collegamento a ProtonDB",
             "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
             "`tumas compat status` per vedere lo stato di NTSYNC, DXVK e gamemode",
+            "VKD3D-Proton", "DirectX 12", "`tumas-direct3d.service`",
+            "`/etc/tumas/direct3d`", "32 bit", "sudo rm /etc/tumas/direct3d",
             "controller e verifica che Steam lo riconosca", "`gamemoded -s`",
         ):
             with self.subTest(voce=voce):

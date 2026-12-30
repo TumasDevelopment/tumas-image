@@ -224,6 +224,32 @@ modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
 Installa Steam e Heroic da Flatpak con `tumas install com.valvesoftware.Steam`
 e `tumas install com.heroicgameslauncher.hgl`.
 
+Per i programmi Windows a 64 bit l'immagine include DXVK per DirectX 9, 10
+e 11 e VKD3D-Proton 3.2 per DirectX 12. Entrambi traducono DirectX in Vulkan.
+A ogni avvio `tumas-direct3d.service` controlla la scheda grafica. Se supporta
+Vulkan 1.3 con le estensioni richieste, il Wine di sistema usa DXVK e
+VKD3D-Proton. Negli altri casi, comprese le macchine virtuali senza scheda
+grafica vera, usa le DLL DirectX di Wine. I programmi a 32 bit usano sempre
+le DLL DirectX di Wine perché Fedora non fornisce DXVK a 32 bit. Anche
+DirectX 8 usa le DLL di Wine. `tumas compat status` indica se `DXVK` e
+`VKD3D-Proton` sono attivi. Bottles, Steam e Heroic sono Flatpak e usano le
+proprie copie, indipendenti da questa scelta. Se un programma dà problemi
+grafici, puoi forzare la scelta scrivendo la sola parola `wine` o `dxvk` in
+`/etc/tumas/direct3d`. La cartella `/etc/tumas` va creata. La scelta si
+applica al riavvio del PC o subito con `sudo systemctl restart tumas-direct3d.service`.
+Per tornare alla scelta automatica, cancella il file.
+
+```bash
+  # Forza le DLL DirectX di Wine e applica subito la scelta
+sudo mkdir -p /etc/tumas
+echo wine | sudo tee /etc/tumas/direct3d
+sudo systemctl restart tumas-direct3d.service
+
+  # Ripristina subito la scelta automatica
+sudo rm /etc/tumas/direct3d
+sudo systemctl restart tumas-direct3d.service
+```
+
 Usa `tumas compat list` per consultare la lista curata in
 `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
 Sul sistema installato puoi fare queste verifiche.

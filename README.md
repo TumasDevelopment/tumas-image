@@ -107,6 +107,12 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   Gli ID Flatpak da usare con `tumas install` sono `com.valvesoftware.Steam`
   per Steam e `com.heroicgameslauncher.hgl` per Heroic.
   `tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode.
+  Per i programmi a 64 bit, DXVK traduce DirectX 9, 10 e 11 in Vulkan e
+  VKD3D-Proton 3.2 fa lo stesso per DirectX 12.
+  A ogni avvio `tumas-direct3d.service` li attiva nel Wine di sistema se la
+  scheda grafica supporta Vulkan 1.3 con le estensioni richieste, mentre i
+  programmi a 32 bit usano sempre le DLL di Wine.
+  Puoi forzare la scelta con `/etc/tumas/direct3d`.
   `tumas compat list` mostra la lista curata in
   `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
   `tumas compat add` installa i componenti di Windows che mancano, come
