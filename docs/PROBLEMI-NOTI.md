@@ -5,10 +5,12 @@ Questa pagina vale per la versione 0.5.7.
 Le voci su Haruna e VLC valgono per i sistemi aggiornati dal 22/12/2026: la
 ISO 0.5.6 non contiene queste app.
 
-- **Plasma Setup, titolo.** La prima pagina dice `Welcome to Plasma Desktop`.
-  Non blocca nulla.
-- **Plasma Setup, lingua.** Scelto l'italiano, descrizioni e pulsanti restano
-  in inglese. Non blocca nulla.
+- **Plasma Setup, titolo.** La prima pagina dice «Benvenuto in Plasma Desktop»
+  e non «Benvenuto in Tumas OS». Non blocca nulla.
+- **Plasma Setup, lingua.** Con la ISO Plasma Setup è in italiano. Se il sistema
+  è stato installato senza la ISO, la prima pagina dice
+  `Welcome to Plasma Desktop` e i testi restano in inglese anche dopo aver
+  scelto l'italiano. Non blocca nulla.
 - **Plasma Setup, ricerca della lingua.** Cercando `Ital` l'elenco delle lingue
   può restare vuoto. `Italiano (Italia)` si trova scorrendo, dopo `Íslenska`.
   Non blocca nulla.
