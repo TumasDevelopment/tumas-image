@@ -16,12 +16,14 @@ PALETTE = {
     "solarized": ("org.tumas.solarizedchiaro.desktop", "org.tumas.solarized.desktop"),
     "tumas-net": ("org.tumas.tumasdevelopmentchiaro.desktop", "org.tumas.tumasdevelopment.desktop"),
     "tumas-org": ("org.tumas.tumasfoundation.desktop", "org.tumas.tumasfoundationscuro.desktop"),
+    "tumas-contrasto": ("org.tumas.tumasaltocontrastochiaro.desktop", "org.tumas.tumasaltocontrastoscuro.desktop"),
 }
 CARTELLE_SFONDI = {
     "tumas-it": "TumasIT",
     "solarized": "Solarized",
     "tumas-net": "TumasDevelopment",
     "tumas-org": "TumasFoundation",
+    "tumas-contrasto": "TumasAltoContrasto",
 }
 ID_PLYMOUTH = {
     "tumas-it": ("tumas-it", "tumas-it"),
@@ -30,6 +32,8 @@ ID_PLYMOUTH = {
     "tumas-org": ("tumas-org", "tumas-org"),
 }
 ELIMINAZIONI_PLYMOUTH = ("tumas-it", "solarized", "solarized-chiaro", "tumas-net", "tumas-org")
+PALETTE_AVVIO = "tumas-it, solarized, tumas-net, tumas-org"
+SINTASSI = "tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]"
 
 COMANDO_FINTO = """\
 import json
@@ -126,7 +130,7 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertEqual(
                     esito.stdout.splitlines(),
                     [f"{nome}: chiara e scura" for nome in PALETTE]
-                    + ["Per avvio e accesso: sudo tumas-palette boot PALETTE {light,dark}"],
+                    + [f"Per avvio e accesso: sudo tumas-palette boot PALETTE {{light,dark}} ({PALETTE_AVVIO})"],
                 )
                 self.verifica_chiamate()
 
@@ -154,12 +158,11 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertEqual(
                     esito.stdout.splitlines(),
                     [f"{nome}: {descrizione}" for nome in PALETTE]
-                    + [f"{avvio}: sudo tumas-palette boot PALETTE {{light,dark}}"],
+                    + [f"{avvio}: sudo tumas-palette boot PALETTE {{light,dark}} ({PALETTE_AVVIO})"],
                 )
                 self.verifica_chiamate()
 
     def test_errori_localizzati(self):
-        sintassi = "tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]"
         casi = (
             (("tumas-it",), "", ""),
             (("%s", "light"), "Palette sconosciuta: %s\n", "Unknown palette: %s\n"),
@@ -168,15 +171,35 @@ class TestTumasPaletteComando(unittest.TestCase):
              "Variante sconosciuta per avvio: auto\n", "Unknown variant for boot: auto\n"),
         )
         for argomenti, italiano, inglese in casi:
-            for lingua, errore, uso in (({"LANG": "it_IT.UTF-8"}, italiano, "Uso"),
-                                        ({}, inglese, "Usage")):
+            for lingua, errore, uso, avvio in (
+                ({"LANG": "it_IT.UTF-8"}, italiano, "Uso", "Per avvio e accesso"),
+                ({}, inglese, "Usage", "For boot and login"),
+            ):
                 with self.subTest(argomenti=argomenti, lingua=lingua):
                     esito = self.avvia(*argomenti, lingua=lingua, euid=0)
                     self.assertEqual(esito.returncode, 1, esito.stderr)
-                    self.assertEqual(esito.stderr, f"{errore}{uso}: {sintassi}\n")
+                    self.assertEqual(esito.stderr, f"{errore}{uso}: {SINTASSI}\n{avvio}: {PALETTE_AVVIO}\n")
                     self.assertEqual(esito.stdout, "")
                     self.verifica_chiamate()
                     self.assertEqual(list(self.plasmalogin.iterdir()), [])
+
+    def test_avvio_rifiuta_la_palette_riservata_al_desktop(self):
+        casi = (
+            ({"LANG": "it_IT.UTF-8"}, "Palette riservata al desktop", "Uso", "Per avvio e accesso"),
+            ({"LANG": "en_US.UTF-8"}, "Desktop-only palette", "Usage", "For boot and login"),
+        )
+        prima = set(self.cartella.rglob("*"))
+        for lingua, messaggio, uso, avvio in casi:
+            for variante in (("light",), ("dark",), ("sbagliata",), ("auto",), ()):
+                with self.subTest(lingua=lingua, variante=variante):
+                    esito = self.avvia("boot", "tumas-contrasto", *variante, euid=1000, lingua=lingua)
+                    atteso = (f"{messaggio}: tumas-contrasto.\n" if variante else
+                              f"{uso}: {SINTASSI}\n{avvio}: {PALETTE_AVVIO}\n")
+                    self.assertEqual(esito.returncode, 1, esito.stderr)
+                    self.assertEqual(esito.stderr, atteso)
+                    self.assertEqual(esito.stdout, "")
+                    self.verifica_chiamate()
+                    self.assertEqual(set(self.cartella.rglob("*")), prima)
 
     def test_errore_di_permessi_localizzato(self):
         casi = (

@@ -13,6 +13,11 @@ RADICE = Path(__file__).resolve().parents[1]
 SCRIPT = RADICE / "system_files/usr/libexec/tumas-sfondo-tema"
 UNITA = RADICE / "system_files/usr/lib/systemd/user"
 TEMA_VECCHIO = "org.tumas.vecchio"
+TEMA_CHIARO = "org.tumas.tumasaltocontrastochiaro.desktop"
+TEMA_SCURO = "org.tumas.tumasaltocontrastoscuro.desktop"
+GRUPPO_BLOCCO = "Greeter][Wallpaper][org.kde.image][General"
+OPZIONI_BLOCCO = ["--group", "Greeter", "--group", "Wallpaper",
+                  "--group", "org.kde.image", "--group", "General"]
 NOMI_NON_VALIDI = ("cartella/nome", "../nome", ".", "..", "nome$", "nome;", "nome*", "nome\naltro")
 
 COMANDO_FINTO = r"""
@@ -40,20 +45,32 @@ if nome == "plasma-apply-wallpaperimage":
     sys.exit(int(os.environ["ESITO_PLASMA"]))
 
 analizzatore.add_argument("--file", type=Path, required=True)
-analizzatore.add_argument("--group", required=True)
+analizzatore.add_argument("--group", action="append", required=True)
 analizzatore.add_argument("--key", required=True)
+if nome == "kwriteconfig6":
+    analizzatore.add_argument("valore")
 opzioni = analizzatore.parse_args()
-percorso = opzioni.file.resolve()
+percorso = (Path(os.environ["XDG_CONFIG_HOME"]) / opzioni.file).resolve()
 if not percorso.is_relative_to(cartella):
     analizzatore.error(f"Percorso fuori dalla cartella temporanea: {percorso}")
 
 config = configparser.ConfigParser(interpolation=None)
 config.optionxform = str
-with percorso.open(encoding="utf-8") as file_ini:
-    config.read_file(file_ini)
+config.read(percorso, encoding="utf-8")
+gruppo = "][".join(opzioni.group)
+
+if nome == "kwriteconfig6":
+    if opzioni.key == os.environ["ERRORE_SCRITTURA"]:
+        sys.exit(9)
+    if not config.has_section(gruppo):
+        config.add_section(gruppo)
+    config.set(gruppo, opzioni.key, opzioni.valore)
+    with percorso.open("w", encoding="utf-8") as file_ini:
+        config.write(file_ini, space_around_delimiters=False)
+    sys.exit(0)
 
 # Nei valori di prova KConfig rappresenta gli a capo con \n.
-valore = config.get(opzioni.group, opzioni.key, fallback="")
+valore = config.get(gruppo, opzioni.key, fallback="")
 print(valore.replace(r"\n", "\n"))
 """
 
@@ -77,6 +94,7 @@ class TestTumasSfondoTema(unittest.TestCase):
         self.stati = self.cartella / "stato utente"
         self.bin = self.cartella / "bin"
         self.globali = self.config / "kdeglobals"
+        self.blocco = self.config / "kscreenlockerrc"
         self.stato = self.stati / "tumas/sfondo-tema"
         self.temi = self.dati / "plasma/look-and-feel"
         self.sfondi = self.dati / "wallpapers"
@@ -94,7 +112,7 @@ class TestTumasSfondoTema(unittest.TestCase):
             sys.executable and not any(carattere.isspace() for carattere in sys.executable),
             f"Il percorso dell'interprete Python deve essere senza spazi: {sys.executable!r}",
         )
-        for nome in ("kreadconfig6", "plasma-apply-wallpaperimage"):
+        for nome in ("kreadconfig6", "kwriteconfig6", "plasma-apply-wallpaperimage"):
             comando = self.bin / nome
             comando.write_text(f"#!{sys.executable} -I\n{COMANDO_FINTO}", encoding="utf-8")
             comando.chmod(0o700)
@@ -110,10 +128,12 @@ class TestTumasSfondoTema(unittest.TestCase):
         self.stato.parent.mkdir(parents=True, exist_ok=True)
         self.stato.write_text(f"{tema}\n", encoding="utf-8")
 
-    def crea_predefiniti(self, tema, immagine=None):
+    def crea_predefiniti(self, tema, immagine=None, *, schema=None):
         percorso = self.temi / tema / "contents/defaults"
         percorso.parent.mkdir(parents=True, exist_ok=True)
         contenuto = "[General]\nName=Tema di prova\n"
+        if schema is not None:
+            contenuto += f"\n[kdeglobals][General]\nColorScheme={schema}\n"
         if immagine is not None:
             valore = str(immagine).replace("\n", r"\n")
             contenuto += f"\n[Wallpaper]\nImage={valore}\n"
@@ -125,7 +145,26 @@ class TestTumasSfondoTema(unittest.TestCase):
         percorso.mkdir(parents=True, exist_ok=True)
         return percorso
 
-    def avvia(self, *, errore_plasma=0, traccia=False):
+    def crea_tema_tumas(self, tema, schema, *, nome="TumasAltoContrasto", immagini=("images", "images_dark")):
+        predefiniti = self.crea_predefiniti(tema, nome, schema=schema)
+        sfondo = self.crea_sfondo(nome)
+        for variante in immagini:
+            cartella = sfondo / "contents" / variante
+            cartella.mkdir(parents=True, exist_ok=True)
+            (cartella / "3840x2160.png").touch()
+        return predefiniti, sfondo
+
+    def scrivi_blocco(self, immagine=None, *, plugin=None):
+        contenuto = "[Greeter]\n"
+        if plugin is not None:
+            contenuto += f"WallpaperPlugin={plugin}\n"
+        contenuto += f"\n[{GRUPPO_BLOCCO}]\nPreviewImage=anteprima-precedente\n"
+        if immagine is not None:
+            contenuto += f"Image={immagine}\n"
+        self.blocco.write_text(contenuto, encoding="utf-8")
+        return self.blocco.read_bytes()
+
+    def avvia(self, *, errore_plasma=0, errore_scrittura="", traccia=False):
         self.registro.unlink(missing_ok=True)
         ambiente = {
             "PATH": str(self.bin),
@@ -138,6 +177,7 @@ class TestTumasSfondoTema(unittest.TestCase):
             "PROVA_CARTELLA": str(self.cartella),
             "PROVA_REGISTRO": str(self.registro),
             "ESITO_PLASMA": str(errore_plasma),
+            "ERRORE_SCRITTURA": errore_scrittura,
         }
         argomenti = [str(self.bin / "bash")]
         if traccia:
@@ -147,10 +187,10 @@ class TestTumasSfondoTema(unittest.TestCase):
             stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=10,
         )
         self.diagnostica = f"stdout:\n{esito.stdout}\nstderr:\n{esito.stderr}"
-        self.assertEqual(esito.returncode, errore_plasma, self.diagnostica)
+        self.assertEqual(esito.returncode, errore_plasma or (9 if errore_scrittura else 0), self.diagnostica)
         return esito
 
-    def verifica_chiamate(self, *, globali=True, predefiniti=None, sfondo=None):
+    def verifica_chiamate(self, *, globali=True, predefiniti=None, sfondo=None, blocco=()):
         attese = []
         if globali:
             attese.append([
@@ -162,10 +202,39 @@ class TestTumasSfondoTema(unittest.TestCase):
             ])
         if sfondo is not None:
             attese.append(["plasma-apply-wallpaperimage", str(sfondo)])
+        attese.extend(blocco)
         chiamate = []
         if self.registro.exists():
             chiamate = [json.loads(riga) for riga in self.registro.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(chiamate, attese, self.diagnostica)
+
+    def letture_blocco(self, predefiniti):
+        return [
+            ["kreadconfig6", "--file", str(predefiniti), "--group", "kdeglobals",
+             "--group", "General", "--key", "ColorScheme"],
+            ["kreadconfig6", "--file", str(self.blocco), "--group", "Greeter", "--key", "WallpaperPlugin"],
+            ["kreadconfig6", "--file", str(self.blocco), *OPZIONI_BLOCCO, "--key", "Image"],
+        ]
+
+    def scritture_blocco(self, uri):
+        return [
+            ["kwriteconfig6", "--file", "kscreenlockerrc", *OPZIONI_BLOCCO, "--key", chiave, uri]
+            for chiave in ("Image", "PreviewImage")
+        ]
+
+    def verifica_blocco(self, uri):
+        gruppo = leggi_ini(self.blocco)[GRUPPO_BLOCCO]
+        self.assertEqual(gruppo["Image"], uri, self.diagnostica)
+        self.assertEqual(gruppo["PreviewImage"], uri, self.diagnostica)
+
+    def verifica_cambio_blocco(self, predefiniti, sfondo, variante, *, gia_presente=True):
+        uri = f"file://{sfondo}/contents/{variante}/3840x2160.png"
+        letture = self.letture_blocco(predefiniti)
+        self.verifica_chiamate(
+            predefiniti=predefiniti, sfondo=sfondo,
+            blocco=[*(letture if gia_presente else letture[:1]), *self.scritture_blocco(uri)],
+        )
+        self.verifica_blocco(uri)
 
     def verifica_stato(self, tema):
         self.assertTrue(self.stato.is_file(), self.diagnostica)
@@ -382,6 +451,195 @@ class TestTumasSfondoTema(unittest.TestCase):
 
         self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo)
         self.verifica_stato(self.tema)
+
+    def test_temi_tumas_chiaro_e_scuro_scrivono_il_blocco(self):
+        casi = ((TEMA_CHIARO, "Chiaro", "images"), (TEMA_SCURO, "Scuro", "images_dark"))
+        for tema, suffisso, variante in casi:
+            with self.subTest(tema=tema):
+                self.blocco.unlink(missing_ok=True)
+                self.scrivi_stato()
+                self.scrivi_globali(tema)
+                predefiniti, sfondo = self.crea_tema_tumas(tema, f"TumasAltoContrasto{suffisso}")
+
+                self.avvia()
+
+                self.verifica_cambio_blocco(predefiniti, sfondo, variante, gia_presente=False)
+                self.verifica_stato(tema)
+
+    def test_variante_dal_color_scheme_anche_se_il_nome_del_tema_non_la_indica(self):
+        casi = (
+            ("org.tumas.tumasfoundation.desktop", "TumasFoundation", "Chiaro", "images"),
+            ("org.tumas.tumasit.desktop", "TumasIT", "Scuro", "images_dark"),
+        )
+        for tema, nome, suffisso, variante in casi:
+            with self.subTest(tema=tema):
+                self.scrivi_stato()
+                self.scrivi_globali(tema)
+                self.scrivi_blocco()
+                predefiniti, sfondo = self.crea_tema_tumas(tema, nome + suffisso, nome=nome)
+
+                self.avvia()
+
+                self.verifica_cambio_blocco(predefiniti, sfondo, variante)
+                self.verifica_stato(tema)
+
+    def test_sostituisce_image_assente_vuota_o_di_tumas(self):
+        predefiniti, sfondo = self.crea_tema_tumas(TEMA_SCURO, "TumasAltoContrastoScuro")
+        self.scrivi_globali(TEMA_SCURO)
+        casi = (
+            None, "", "file:///usr/share/wallpapers/TumasIT/contents/images/3840x2160.png",
+            "/usr/share/wallpapers/Solarized/contents/images_dark/3840x2160.png",
+            "/usr/share/wallpapers/TumasDevelopment/contents/images/3840x2160.png",
+            "file:///usr/share/wallpapers/TumasFoundation/contents/images_dark/3840x2160.png",
+            f"file://{sfondo}/contents/images/3840x2160.png",
+        )
+        for immagine in casi:
+            with self.subTest(immagine=immagine):
+                self.scrivi_blocco(immagine)
+                self.scrivi_stato()
+
+                self.avvia()
+
+                self.verifica_cambio_blocco(predefiniti, sfondo, "images_dark")
+                self.verifica_stato(TEMA_SCURO)
+
+    def test_preserva_immagini_personali_anche_con_il_nome_di_una_cartella_tumas(self):
+        predefiniti, sfondo = self.crea_tema_tumas(TEMA_CHIARO, "TumasAltoContrastoChiaro")
+        self.scrivi_globali(TEMA_CHIARO)
+        casi = (
+            "file:///foto/paesaggio.png",
+            "/foto/TumasIT/contents/images/3840x2160.png",
+            "/foto/wallpapers/TumasIT/contents/images/foto.png",
+            "/foto/wallpapers/TumasIT/contents/images/3840x2160.png.bak",
+            "/foto/wallpapers/TumasIT-personale/contents/images/3840x2160.png",
+            "https://example.test/wallpapers/TumasIT/contents/images/3840x2160.png",
+        )
+        for immagine in casi:
+            with self.subTest(immagine=immagine):
+                self.scrivi_stato()
+                prima = self.scrivi_blocco(immagine, plugin="org.kde.image")
+
+                self.avvia()
+
+                self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo, blocco=self.letture_blocco(predefiniti))
+                self.assertEqual(self.blocco.read_bytes(), prima)
+                self.verifica_stato(TEMA_CHIARO)
+
+    def test_wallpaper_plugin(self):
+        predefiniti, sfondo = self.crea_tema_tumas(TEMA_CHIARO, "TumasAltoContrastoChiaro")
+        self.scrivi_globali(TEMA_CHIARO)
+        for plugin in ("", "org.kde.image", "org.kde.slideshow"):
+            with self.subTest(plugin=plugin):
+                self.scrivi_stato()
+                prima = self.scrivi_blocco(plugin=plugin)
+
+                self.avvia()
+
+                if plugin == "org.kde.slideshow":
+                    self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo,
+                                           blocco=self.letture_blocco(predefiniti)[:2])
+                    self.assertEqual(self.blocco.read_bytes(), prima)
+                else:
+                    self.verifica_cambio_blocco(predefiniti, sfondo, "images")
+                    self.assertEqual(leggi_ini(self.blocco)["Greeter"]["WallpaperPlugin"], plugin)
+                self.verifica_stato(TEMA_CHIARO)
+
+    def test_salta_il_blocco_senza_file_o_senza_variante_nello_schema(self):
+        self.scrivi_globali(TEMA_CHIARO)
+        prima = self.scrivi_blocco()
+        for schema, immagini in (("TumasChiaro", ("images_dark",)), (None, ("images",)), ("Tumas", ("images",))):
+            with self.subTest(schema=schema, immagini=immagini):
+                self.scrivi_stato()
+                predefiniti, sfondo = self.crea_tema_tumas(TEMA_CHIARO, schema, immagini=immagini)
+
+                self.avvia()
+
+                self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo,
+                                       blocco=self.letture_blocco(predefiniti)[:1])
+                self.assertEqual(self.blocco.read_bytes(), prima)
+                self.verifica_stato(TEMA_CHIARO)
+
+    def test_tema_non_tumas_non_accede_al_blocco(self):
+        self.scrivi_stato()
+        self.scrivi_globali(self.tema)
+        prima = self.scrivi_blocco()
+        predefiniti, sfondo = self.crea_tema_tumas(self.tema, "AltroChiaro")
+
+        self.avvia()
+
+        self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo)
+        self.assertEqual(self.blocco.read_bytes(), prima)
+        self.verifica_stato(self.tema)
+
+    def test_primo_avvio_e_tema_tumas_invariato_non_accedono_al_blocco(self):
+        self.scrivi_globali(TEMA_CHIARO)
+        self.crea_tema_tumas(TEMA_CHIARO, "TumasAltoContrastoChiaro")
+        prima = self.scrivi_blocco()
+
+        for giro in ("primo avvio", "tema invariato"):
+            with self.subTest(giro=giro):
+                self.avvia()
+
+                self.verifica_chiamate()
+                self.assertEqual(self.blocco.read_bytes(), prima)
+                self.verifica_stato(TEMA_CHIARO)
+
+    def test_errore_di_plasma_non_tocca_il_blocco_e_lascia_lo_stato(self):
+        self.scrivi_stato()
+        self.scrivi_globali(TEMA_SCURO)
+        prima = self.scrivi_blocco()
+        predefiniti, sfondo = self.crea_tema_tumas(TEMA_SCURO, "TumasAltoContrastoScuro")
+
+        self.avvia(errore_plasma=7)
+
+        self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo)
+        self.assertEqual(self.blocco.read_bytes(), prima)
+        self.verifica_stato(TEMA_VECCHIO)
+
+    def test_errore_di_kwriteconfig_lascia_lo_stato_e_permette_di_riprovare(self):
+        self.scrivi_stato()
+        self.scrivi_globali(TEMA_SCURO)
+        self.scrivi_blocco()
+        predefiniti, sfondo = self.crea_tema_tumas(TEMA_SCURO, "TumasAltoContrastoScuro")
+        uri = f"file://{sfondo}/contents/images_dark/3840x2160.png"
+
+        self.avvia(errore_scrittura="Image")
+
+        letture = self.letture_blocco(predefiniti)
+        scritture = self.scritture_blocco(uri)
+        self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo, blocco=letture + scritture[:1])
+        self.assertNotIn("Image", leggi_ini(self.blocco)[GRUPPO_BLOCCO])
+        self.verifica_stato(TEMA_VECCHIO)
+
+        self.avvia(errore_scrittura="PreviewImage")
+
+        self.verifica_chiamate(predefiniti=predefiniti, sfondo=sfondo, blocco=letture + scritture)
+        gruppo = leggi_ini(self.blocco)[GRUPPO_BLOCCO]
+        self.assertEqual(gruppo["Image"], uri)
+        self.assertEqual(gruppo["PreviewImage"], "anteprima-precedente")
+        self.verifica_stato(TEMA_VECCHIO)
+
+        self.avvia()
+
+        self.verifica_cambio_blocco(predefiniti, sfondo, "images_dark")
+        self.verifica_stato(TEMA_SCURO)
+
+    def test_giro_completo_chiaro_scuro_chiaro(self):
+        chiaro, sfondo = self.crea_tema_tumas(TEMA_CHIARO, "TumasAltoContrastoChiaro")
+        scuro, _ = self.crea_tema_tumas(TEMA_SCURO, "TumasAltoContrastoScuro")
+        self.scrivi_stato()
+        self.scrivi_blocco()
+
+        for tema, predefiniti, variante in (
+            (TEMA_CHIARO, chiaro, "images"), (TEMA_SCURO, scuro, "images_dark"), (TEMA_CHIARO, chiaro, "images"),
+        ):
+            with self.subTest(tema=tema):
+                self.scrivi_globali(tema)
+
+                self.avvia()
+
+                self.verifica_cambio_blocco(predefiniti, sfondo, variante)
+                self.verifica_stato(tema)
 
 
 class TestIntegrazioneTumasSfondoTema(unittest.TestCase):

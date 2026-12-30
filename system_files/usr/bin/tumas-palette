@@ -2,7 +2,7 @@
 # Comando per le palette. Il comando principale è `tumas theme`; questo resta disponibile.
 # In modalità auto si usa la variante chiara dalle 07:00 incluse alle 19:00
 # escluse, secondo l'ora locale. Se l'ora manca o non è valida, si usa la scura.
-# In modalità auto il blocco schermo resta sulla variante applicata in quel momento.
+# In modalità auto tumas-sfondo-tema aggiorna il blocco schermo ai cambi fra giorno e notte.
 set -euo pipefail
 
 italiano=
@@ -21,19 +21,21 @@ testo() {
     fi
 }
 
+palette_avvio='tumas-it, solarized, tumas-net, tumas-org'
 if [[ $# -eq 0 || ( $# -eq 1 && $1 == list ) ]]; then
     descrizione=$(testo 'chiara e scura' 'light and dark')
-    for nome in tumas-it solarized tumas-net tumas-org; do
+    for nome in tumas-it solarized tumas-net tumas-org tumas-contrasto; do
         printf '%s: %s\n' "$nome" "$descrizione"
     done
-    printf '%s: sudo tumas-palette boot PALETTE {light,dark}\n' \
-        "$(testo 'Per avvio e accesso' 'For boot and login')"
+    printf '%s: sudo tumas-palette boot PALETTE {light,dark} (%s)\n' \
+        "$(testo 'Per avvio e accesso' 'For boot and login')" "$palette_avvio"
     exit 0
 fi
 
 uso() {
     printf '%s: tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]\n' \
         "$(testo 'Uso' 'Usage')" >&2
+    printf '%s: %s\n' "$(testo 'Per avvio e accesso' 'For boot and login')" "$palette_avvio" >&2
     exit 1
 }
 
@@ -72,6 +74,15 @@ case "$1" in
         scura=org.tumas.tumasfoundationscuro.desktop
         cartella_sfondo=TumasFoundation
         plymouth_id=tumas-org
+        ;;
+    tumas-contrasto)
+        if [[ $avvio == true ]]; then
+            printf '%s: %s.\n' "$(testo 'Palette riservata al desktop' 'Desktop-only palette')" "$1" >&2
+            exit 1
+        fi
+        chiara=org.tumas.tumasaltocontrastochiaro.desktop
+        scura=org.tumas.tumasaltocontrastoscuro.desktop
+        cartella_sfondo=TumasAltoContrasto
         ;;
     *)
         printf '%s: %s\n' "$(testo 'Palette sconosciuta' 'Unknown palette')" "$1" >&2

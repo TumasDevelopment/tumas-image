@@ -31,12 +31,14 @@ dell'immagine, l'aggiornamento può fallire e il sistema resta com'è.
 
 Per il desktop e lo sfondo del blocco schermo, il comando principale è
 `tumas theme set PALETTE light|dark|auto` e si usa senza privilegi.
-Scegli una palette tra `tumas-it`, `solarized`, `tumas-net` e `tumas-org` e
-una variante tra `light` e `dark`. Per esempio, esegui
-`tumas theme set solarized dark`. In modalità `auto`, il blocco schermo
-segue la variante applicata in quel momento. Il comando
-`tumas-palette PALETTE light|dark` resta disponibile con le stesse funzioni
-di prima.
+Scegli una palette tra `tumas-it`, `solarized`, `tumas-net`, `tumas-org` e
+`tumas-contrasto` e una variante tra `light`, `dark` e `auto`. La palette
+`tumas-contrasto` è riservata al desktop e al blocco schermo. Per avvio e
+accesso sono disponibili le altre quattro palette. Per esempio, esegui
+`tumas theme set solarized dark`. In modalità `auto`, lo sfondo del blocco
+schermo segue i cambi fra giorno e notte. Durante questi cambi, uno sfondo
+del blocco schermo scelto dall'utente resta invariato. È disponibile anche
+il comando `tumas-palette PALETTE light|dark|auto`.
 
 Per coordinare lo sfondo della schermata di accesso e il tema di avvio,
 usa `sudo tumas-palette boot PALETTE light|dark`. Per esempio, esegui
