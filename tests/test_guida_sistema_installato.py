@@ -259,8 +259,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
 
         sezione = self.corpo_sezione(documento, titolo)
         for voce in (
-            "tumas versione", "tumas stato", "tumas theme elenco",
-            "tumas theme set", "tumas theme avvio", "tumas update",
+            "tumas version", "tumas status", "tumas theme list",
+            "tumas theme set", "tumas theme boot", "tumas update",
             "tumas rollback", "tumas install", "tumas remove", "tumas list",
             "tumas search", "docs/DA-PROVARE.md",
         ):
@@ -424,8 +424,8 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
             "DXVK, `steam-devices` e `gamemode`", "modulo `ntsync`", "`/dev/ntsync`",
             "`0666`", "Steam e Heroic si installano da Flatpak",
             "`tumas install com.valvesoftware.Steam`", "`tumas install com.heroicgameslauncher.hgl`",
-            "`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode",
-            "`tumas compat lista`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
+            "`tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode",
+            "`tumas compat list`", "lista curata", "`/usr/share/tumas/compat/programmi.toml`",
             "collegamento a ProtonDB", "`ls -l /dev/ntsync`", "`crw-rw-rw-`", "`lsmod`",
             "controller e verificare che Steam lo riconosca", "`gamemoded -s`",
         ):

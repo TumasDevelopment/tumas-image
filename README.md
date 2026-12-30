@@ -44,7 +44,9 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   - **Tumas Alto Contrasto Chiaro** e **Tumas Alto Contrasto Scuro** si scelgono in
     Impostazioni di sistema → Aspetto → Tema globale. Per applicare solo lo schema
     `TumasAltoContrastoChiaro` o `TumasAltoContrastoScuro`, usa Impostazioni di
-    sistema → Aspetto → Colori. Le due varianti sono disponibili solo per il desktop;
+    sistema → Aspetto → Colori. Si può anche usare
+    `tumas theme set tumas-contrasto light|dark|auto`. Le due varianti valgono
+    solo per il desktop, non per avvio e accesso;
   - **Layout Tumas** (per i nuovi utenti): barra in basso, fluttuante e centrata, con sole icone.
 - **Font**: Public Sans per l'interfaccia, JetBrains Mono per il terminale.
 - **Aggiornamenti firmati**: `bootc` accetta l'immagine
@@ -81,8 +83,9 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   Flatpak usa `tumas install`, `tumas remove`, `tumas list` e `tumas search`.
   Per le librerie aggiuntive usa `tumas libs`.
   L'applicazione grafica Tumas Center è installata come `tumas-center` e si
-  apre dal menu delle applicazioni. Ha le pagine Sistema, Aspetto,
-  Aggiornamenti e Applicazioni. Usa il comando `tumas` e, quando serve,
+  apre dal menu delle applicazioni. Ha le pagine Sistema, Questo PC,
+  Aspetto, Aggiornamenti, Applicazioni, Programmi Windows, Librerie e codec
+  e Migra da Windows. Usa il comando `tumas` e, quando serve,
   polkit chiede la password di amministratore.
   Tumas Benvenuto è installato come `tumas-benvenuto`. Parte da solo al primo
   accesso a Plasma dopo Plasma Setup. Nella sessione di Plasma Setup resta

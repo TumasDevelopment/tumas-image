@@ -105,10 +105,10 @@ class TestTumasMigra(unittest.TestCase):
         self.assertTrue(sezione.startswith("La versione dell'immagine è 0.4.5.\n"))
         self.assertEqual(len(re.findall(r"(?m)^- ", sezione)), 7)
         self.verifica_contenuto(sezione, (
-            "udisks2", "xdg-user-dirs", "ntfs-3g", "ntfs3", "tumas migra trova",
-            "tumas migra copia --da CARTELLA --prova", "udisksctl mount -b PERCORSO -o ro",
+            "udisks2", "xdg-user-dirs", "ntfs-3g", "ntfs3", "tumas migrate find",
+            "tumas migrate copy --from CARTELLA --dry-run", "udisksctl mount -b PERCORSO -o ro",
             "BitLocker", "Già presenti", "Saltati", "desktop.ini", "thumbs.db",
-            "--cartelle documenti", "powercfg /h off",
+            "--folders documents", "powercfg /h off",
             f"../GUIDA-SISTEMA-INSTALLATO.md#{ANCORA_GUIDA}",
         ))
 

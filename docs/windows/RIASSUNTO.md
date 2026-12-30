@@ -1,5 +1,8 @@
 # Tumas OS su Windows: riassunto del lavoro
 
+Documento storico, fermo al 05/12/2026 e alla versione 0.1. Per lo stato
+attuale vedere `DA-CORREGGERE.md` e `../PROBLEMI-NOTI.md`.
+
 Ultimo aggiornamento: 05/12/2026
 
 Questo file riassume il lavoro fatto su un PC Windows per costruire la ISO

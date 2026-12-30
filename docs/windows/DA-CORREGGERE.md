@@ -734,9 +734,7 @@ breve `0322b9d` di 7 caratteri.
 
 ## Giro 0.2.1 (Fase 2, Layout Tumas)
 
-Il giro apre la Fase 2 (Identità visiva). Le modifiche sono sul ramo
-`fase-2` e devono ancora entrare in `main`. La verifica si farà installando
-in una VM la prossima ISO costruita da `fase-2`.
+Il giro apre la Fase 2 (Identità visiva). Le modifiche sono in `main`.
 
 ### Layout Tumas
 
@@ -767,8 +765,8 @@ occupa un quarto dello schermo. Il pannello resta traslucido.
 
 In una VM installata, verificare i tre temi globali preparati in questo giro
 (Tumas IT Chiaro, Tumas Development Chiaro e Tumas Foundation Scuro), il
-cambio automatico giorno e notte, il comando provvisorio `tumas-palette` e i
-colori delle app GTK.
+cambio automatico giorno e notte, il comando `tumas-palette` e i colori delle
+app GTK.
 
 ### Temi globali
 
@@ -781,9 +779,10 @@ Controllare che il cambio automatico sia spento di serie. Attivarlo da
 Impostazioni > Aspetto > Tema globale e verificare che usi le varianti
 chiara e scura già abbinate per Tumas IT.
 
-### Comando provvisorio per la palette
+### Comando per la palette
 
-Usare `tumas-palette` per cambiare palette e variante e controllare che
+Il comando principale è `tumas theme`; `tumas-palette` resta disponibile.
+Usare `tumas theme` per cambiare palette e variante e controllare che
 entrambe le scelte vengano applicate.
 
 ### Colori delle app GTK
@@ -819,8 +818,9 @@ non esiste.
 Eseguire `tumas-palette solarized light`, bloccare lo schermo e controllare
 che lo sfondo segua la variante chiara. Ripetere con
 `tumas-palette solarized dark`. Poi eseguire `tumas-palette solarized auto`
-e verificare che lo sfondo del blocco segua la variante applicata in quel
-momento.
+e verificare che lo sfondo segua la variante scelta e, in modalità `auto`,
+anche il cambio fra giorno e notte. Uno sfondo personale del blocco schermo
+non cambia.
 
 ### Schermata di accesso e tema di avvio
 
@@ -836,10 +836,10 @@ Per i passi dettagliati, vedere `docs/DA-PROVARE.md` nel repository
 `tumas-strumenti`.
 La versione dell'immagine è 0.3.5.
 
-- Eseguire `tumas versione`, `tumas stato` e `tumas stato --json`.
-- Eseguire `tumas theme elenco`, poi usare `tumas theme set` e controllare
+- Eseguire `tumas version`, `tumas status` e `tumas status --json`.
+- Eseguire `tumas theme list`, poi usare `tumas theme set` e controllare
   che la scelta si applichi al desktop e al blocco schermo.
-- Eseguire `tumas theme avvio` e verificare che chieda la password di
+- Eseguire `tumas theme boot` e verificare che chieda la password di
   amministratore e che il tema cambi dal riavvio successivo.
 - Eseguire `tumas update` e `tumas rollback`, verificare la richiesta di
   autenticazione di polkit e controllare l'effetto dal riavvio successivo.
@@ -852,6 +852,9 @@ La versione dell'immagine è 0.3.5.
 - Verificare che `tumas-palette` resti disponibile.
 
 ### Tumas Center
+
+Le pagine sono otto: Sistema, Questo PC, Aspetto, Aggiornamenti,
+Applicazioni, Programmi Windows, Librerie e codec, Migra da Windows.
 
 - Aprire «Tumas Center» dal menu delle applicazioni e controllare il titolo
   della finestra.
@@ -923,15 +926,15 @@ modulo `ntsync` viene caricato all'avvio e `/dev/ntsync` ha i permessi `0666`.
 Steam e Heroic si installano da Flatpak con
 `tumas install com.valvesoftware.Steam` e
 `tumas install com.heroicgameslauncher.hgl`.
-`tumas compat stato` mostra lo stato di NTSYNC, DXVK e gamemode.
-`tumas compat lista` mostra la lista curata in
+`tumas compat status` mostra lo stato di NTSYNC, DXVK e gamemode.
+`tumas compat list` mostra la lista curata in
 `/usr/share/tumas/compat/programmi.toml` con il collegamento a ProtonDB.
 
 Prove da fare sul sistema installato con l'immagine di questo giro.
 
 - Eseguire `ls -l /dev/ntsync` e verificare che mostri `crw-rw-rw-`.
 - Eseguire `lsmod` e verificare che compaia il modulo `ntsync`.
-- Eseguire `tumas compat stato` e verificare che mostri NTSYNC, DXVK e gamemode.
+- Eseguire `tumas compat status` e verificare che mostri NTSYNC, DXVK e gamemode.
 - Collegare un controller e verificare che Steam lo riconosca.
 - Eseguire `gamemoded -s` per controllare lo stato di GameMode.
 
@@ -995,29 +998,30 @@ per queste prove a mano.
 La versione dell'immagine è 0.4.5.
 
 L'immagine include `udisks2`, `xdg-user-dirs`, `ntfs-3g` e il modulo `ntfs3`
-del kernel. Il comando `tumas migra` di tumas-strumenti elenca i profili utente
-di Windows e copia le cartelle personali senza sovrascrivere i file esistenti.
+del kernel. Il comando `tumas migrate` di tumas-strumenti elenca i profili
+utente di Windows e copia le cartelle personali senza sovrascrivere i file
+esistenti.
 
 Seguire i passaggi della
 [guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#copiare-i-file-da-windows-tumas-migra)
 per queste prove a mano.
 
-- Aprire la partizione di Windows in Dolphin e verificare che `tumas migra
-  trova` elenchi il profilo e le cartelle con il numero di file e la
-  dimensione.
-- Smontare la partizione e verificare che `tumas migra trova` suggerisca
+- Aprire la partizione di Windows in Dolphin e verificare che
+  `tumas migrate find` elenchi il profilo e le cartelle con il numero di file
+  e la dimensione.
+- Smontare la partizione e verificare che `tumas migrate find` suggerisca
   `udisksctl mount -b PERCORSO -o ro`. Con una partizione BitLocker, verificare
   che chieda di sbloccarla in Dolphin e che dopo lo sblocco il profilo compaia.
-- Eseguire `tumas migra copia --da CARTELLA --prova` e verificare che non
+- Eseguire `tumas migrate copy --from CARTELLA --dry-run` e verificare che non
   scriva nulla, che i conteggi corrispondano e che la Scrivania non cambi.
-- Eseguire la copia senza `--prova` e verificare che i file arrivino in
+- Eseguire la copia senza `--dry-run` e verificare che i file arrivino in
   Scrivania, Documenti, Immagini, Musica, Video e Scaricati, sottocartelle
   comprese, con la data di modifica conservata.
 - Rieseguire la copia e verificare che i file esistenti restino intatti («Già
   presenti») e che i collegamenti simbolici e i file speciali siano saltati
   («Saltati»).
 - Verificare che `desktop.ini` e `thumbs.db` non vengano copiati e che con
-  `--cartelle documenti` venga copiata solo Documenti.
+  `--folders documents` venga copiata solo Documenti.
 - Con l'Avvio rapido di Windows attivo, verificare che la partizione sia in
   sola lettura; disattivarlo con `powercfg /h off` da amministratore e
   verificare che la copia funzioni.
@@ -1073,8 +1077,9 @@ Prove a mano su un PC reale o in una macchina virtuale.
   installatore `.msi` con SELinux attivo. Il comando `getenforce` deve
   restituire `Enforcing`.
 - Verificare che non compaia la finestra che chiede di scaricare Wine Mono.
-- Su un PC con OneDrive, eseguire `tumas migra copia --onedrive --prova` e poi
-  la copia vera, seguendo le prove di `docs/DA-PROVARE.md` del pacchetto
+- Su un PC con OneDrive, eseguire
+  `tumas migrate copy --from CARTELLA --onedrive --dry-run` e poi la copia
+  vera, seguendo le prove di `docs/DA-PROVARE.md` del pacchetto
   `tumas-strumenti`.
 - Controllare come appaiono da Tumas OS, sul disco NTFS di Windows, i file di
   OneDrive che sono solo nel cloud.
@@ -1214,10 +1219,68 @@ Prove a mano su un PC reale o in una macchina virtuale.
 
 - **LibreOffice completo**: LibreOffice è nell'immagine con l'integrazione KDE, l'interfaccia e la guida in italiano. Resta da provare: un documento di Writer, un foglio di Calc, una presentazione di Impress e un database di Base in italiano.
 - **App multimediali**: Haruna per i video, VLC per la musica, Gwenview per le immagini e Okular per i PDF sono nell'immagine. Resta da provare: un video, un file audio, un'immagine e un PDF aperti con le app predefinite; Haruna su un PC reale.
-- **Benvenuto**: la pagina «App consigliate» non propone più LibreOffice e VLC, che sono già nell'immagine; restano GIMP, Thunderbird, Kdenlive e Flatseal. Resta da provare: la pagina delle app consigliate in un sistema installato dalla ISO.
+- **Benvenuto**: la pagina «App consigliate» non propone più LibreOffice e VLC, che sono già nell'immagine; restano GIMP, Thunderbird, Kdenlive, ONLYOFFICE e Flatseal. Resta da provare: la pagina delle app consigliate in un sistema installato dalla ISO.
 - **Librerie su richiesta**: `tumas libs list` mostra `java` senza dimensione, `opencl` circa 270 MB e `qt5` circa 180 MB. Resta da provare: `tumas libs list` in un sistema aggiornato.
 - **Guide**: `docs/GUIDA-SISTEMA-INSTALLATO.md` ha le sezioni «Firmware del PC», «Stampanti» e «Accessibilità»; `docs/PROBLEMI-NOTI.md` cita Haruna, VLC e lo spazio delle librerie. Resta da provare: le guide su un PC reale.
 - **Immagine settimanale**: `build.yml` ricostruisce l'immagine ogni lunedì alle 03:17 UTC; `build-disk.yml` è stato tolto. Resta da provare: una costruzione settimanale automatica.
+- **Pagine di Tumas Center**: nuove pagine Questo PC, Programmi Windows,
+  Librerie e codec, Migra da Windows. Programmi Windows mostra anche dual boot
+  e macchina virtuale e installa Bottles, Steam e Heroic dopo una conferma;
+  può aggiungere a Wine i componenti di Microsoft, solo dopo l'accettazione
+  esplicita della licenza (dal terminale `tumas compat add`).
+  Resta da provare su un PC reale: il confronto fra Questo PC e l'hardware
+  vero, una migrazione da un disco di Windows vero, il dual boot,
+  l'installazione di un'app dalla pagina e un programma che richiede quei
+  componenti.
+- **Alto Contrasto**: `tumas theme set tumas-contrasto light|dark|auto`, e lo
+  stesso con `tumas-palette`; vale solo per il desktop, non per avvio e
+  accesso. Resta da provare: leggibilità su uno schermo reale e con le app
+  Flatpak.
+- **Blocco schermo in automatico**: lo sfondo segue il cambio fra giorno e
+  notte, salvo sfondo personale. Resta da provare: il passaggio all'ora
+  prevista su un PC acceso.
+- **Menu di avvio**: colori di Tumas nel menu GRUB. Li ricevono le
+  installazioni nuove; un sistema già installato non li riceve con
+  l'aggiornamento. Resta da provare: su un PC reale con Windows nel menu.
+- **Reti Windows**: guida corretta per condividere cartelle con Samba e testi
+  corretti sulla porta 3389 del Desktop remoto. Resta da provare: con un PC
+  Windows vero, nei due sensi.
+- **Operazioni lunghe**: aggiornamenti e installazioni nel Center non si
+  interrompono più dopo 120 secondi. Resta da provare: un aggiornamento con
+  una connessione lenta.
+- **Servizio `tumasd`**: la richiesta che lo avvia non va più persa.
+  Resta da provare: l'uso per più giorni.
+
+### Prove riuscite in QEMU il 30/12/2026
+
+Sono prove in macchina virtuale e non sostituiscono quelle su PC reale.
+
+- `tumas update` completato in 2 minuti e 2 secondi con Secure Boot attivo,
+  sistema regolare dopo il riavvio;
+- Bottles installato, una bottiglia creata e il Blocco note aperto;
+- NTSYNC usato da Wine 11.23;
+- Steam avviato fino alla schermata di accesso;
+- WinBoat con Podman fino al controllo dei requisiti, senza installare
+  Windows;
+- Samba, solo in locale sulla stessa macchina;
+- Desktop remoto con Remmina, solo in locale: password giusta accettata,
+  sbagliata rifiutata;
+- codec H.264 disattivato e riattivato dal Center;
+- gruppi di librerie `compat` e `qt5` installati, poi `compat` rimosso;
+- pagina Questo PC e rapporto senza dati personali;
+- Migra da Windows con un disco NTFS di prova: 6 file copiati uguali agli
+  originali; con OneDrive 1 file copiato e 6 già presenti;
+- ONLYOFFICE 10.0.5 installato da Benvenuto;
+- temi Alto Contrasto applicati dal comando;
+- menu GRUB colorato su installazione nuova, in BIOS e in UEFI con
+  Secure Boot;
+- 3275 avvii di `tumasd` senza richieste perse; prima della correzione 5 su
+  696.
+
+Non fanno parte di queste prove: le voci Blocco schermo in automatico,
+`tumas-contrasto` in `tumas-palette` e le sezioni dual boot, macchina
+virtuale, installazione app e componenti di Microsoft della pagina
+Programmi Windows.
 
 ## Ancora da correggere
 

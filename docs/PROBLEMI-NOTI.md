@@ -19,6 +19,9 @@ ISO 0.5.6 non contiene queste app.
 - **`/boot` da 2 GiB.** Chi ha installato una versione precedente alla 0.5.4 e
   poi aggiorna conserva `/boot` da 2 GiB. I 3 GiB arrivano solo con una
   installazione nuova.
+- **Colori del menu di avvio.** I colori nuovi del menu di avvio arrivano solo
+  con un'installazione nuova. Chi aggiorna vede il menu di prima, che funziona
+  allo stesso modo.
 - **Schermo nero dopo l'accesso.** Le versioni dalla 0.1.11 alla 0.5.3, su
   alcuni PC, mostrano uno schermo nero dopo l'accesso. Corretto nella 0.5.4:
   non installare quelle versioni.
