@@ -96,12 +96,54 @@ dnf5 -y install jetbrains-mono-fonts-all plymouth-plugin-script gstreamer1-plugi
 # wine-core x86_64 include WoW64 per i programmi a 32 bit: i pacchetti i686
 # non servono e il metapacchetto wine li trascinerebbe nell'immagine.
 # wine-desktop aggiungerebbe voci di menu e assocerebbe gli .exe a Wine anziché a tumas compat.
-# wine-dxvk traduce Direct3D in Vulkan, steam-devices fornisce
-# le regole udev per i controller e gamemode applica ottimizzazioni durante il gioco.
+# wine-dxvk con i pacchetti dxgi, d3d9 e d3d10 traduce Direct3D 9, 10 e 11
+# in Vulkan, steam-devices fornisce le regole udev per i controller, gamemode
+# applica ottimizzazioni durante il gioco e vulkan-tools fornisce vulkaninfo.
 dnf5 -y install --setopt=install_weak_deps=False \
     wine-core wine-common wine-mono mingw32-wine-gecko mingw64-wine-gecko \
     google-carlito-fonts google-crosextra-caladea-fonts \
-    wine-dxvk steam-devices gamemode
+    wine-dxvk wine-dxvk-dxgi wine-dxvk-d3d9 wine-dxvk-d3d10 \
+    steam-devices gamemode vulkan-tools
+# VKD3D-Proton traduce Direct3D 12 in Vulkan. Si aggiorna a mano: cambiare
+# versione, URL e impronte SHA256 di archivio e licenza, poi ricostruire.
+VKD3D_PROTON_VERSIONE=3.2
+VKD3D_PROTON_URL=https://github.com/HansKristian-Work/vkd3d-proton/releases/download/v3.2/vkd3d-proton-3.2.tar.zst
+VKD3D_PROTON_SHA256=48c7bec7ce0846d045d97998a66a9d1a34bc7643ef6dae75a3cb81e810d08d9b
+VKD3D_PROTON_LICENZA_URL=https://raw.githubusercontent.com/HansKristian-Work/vkd3d-proton/v3.2/LICENSE
+VKD3D_PROTON_LICENZA_SHA256=dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551
+VKD3D_PROTON_TMP=$(mktemp -d)
+VKD3D_PROTON_ARCHIVIO="$VKD3D_PROTON_TMP/vkd3d-proton-$VKD3D_PROTON_VERSIONE.tar.zst"
+VKD3D_PROTON_LICENZA="$VKD3D_PROTON_TMP/LICENSE"
+curl -fsSL --retry 3 "$VKD3D_PROTON_URL" -o "$VKD3D_PROTON_ARCHIVIO"
+curl -fsSL --retry 3 "$VKD3D_PROTON_LICENZA_URL" -o "$VKD3D_PROTON_LICENZA"
+printf '%s  %s\n' "$VKD3D_PROTON_SHA256" "$VKD3D_PROTON_ARCHIVIO" | sha256sum -c
+printf '%s  %s\n' "$VKD3D_PROTON_LICENZA_SHA256" "$VKD3D_PROTON_LICENZA" | sha256sum -c
+mkdir "$VKD3D_PROTON_TMP/estratto"
+tar --zstd -xf "$VKD3D_PROTON_ARCHIVIO" -C "$VKD3D_PROTON_TMP/estratto" \
+    vkd3d-proton-3.2/x64/d3d12.dll vkd3d-proton-3.2/x64/d3d12core.dll
+for nome in d3d12 d3d12core; do
+    if [[ ! -f "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll" || \
+        -L "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll" || \
+        -e "/usr/lib64/wine-wow64/wine/x86_64-windows/wine-$nome.dll" || \
+        -L "/usr/lib64/wine-wow64/wine/x86_64-windows/wine-$nome.dll" ]]; then
+        echo "ERRORE: $nome.dll di Wine non è un file normale o wine-$nome.dll esiste già" >&2
+        exit 1
+    fi
+    mv "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll" \
+        "/usr/lib64/wine-wow64/wine/x86_64-windows/wine-$nome.dll"
+    install -m 0644 "$VKD3D_PROTON_TMP/estratto/vkd3d-proton-3.2/x64/$nome.dll" \
+        "/usr/lib64/wine-wow64/wine/x86_64-windows/vkd3d-proton-$nome.dll"
+    printf 'Wine builtin DLL\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' |
+        dd of="/usr/lib64/wine-wow64/wine/x86_64-windows/vkd3d-proton-$nome.dll" bs=1 seek=64 conv=notrunc status=none
+    ln -sT "/etc/alternatives/wine-$nome(x86-64)" \
+        "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll"
+done
+for nome in dxgi d3d9 d3d10core d3d11 d3d12 d3d12core; do
+    ln -sfnT "/usr/lib64/wine-wow64/wine/x86_64-windows/wine-$nome.dll" \
+        "/etc/alternatives/wine-$nome(x86-64)"
+done
+install -D -m 0644 "$VKD3D_PROTON_LICENZA" /usr/share/licenses/vkd3d-proton/LICENSE
+rm -rf "$VKD3D_PROTON_TMP"
 # Remmina usa i plugin RDP e VNC per il desktop remoto verso i PC Windows.
 # remmina-plugins-secret salva le password nel portafoglio tramite Secret Service.
 # adcli e sssd-ad servono per realm join in un dominio Active Directory,
@@ -912,7 +954,7 @@ grep -qw Carlito <<< "$famiglie_font"
 grep -qw Caladea <<< "$famiglie_font"
 if rpm -q wine-desktop > /dev/null; then echo "ERRORE: l'immagine contiene wine-desktop" >&2; exit 1; fi
 
-rpm -q wine-dxvk steam-devices gamemode
+rpm -q wine-dxvk wine-dxvk-dxgi wine-dxvk-d3d9 wine-dxvk-d3d10 steam-devices gamemode vulkan-tools
 if ! rpm -ql steam-devices | grep -E '^/usr/lib/udev/rules\.d/[^/]+\.rules$' > /dev/null; then
     echo "ERRORE: steam-devices non fornisce regole in /usr/lib/udev/rules.d" >&2
     exit 1
@@ -923,6 +965,35 @@ test -f /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grep -qF 'bootmgfw.efi' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grep -qF 'chainloader' /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
 grub2-script-check /usr/lib/bootupd/grub2-static/configs.d/35_tumas-windows.cfg
+for nome in dxgi d3d9 d3d10core d3d11 d3d12 d3d12core; do
+    dll_wine="/usr/lib64/wine-wow64/wine/x86_64-windows/wine-$nome.dll"
+    case "$nome" in
+        d3d12|d3d12core) dll_alt="/usr/lib64/wine-wow64/wine/x86_64-windows/vkd3d-proton-$nome.dll" ;;
+        *) dll_alt="/usr/lib64/wine-wow64/wine/x86_64-windows/dxvk-$nome.dll" ;;
+    esac
+    if [[ ! -f "$dll_wine" || -L "$dll_wine" || ! -f "$dll_alt" || -L "$dll_alt" ]]; then
+        echo "ERRORE: DLL di Wine o alternativa mancante per $nome" >&2
+        exit 1
+    fi
+    if [[ ! -L "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll" || \
+        "$(readlink -f "/usr/lib64/wine-wow64/wine/x86_64-windows/$nome.dll")" != "$dll_wine" ]]; then
+        echo "ERRORE: $nome.dll non punta alla DLL di Wine" >&2
+        exit 1
+    fi
+done
+for nome in d3d12 d3d12core; do
+    if [[ "$(dd if="/usr/lib64/wine-wow64/wine/x86_64-windows/vkd3d-proton-$nome.dll" \
+        bs=1 skip=64 count=16 status=none)" != "Wine builtin DLL" ]]; then
+        echo "ERRORE: firma Wine mancante in vkd3d-proton-$nome.dll" >&2
+        exit 1
+    fi
+done
+if [[ ! -s /usr/share/licenses/vkd3d-proton/LICENSE || \
+    ! -s /usr/share/licenses/vkd3d-proton/NOTA.txt ]]; then
+    echo "ERRORE: licenza o nota di VKD3D-Proton mancante" >&2
+    exit 1
+fi
+test -x /usr/bin/vulkaninfo
 
 # Verifica i pacchetti per il desktop remoto, le condivisioni, la stampa e Active Directory.
 if ! rpm -q remmina remmina-plugins-rdp remmina-plugins-vnc remmina-plugins-secret \

@@ -5,7 +5,10 @@ from pathlib import Path
 
 
 RADICE = Path(__file__).resolve().parents[1]
-PACCHETTI = {"wine-dxvk", "steam-devices", "gamemode"}
+PACCHETTI = {
+    "wine-dxvk", "wine-dxvk-dxgi", "wine-dxvk-d3d9", "wine-dxvk-d3d10",
+    "steam-devices", "gamemode", "vulkan-tools",
+}
 
 
 class TestTumasGiochi(unittest.TestCase):

@@ -1,0 +1,6 @@
+VKD3D-Proton 3.2
+Licenza LGPL 2.1 (testo completo in LICENSE).
+binari ufficiali del progetto.
+Codice sorgente: https://github.com/HansKristian-Work/vkd3d-proton/tree/v3.2
+Tumas OS non modifica il codice: scrive solo nell'intestazione delle due DLL
+la firma che le fa riconoscere a Wine.
