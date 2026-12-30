@@ -1,0 +1,13 @@
+# Sceglie le DLL Direct3D a ogni avvio. /etc/tumas/direct3d può forzare la scelta.
+[Unit]
+Description=Scelta delle DLL Direct3D per Wine a 64 bit
+After=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=MESA_SHADER_CACHE_DISABLE=true
+ExecStart=/usr/libexec/tumas-direct3d
+
+[Install]
+WantedBy=graphical.target

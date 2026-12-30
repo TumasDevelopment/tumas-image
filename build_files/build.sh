@@ -880,6 +880,9 @@ chmod 0755 /usr/libexec/tumas-orologio-windows
 systemctl enable tumas-orologio-windows.service
 chmod 0755 /usr/libexec/tumas-openh264
 systemctl enable tumas-openh264.timer
+# Sceglie le DLL Direct3D di Wine in base alla scheda grafica a ogni avvio.
+chmod 0755 /usr/libexec/tumas-direct3d
+systemctl enable tumas-direct3d.service
 
 # Aggiornamenti firmati: bootc accetta l'immagine di Tumas OS da ghcr solo con
 # una firma cosign valida della chiave pubblica del repository (cosign.pub).
@@ -1188,6 +1191,9 @@ awk -v tipi="${TIPI_MIME_WINDOWS[*]}" '
         exit esito
     }
 ' "$MIMEAPPS"
+
+test -x /usr/libexec/tumas-direct3d
+test -f /usr/lib/systemd/system/tumas-direct3d.service
 
 test -x /usr/bin/tumas
 tumas version > /tmp/tumas-versione.txt

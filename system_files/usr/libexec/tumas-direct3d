@@ -1,0 +1,108 @@
+#!/bin/bash
+# Sceglie insieme le DLL Direct3D a 64 bit: d3d12 richiede il dxgi della stessa scelta.
+set -euo pipefail
+
+cartella_dll=/usr/lib64/wine-wow64/wine/x86_64-windows
+alternative=/etc/alternatives
+configurazione=/etc/tumas/direct3d
+nomi=(dxgi d3d9 d3d10core d3d11 d3d12 d3d12core)
+
+scheda_adatta() {
+    # Requisiti dal codice di DXVK 2.7.1 e VKD3D-Proton 3.2.
+    awk '
+        function adatta() {
+            return tipo_adatto && versione_adatta &&
+                requisiti["VK_KHR_maintenance5"] && requisiti["VK_KHR_maintenance6"] &&
+                requisiti["VK_EXT_robustness2"] && requisiti["VK_KHR_push_descriptor"] &&
+                requisiti["robustBufferAccess2"] && requisiti["robustImageAccess2"] &&
+                requisiti["nullDescriptor"]
+        }
+        /^Device Properties and Extensions:[[:space:]]*$/ { proprieta = 1; next }
+        !proprieta { next }
+        /^GPU[0-9]+:[[:space:]]*$/ {
+            trovata = trovata || adatta()
+            nella_scheda = 1
+            tipo_adatto = versione_adatta = 0
+            delete requisiti
+            next
+        }
+        !nella_scheda { next }
+        $1 == "deviceType" && $2 == "=" {
+            tipo_adatto = (NF >= 3 && $3 != "PHYSICAL_DEVICE_TYPE_CPU")
+        }
+        $1 == "apiVersion" && $2 == "=" && $3 ~ /^[0-9]+\.[0-9]+(\.[0-9]+)?$/ {
+            split($3, versione, ".")
+            versione_adatta = (versione[1] + 0 > 1 ||
+                (versione[1] + 0 == 1 && versione[2] + 0 >= 3))
+        }
+        $1 ~ /^VK_/ && $2 == ":" { requisiti[$1] = 1 }
+        $1 ~ /^(robustBufferAccess2|robustImageAccess2|nullDescriptor)$/ && $2 == "=" {
+            requisiti[$1] = ($3 == "true")
+        }
+        END { exit !(trovata || adatta()) }
+    ' <<< "$1"
+}
+
+prepara_destinazioni() {
+    local nome prefisso percorso
+    destinazioni=()
+    for nome in "${nomi[@]}"; do
+        case "$1/$nome" in
+            dxvk/d3d12|dxvk/d3d12core) prefisso=vkd3d-proton ;;
+            dxvk/*) prefisso=dxvk ;;
+            *) prefisso=wine ;;
+        esac
+        percorso="$cartella_dll/$prefisso-$nome.dll"
+        if [[ ! -f "$percorso" ]]; then
+            dll_mancante=$percorso
+            return 1
+        fi
+        destinazioni+=("$percorso")
+    done
+}
+
+scelta=auto
+if [[ -e "$configurazione" ]]; then
+    IFS= read -r scelta < "$configurazione" || true
+    scelta=${scelta#"${scelta%%[![:space:]]*}"}
+    scelta=${scelta%"${scelta##*[![:space:]]}"}
+fi
+case "$scelta" in
+    wine|dxvk) motivo='scelta forzata' ;;
+    auto|'') scelta=auto ;;
+    *)
+        printf 'Avviso: valore non valido in %s: %s\n' "$configurazione" "$scelta" >&2
+        scelta=auto
+        ;;
+esac
+
+if [[ "$scelta" == auto ]]; then
+    if uscita=$(timeout 20 vulkaninfo 2>/dev/null) && scheda_adatta "$uscita"; then
+        scelta=dxvk
+        motivo='scheda adatta'
+    else
+        scelta=wine
+        motivo='nessuna scheda adatta'
+    fi
+fi
+
+if [[ "$scelta" == dxvk ]] && ! prepara_destinazioni dxvk; then
+    printf 'Avviso: DLL mancante %s. Passo alle DLL di Wine.\n' "$dll_mancante" >&2
+    scelta=wine
+    motivo='DLL mancanti'
+fi
+if [[ "$scelta" == wine ]] && ! prepara_destinazioni wine; then
+    printf 'Errore: DLL di Wine mancante %s\n' "$dll_mancante" >&2
+    exit 1
+fi
+
+for i in "${!nomi[@]}"; do
+    collegamento="$alternative/wine-${nomi[i]}(x86-64)"
+    destinazione=${destinazioni[i]}
+    if ! IFS= read -r -d '' attuale < <(readlink -z -- "$collegamento") ||
+        [[ "$attuale" != "$destinazione" ]]; then
+        ln -sfnT -- "$destinazione" "$collegamento"
+    fi
+done
+
+printf 'Direct3D: %s (%s).\n' "$scelta" "$motivo"
