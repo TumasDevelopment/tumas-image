@@ -113,8 +113,10 @@ Aumenta il numero di versione a ogni nuovo giro, nello stesso giro dei task.
   permettono di aprire le cartelle dei PC Windows da Dolphin e di usare le
   loro stampanti condivise. Remmina si collega ai PC Windows con RDP.
   L'immagine include `realmd`, `adcli`, `sssd-ad` e `oddjob-mkhomedir` per
-  Active Directory. Samba (`smb`, `nmb`) e krdp sono spenti di serie. Il
-  firewall usa la zona `FedoraWorkstation` con le porte 445 e 3389 chiuse.
+  Active Directory. Samba (`smb`, `nmb`) e krdp sono spenti di serie.
+  Il firewall usa la zona `FedoraWorkstation` di Fedora: la porta 445 è
+  chiusa, le porte da 1025 a 65535 sono aperte. La porta 3389 del Desktop
+  remoto è tra queste e risponde solo quando accendi il server RDP.
   La [guida al sistema installato](docs/GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
   spiega come attivare e disattivare i servizi e come richiudere le porte.
 - **Tumas Migra**: il comando `tumas migrate find` elenca i profili utente di

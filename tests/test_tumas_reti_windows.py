@@ -19,7 +19,9 @@ TITOLO_GIRO = "## Giro 0.4.4 (Fase 4, reti Windows)"
 PACCHETTI_AD = "`realmd`, `adcli`, `sssd-ad` e `oddjob-mkhomedir`"
 STATO_PREDEFINITO = (
     "Samba (`smb`, `nmb`) e krdp sono spenti di serie. "
-    "Il firewall usa la zona `FedoraWorkstation` con le porte 445 e 3389 chiuse."
+    "Il firewall usa la zona `FedoraWorkstation` di Fedora: la porta 445 è chiusa, "
+    "le porte da 1025 a 65535 sono aperte. La porta 3389 del Desktop remoto è tra "
+    "queste e risponde solo quando accendi il server RDP."
 )
 RICARICA_FIREWALL = "sudo firewall-cmd --reload"
 
@@ -147,14 +149,16 @@ class TestTumasRetiWindows(unittest.TestCase):
             "salvare le password nel portafoglio tramite Secret Service (`remmina-plugins-secret`)",
         ))
         self.verifica_contenuto(remoto, (
-            "Impostazioni di sistema e scegli Desktop remoto (krdp)",
-            "un utente e una password dedicati", "La porta 3389 è chiusa di serie",
-            "Aprila solo su reti fidate", "Per disattivare il Desktop remoto torna alla stessa schermata",
+            "Apri Impostazioni di sistema e scegli Desktop remoto (krdp). "
+            "Con «Aggiungi nuovo…» crea un utente e una password dedicati, "
+            "poi accendi «Abilita il server RDP». "
+            "Da quel momento gli altri PC della rete possono raggiungere la porta 3389 "
+            "senza comandi per il firewall. Accendi il server solo su reti fidate. "
+            "Per chiudere l'accesso spegni «Abilita il server RDP» nella stessa "
+            "schermata e lascia spento «Automaticamente all'accesso».",
         ))
-        self.assertEqual(re.findall(r"(?ms)^```bash\n(.*?)^```$", remoto), [
-            f"sudo firewall-cmd --permanent --add-port=3389/tcp\n{RICARICA_FIREWALL}\n",
-            f"sudo firewall-cmd --permanent --remove-port=3389/tcp\n{RICARICA_FIREWALL}\n",
-        ])
+        self.assertNotIn("firewall-cmd", remoto)
+        self.assertNotRegex(remoto, r"(?m)^(?: {0,3}(?:`{3,}|~{3,})|(?: {4}|\t)\S)")
         self.verifica_contenuto(dominio, (
             f"I pacchetti {PACCHETTI_AD} sono già nell'immagine",
             "`realm discover DOMINIO`", "`sudo realm join -U amministratore DOMINIO`",
@@ -213,8 +217,9 @@ class TestTumasRetiWindows(unittest.TestCase):
             ("Condividere una cartella con i comandi della guida", "un PC Windows la veda",
              "richiudere la condivisione", "non sia più raggiungibile"),
             ("Collegarsi a un PC Windows con Remmina (RDP)", "la password si salvi nel portafoglio"),
-            ("Farsi controllare da un PC Windows con il Desktop remoto di Plasma (krdp)",
-             "aperto la porta 3389, poi richiuderla"),
+            ("Farsi controllare da un PC Windows con il Desktop remoto di Plasma (krdp) "
+             "dopo avere acceso il server RDP. Poi spegnere il server RDP e verificare "
+             "che il PC non sia più raggiungibile via RDP.",),
             ("Se c'è un dominio di prova", "`realm discover DOMINIO`", "che trovi il dominio"),
         )
         self.assertEqual(len(prove), len(attese))

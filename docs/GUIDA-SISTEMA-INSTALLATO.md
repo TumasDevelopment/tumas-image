@@ -351,8 +351,10 @@ NTFS si aprono solo in sola lettura.
 
 ## Reti Windows
 
-Samba (`smb`, `nmb`) e krdp sono spenti di serie. Il firewall usa la zona
-`FedoraWorkstation` con le porte 445 e 3389 chiuse.
+Samba (`smb`, `nmb`) e krdp sono spenti di serie.
+Il firewall usa la zona `FedoraWorkstation` di Fedora: la porta 445 è chiusa,
+le porte da 1025 a 65535 sono aperte. La porta 3389 del Desktop remoto è tra
+queste e risponde solo quando accendi il server RDP.
 
 ### Cartelle e stampanti di altri PC
 
@@ -422,22 +424,15 @@ Service (`remmina-plugins-secret`).
 
 ### Farsi controllare da remoto
 
-Apri Impostazioni di sistema e scegli Desktop remoto (krdp). Imposta un
-utente e una password dedicati. La porta 3389 è chiusa di serie. Aprila solo
-su reti fidate.
+Apri Impostazioni di sistema e scegli Desktop remoto (krdp). Con «Aggiungi
+nuovo…» crea un utente e una password dedicati, poi accendi «Abilita il
+server RDP».
 
-```bash
-sudo firewall-cmd --permanent --add-port=3389/tcp
-sudo firewall-cmd --reload
-```
+Da quel momento gli altri PC della rete possono raggiungere la porta 3389
+senza comandi per il firewall. Accendi il server solo su reti fidate.
 
-Per disattivare il Desktop remoto torna alla stessa schermata. Per richiudere
-la porta esegui questi comandi.
-
-```bash
-sudo firewall-cmd --permanent --remove-port=3389/tcp
-sudo firewall-cmd --reload
-```
+Per chiudere l'accesso spegni «Abilita il server RDP» nella stessa schermata
+e lascia spento «Automaticamente all'accesso».
 
 ### Active Directory
 

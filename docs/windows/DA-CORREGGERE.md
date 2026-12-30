@@ -967,7 +967,9 @@ L'immagine include il client Samba e il supporto per la stampa condivisa,
 Remmina con i plugin RDP, VNC e Secret Service, e i pacchetti per Active
 Directory (`realmd`, `adcli`, `sssd-ad`, `oddjob-mkhomedir`). Samba (`smb`,
 `nmb`) e krdp sono spenti di serie. Il firewall usa la zona
-`FedoraWorkstation` con le porte 445 e 3389 chiuse.
+`FedoraWorkstation` di Fedora: la porta 445 è chiusa, le porte da 1025 a
+65535 sono aperte. La porta 3389 del Desktop remoto è tra queste e risponde
+solo quando accendi il server RDP.
 
 Seguire i passaggi della
 [guida al sistema installato](../GUIDA-SISTEMA-INSTALLATO.md#reti-windows)
@@ -983,7 +985,8 @@ per queste prove a mano.
 - Collegarsi a un PC Windows con Remmina (RDP) e verificare che la password
   si salvi nel portafoglio.
 - Farsi controllare da un PC Windows con il Desktop remoto di Plasma (krdp)
-  dopo avere aperto la porta 3389, poi richiuderla.
+  dopo avere acceso il server RDP. Poi spegnere il server RDP e verificare
+  che il PC non sia più raggiungibile via RDP.
 - Se c'è un dominio di prova, eseguire `realm discover DOMINIO` e verificare
   che trovi il dominio.
 
