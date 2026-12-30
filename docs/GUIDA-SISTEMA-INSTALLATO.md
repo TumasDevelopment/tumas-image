@@ -35,10 +35,12 @@ Scegli una palette tra `tumas-it`, `solarized`, `tumas-net`, `tumas-org` e
 `tumas-contrasto` e una variante tra `light`, `dark` e `auto`. La palette
 `tumas-contrasto` è riservata al desktop e al blocco schermo. Per avvio e
 accesso sono disponibili le altre quattro palette. Per esempio, esegui
-`tumas theme set solarized dark`. In modalità `auto`, lo sfondo del blocco
-schermo segue i cambi fra giorno e notte. Durante questi cambi, uno sfondo
-del blocco schermo scelto dall'utente resta invariato. È disponibile anche
-il comando `tumas-palette PALETTE light|dark|auto`.
+`tumas theme set solarized dark`. In modalità `auto`, Plasma passa alla
+variante chiara all'alba e alla scura al tramonto. Lo sfondo del blocco schermo
+segue i cambi fra giorno e notte. Durante questi cambi, uno sfondo del blocco
+schermo scelto dall'utente resta invariato. Le varianti `light` e `dark`
+spengono il cambio automatico. È disponibile anche il comando
+`tumas-palette PALETTE light|dark|auto`.
 
 Per coordinare lo sfondo della schermata di accesso e il tema di avvio,
 usa `sudo tumas-palette boot PALETTE light|dark`. Per esempio, esegui

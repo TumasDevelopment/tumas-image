@@ -779,6 +779,16 @@ Controllare che il cambio automatico sia spento di serie. Attivarlo da
 Impostazioni > Aspetto > Tema globale e verificare che usi le varianti
 chiara e scura già abbinate per Tumas IT.
 
+- Eseguire `tumas-palette solarized auto` e controllare che
+  `kreadconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel`
+  risponda `true`.
+- Disattivare l'ora automatica con `sudo timedatectl set-ntp false`.
+  Spostare l'orologio della VM a mezzogiorno e poi alle 23. Controllare
+  che il tema passi alla variante chiara e poi alla scura senza uscire
+  dalla sessione.
+- Riattivare l'ora automatica con `sudo timedatectl set-ntp true`.
+  Ripetere la prova con `tumas theme set solarized auto`.
+
 ### Comando per la palette
 
 Il comando principale è `tumas theme`; `tumas-palette` resta disponibile.
@@ -819,7 +829,7 @@ Eseguire `tumas-palette solarized light`, bloccare lo schermo e controllare
 che lo sfondo segua la variante chiara. Ripetere con
 `tumas-palette solarized dark`. Poi eseguire `tumas-palette solarized auto`
 e verificare che lo sfondo segua la variante scelta e, in modalità `auto`,
-anche il cambio fra giorno e notte. Uno sfondo personale del blocco schermo
+anche i cambi all'alba e al tramonto. Uno sfondo personale del blocco schermo
 non cambia.
 
 ### Schermata di accesso e tema di avvio

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Comando per le palette. Il comando principale è `tumas theme`; questo resta disponibile.
-# In modalità auto si usa la variante chiara dalle 07:00 incluse alle 19:00
-# escluse, secondo l'ora locale. Se l'ora manca o non è valida, si usa la scura.
+# In modalità auto si applica subito la variante chiara dalle 07:00 incluse alle 19:00
+# escluse, secondo l'ora locale. Altrimenti si applica la scura, anche se l'ora manca o non è valida.
+# Poi Plasma cambia tema da solo all'alba e al tramonto.
 # In modalità auto tumas-sfondo-tema aggiorna il blocco schermo ai cambi fra giorno e notte.
 set -euo pipefail
 
@@ -153,7 +154,6 @@ if [[ $variante == auto ]]; then
     automatica=true
     scrivi_configurazione DefaultLightLookAndFeel "$chiara"
     scrivi_configurazione DefaultDarkLookAndFeel "$scura"
-    scrivi_configurazione AutomaticLookAndFeel true
 
     variante=dark
     if ora=$(date +%H 2>/dev/null) && [[ $ora =~ ^[0-9]{1,2}$ ]] &&
@@ -176,3 +176,10 @@ for chiave in Image PreviewImage; do
     kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
         --group org.kde.image --group General --key "$chiave" "$sfondo"
 done
+
+if [[ $automatica == true ]]; then
+    # L'applicazione del tema cancella la chiave. Scrivila dopo gli sfondi,
+    # perché tumas-sfondo-tema può riallinearli subito.
+    # --notify avvisa Plasma nella sessione aperta.
+    kwriteconfig6 --notify --file kdeglobals --group KDE --key AutomaticLookAndFeel true
+fi

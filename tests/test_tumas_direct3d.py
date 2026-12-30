@@ -228,4 +228,11 @@ def test_integrazione_nella_build():
     controllo_desktop = sezione_10.index("    desktop-file-validate /usr/share/applications/tumas-compat.desktop")
     controllo_script = sezione_10.index(f"test -x {SCRIPT}", controllo_desktop + 1)
     assert sezione_10[controllo_script + 1] == f"test -f {SERVIZIO}"
-    assert (RADICE / f"system_files{SCRIPT}").stat().st_mode & 0o777 == 0o755
+    modo = subprocess.run(
+        ["git", "ls-files", "-s", "--", f"system_files{SCRIPT}"],
+        cwd=RADICE,
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert modo.stdout.startswith("100755 ")

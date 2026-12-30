@@ -48,6 +48,20 @@ with open(os.environ["PROVA_REGISTRO"], "a", encoding="utf-8") as registro:
 if nome == "date":
     print(os.environ["PROVA_ORA"])
     sys.exit(int(os.environ["PROVA_ESITO_DATE"]))
+
+chiave = "AutomaticLookAndFeel"
+applica_tema = nome == "plasma-apply-lookandfeel"
+scrive_chiave = nome == "kwriteconfig6" and sys.argv[-2] == chiave
+if applica_tema or scrive_chiave:
+    configurazione = Path(os.environ["XDG_CONFIG_HOME"]) / "kdeglobals.json"
+    valori = {}
+    if configurazione.exists():
+        valori = json.loads(configurazione.read_text(encoding="utf-8"))
+    if applica_tema:
+        valori.pop(chiave, None)
+    else:
+        valori[chiave] = sys.argv[-1]
+    configurazione.write_text(json.dumps(valori), encoding="utf-8")
 """
 
 
@@ -246,11 +260,23 @@ class TestTumasPaletteComando(unittest.TestCase):
         self.verifica_chiamate(
             scrittura("DefaultLightLookAndFeel", chiara),
             scrittura("DefaultDarkLookAndFeel", scura),
-            scrittura("AutomaticLookAndFeel", "true"),
             ["date", "+%H"],
             ["plasma-apply-lookandfeel", "-a", chiara if di_giorno else scura],
             *scritture_blocco_schermo(nome, "light" if di_giorno else "dark"),
+            ["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE",
+             "--key", "AutomaticLookAndFeel", "true"],
         )
+
+    def test_cambio_automatico_dopo_applicazione_del_tema(self):
+        configurazione = self.config / "kdeglobals.json"
+        chiave = "AutomaticLookAndFeel"
+        for variante, atteso in (("auto", "true"), ("light", "false"), ("dark", "false")):
+            with self.subTest(variante=variante):
+                configurazione.write_text(json.dumps({chiave: "true"}), encoding="utf-8")
+                esito = self.avvia("solarized", variante)
+                self.assertEqual(esito.returncode, 0, esito.stderr)
+                valori = json.loads(configurazione.read_text(encoding="utf-8"))
+                self.assertEqual(valori.get(chiave), atteso)
 
     def test_auto_configura_ogni_palette(self):
         for nome in PALETTE:
