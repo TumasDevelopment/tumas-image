@@ -65,9 +65,11 @@ costruita da quel commit è stata provata in QEMU con due avvii (vedi
   - Plasma Setup propone Europe/Rome;
   - `/etc/adjtime` dice `UTC` e `timedatectl` dice "RTC in local TZ: no",
     anche dopo Plasma Setup e dopo il riavvio.
-- **Resta**: sui PC che hanno anche Windows l'orologio hardware è in ora
-  locale. Oggi l'installatore usa tutto il disco, quindi il caso non si
-  presenta.
+- **Resta**: sui PC con Windows ci pensa `tumas-orologio-windows`. Il
+  31/12/2026 in QEMU sono emersi tre difetti, corretti con T-132. Il controllo
+  si faceva una volta sola anche senza Windows, l'RTC restava in UTC fino al
+  riavvio successivo e venivano rilevati anche i dischi USB. Resta la prova
+  su un PC vero con Windows.
 
 ## Corretto nel ramo `windows/correzioni-2`
 
@@ -961,7 +963,8 @@ Secure Boot attivo. I passaggi sono nella
   si avvii con Secure Boot attivo.
 - Verificare che il menu resti visibile per qualche secondo.
 - Dopo il primo avvio di Tumas OS, verificare con `timedatectl` che l'orologio
-  hardware sia in ora locale.
+  hardware sia in ora locale. Riavviare subito in Windows e verificare che
+  l'ora sia giusta anche lì.
 - Con l'Avvio rapido disattivato, aprire una partizione NTFS in Dolphin e
   verificare di poter leggere e scrivere un file di prova.
 - Sbloccare una partizione BitLocker in Dolphin con la password, poi smontarla

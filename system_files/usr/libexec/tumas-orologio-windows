@@ -1,12 +1,31 @@
 #!/bin/bash
-# Windows tiene l'orologio del PC in ora locale; Linux lo tiene in UTC.
-# Se nel PC c'è Windows (partizione riservata Microsoft o partizione
-# BitLocker), imposta l'orologio in ora locale come Windows. Le partizioni
-# solo NTFS non contano: possono essere dischi di dati.
+# Imposta l'ora locale al primo rilevamento di Windows su un disco interno.
+# Allo spegnimento, allinea l'orologio hardware se è impostato in ora locale.
 set -euo pipefail
 
-dispositivi=$(lsblk -n -o PARTTYPE,FSTYPE 2>/dev/null || true)
-if grep -Ei 'e3c9e316-0b5c-4db8-817d-f92df00215ae|bitlocker' <<< "$dispositivi" > /dev/null; then
-    timedatectl set-local-rtc 1
-    echo "Windows rilevato: orologio impostato in ora locale (RTC locale)."
+if [[ $# -eq 1 && $1 == --allinea ]]; then
+    if [[ -f /etc/adjtime ]] && grep -Fxq LOCAL /etc/adjtime; then
+        hwclock --systohc
+    fi
+    exit 0
+elif (( $# != 0 )); then
+    echo "Uso: tumas-orologio-windows [--allinea]" >&2
+    exit 2
 fi
+
+cartella=/var/lib/tumas
+marcatore=$cartella/.orologio-windows
+[[ ! -e "$marcatore" ]] || exit 0
+
+dischi=$(lsblk -d -n -r -o PATH,TRAN 2>/dev/null) || exit 0
+while read -r disco trasporto; do
+    [[ -n "$disco" && "$trasporto" != usb ]] || continue
+    partizioni=$(lsblk -n -r -o PARTTYPE,FSTYPE "$disco" 2>/dev/null) || continue
+    if grep -Eiq 'e3c9e316-0b5c-4db8-817d-f92df00215ae|bitlocker' <<< "$partizioni"; then
+        timedatectl set-local-rtc 1
+        mkdir -p "$cartella"
+        touch "$marcatore"
+        echo "Windows rilevato: orologio impostato in ora locale (RTC locale)."
+        break
+    fi
+done <<< "$dischi"

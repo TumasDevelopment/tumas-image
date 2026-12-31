@@ -316,10 +316,15 @@ si aprono solo in lettura.
 - **Partizioni BitLocker.** Apri la partizione in Dolphin e verifica che si
   sblocchi con la password. Smontala e ripeti la prova con la chiave di
   ripristino. Lo sblocco tramite TPM non è disponibile in Dolphin.
-- **Orologio hardware.** Al primo avvio, se Tumas OS rileva Windows, imposta
-  l'orologio in ora locale. Esegui `timedatectl` e verifica che compaia
-  `RTC in local TZ: yes`. Per tornare a UTC, esegui
-  `sudo timedatectl set-local-rtc 0`.
+- **Orologio hardware.** All'avvio, se Tumas OS rileva Windows su un disco
+  interno, imposta l'orologio in ora locale. Lo fa una volta sola e, finché
+  non trova Windows, ricontrolla a ogni avvio. Esegui `timedatectl` e cerca la
+  riga `RTC in local TZ: yes`. Per tornare a UTC, esegui
+  `sudo timedatectl set-local-rtc 0`. La scelta resta valida ai prossimi avvii.
+  Se Tumas OS era già installato con la 0.5.7 o una versione precedente e
+  Windows è arrivato dopo, esegui una volta `sudo timedatectl set-local-rtc 1`.
+  Senza rete, al primo avvio l'ora può essere sbagliata di una o due ore.
+  Si corregge da sola appena il PC si collega.
 
 ## Copiare i file da Windows (Tumas Migra)
 

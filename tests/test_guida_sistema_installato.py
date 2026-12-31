@@ -43,7 +43,7 @@ VOCI_DUALBOOT = (
     "voce «Windows» nel menu di avvio", "solo nelle installazioni nuove dalla 0.4.3",
     "menu di avvio del firmware",
     "Lo sblocco tramite TPM non è disponibile in Dolphin",
-    "Al primo avvio, se Tumas OS rileva Windows", "in ora locale", "`timedatectl`",
+    "All'avvio, se Tumas OS rileva Windows", "in ora locale", "`timedatectl`",
     "`RTC in local TZ: yes`", "`sudo timedatectl set-local-rtc 0`",
 )
 LIMITI_COMPAT = (

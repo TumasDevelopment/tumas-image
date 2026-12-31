@@ -198,9 +198,10 @@ In Dolphin puoi aprire le partizioni NTFS in lettura e scrittura con l'Avvio
 rapido disattivato. Per sbloccare una partizione BitLocker, usa la password o
 la chiave di ripristino. Lo sblocco tramite TPM non è disponibile in Dolphin.
 
-Al primo avvio, se Tumas OS rileva Windows, imposta l'orologio hardware in ora
-locale. Per controllarlo, esegui `timedatectl` e cerca `RTC in local TZ: yes`.
-Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`.
+All'avvio, se Tumas OS rileva Windows su un disco interno, imposta l'orologio
+hardware in ora locale. Lo fa una volta sola. Finché non trova Windows,
+ricontrolla a ogni avvio. Esegui `timedatectl` e cerca la riga `RTC in local TZ: yes`.
+Per tornare a UTC, esegui `sudo timedatectl set-local-rtc 0`. La scelta resta.
 
 ## File principali
 
