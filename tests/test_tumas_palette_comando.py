@@ -52,6 +52,11 @@ if nome == "date":
     print(os.environ["PROVA_ORA"])
     sys.exit(int(os.environ["PROVA_ESITO_DATE"]))
 
+if nome == "rpm-ostree":
+    print("Staging deployment... done", file=sys.stderr)
+    print('Changes queued for next boot. Run "systemctl reboot" to start a reboot')
+    sys.exit(int(os.environ["PROVA_ESITO_RPM_OSTREE"]))
+
 chiave = "AutomaticLookAndFeel"
 applica_tema = nome == "plasma-apply-lookandfeel"
 scrive_chiave = nome == "kwriteconfig6" and sys.argv[-2] == chiave
@@ -112,7 +117,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             comando.write_text(f"#!{sys.executable} -I\n{COMANDO_FINTO}", encoding="utf-8")
             comando.chmod(0o700)
 
-    def avvia(self, *argomenti, ora="12", esito_date=0, euid=None, lingua=None):
+    def avvia(self, *argomenti, ora="12", esito_date=0, esito_rpm_ostree=0, euid=None, lingua=None):
         self.registro.unlink(missing_ok=True)
         path = os.environ.get("PATH", "/usr/bin:/bin")
         ambiente = {
@@ -122,6 +127,7 @@ class TestTumasPaletteComando(unittest.TestCase):
             "PROVA_REGISTRO": str(self.registro),
             "PROVA_ORA": ora,
             "PROVA_ESITO_DATE": str(esito_date),
+            "PROVA_ESITO_RPM_OSTREE": str(esito_rpm_ostree),
             "TUMAS_PALETTE_CONF_PLASMALOGIN": str(self.plasmalogin),
         }
         ambiente.update({"LANG": "it_IT.UTF-8"} if lingua is None else lingua)
@@ -243,6 +249,22 @@ class TestTumasPaletteComando(unittest.TestCase):
                 self.assertEqual(esito.returncode, 0, esito.stderr)
                 self.assertEqual(esito.stdout, messaggio + "\n")
                 self.assertEqual(esito.stderr, "")
+
+    def test_errore_di_rpm_ostree_in_avvio(self):
+        esito = self.avvia("boot", "tumas-it", "dark", euid=0, esito_rpm_ostree=77)
+        self.assertEqual(esito.returncode, 77, esito.stderr)
+        self.assertEqual(esito.stdout, "")
+        self.assertEqual(
+            esito.stderr,
+            "Staging deployment... done\n"
+            'Changes queued for next boot. Run "systemctl reboot" to start a reboot\n',
+        )
+        self.verifica_chiamate([
+            "rpm-ostree", "kargs",
+            *(f"--delete-if-present=plymouth.splash={id_vecchio}"
+              for id_vecchio in ELIMINAZIONI_PLYMOUTH),
+            "--append=plymouth.splash=tumas-it",
+        ])
 
     def test_varianti_manuali(self):
         for nome, (chiara, scura) in PALETTE.items():

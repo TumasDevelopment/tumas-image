@@ -142,16 +142,27 @@ if [[ $avvio == true ]]; then
     mv -T -- "$temporaneo" "$cartella_conf/50-tumas-palette.conf"
     trap - EXIT
 
-    rpm-ostree kargs \
-        --delete-if-present=plymouth.splash=tumas-it \
-        --delete-if-present=plymouth.splash=tumas-it-chiaro \
-        --delete-if-present=plymouth.splash=solarized \
-        --delete-if-present=plymouth.splash=solarized-chiaro \
-        --delete-if-present=plymouth.splash=tumas-net \
-        --delete-if-present=plymouth.splash=tumas-net-chiaro \
-        --delete-if-present=plymouth.splash=tumas-org \
-        --delete-if-present=plymouth.splash=tumas-org-scuro \
-        "--append=plymouth.splash=$plymouth_id"
+    # Mostra l'output tecnico solo in caso di errore.
+    output_rpm_ostree=$(
+        rpm-ostree kargs \
+            --delete-if-present=plymouth.splash=tumas-it \
+            --delete-if-present=plymouth.splash=tumas-it-chiaro \
+            --delete-if-present=plymouth.splash=solarized \
+            --delete-if-present=plymouth.splash=solarized-chiaro \
+            --delete-if-present=plymouth.splash=tumas-net \
+            --delete-if-present=plymouth.splash=tumas-net-chiaro \
+            --delete-if-present=plymouth.splash=tumas-org \
+            --delete-if-present=plymouth.splash=tumas-org-scuro \
+            "--append=plymouth.splash=$plymouth_id" 2>&1
+        esito_rpm_ostree=$?
+        # Il punto impedisce alla sostituzione di rimuovere gli a capo finali.
+        printf '.'
+        exit "$esito_rpm_ostree"
+    ) || {
+        esito_rpm_ostree=$?
+        printf '%s' "${output_rpm_ostree%.}" >&2
+        exit "$esito_rpm_ostree"
+    }
     printf '%s\n' "$(testo 'Le modifiche ad avvio e accesso saranno attive dal prossimo riavvio.' \
         'Boot and login changes will take effect after the next restart.')"
     exit 0
