@@ -466,10 +466,13 @@ EOF
 # Ogni cartella di generata/sistema deve avere la sua riga: una palette nuova
 # senza riga ferma la costruzione.
 TEMI_GLOBALI=(
+    "tumas-it-chiaro|org.tumas.tumasitchiaro.desktop|Tumas IT Chiaro|TumasITChiaro|TumasIT"
     "solarized|org.tumas.solarized.desktop|Solarized|SolarizedScuro|Solarized"
     "solarized-chiaro|org.tumas.solarizedchiaro.desktop|Solarized Chiaro|SolarizedChiaro|Solarized"
     "tumas-net|org.tumas.tumasdevelopment.desktop|Tumas Development|TumasDevelopmentScuro|TumasDevelopment"
+    "tumas-net-chiaro|org.tumas.tumasdevelopmentchiaro.desktop|Tumas Development Chiaro|TumasDevelopmentChiaro|TumasDevelopment"
     "tumas-org|org.tumas.tumasfoundation.desktop|Tumas Foundation|TumasFoundationChiaro|TumasFoundation"
+    "tumas-org-scuro|org.tumas.tumasfoundationscuro.desktop|Tumas Foundation Scuro|TumasFoundationScuro|TumasFoundation"
 )
 for d in "$ARTWORK"/generata/sistema/*/; do
     id=$(basename "$d")
@@ -504,11 +507,8 @@ for riga in "${TEMI_GLOBALI[@]}"; do
     installa_tema_globale "$riga"
 done
 
-# Varianti con lo stesso splash della grafica di sistema e l'altro schema colori.
+# Varianti ad alto contrasto che riusano lo splash di Tumas IT.
 VARIANTI_GLOBALI=(
-    "tumas-it|org.tumas.tumasitchiaro.desktop|Tumas IT Chiaro|TumasITChiaro|TumasIT"
-    "tumas-net|org.tumas.tumasdevelopmentchiaro.desktop|Tumas Development Chiaro|TumasDevelopmentChiaro|TumasDevelopment"
-    "tumas-org|org.tumas.tumasfoundationscuro.desktop|Tumas Foundation Scuro|TumasFoundationScuro|TumasFoundation"
     "tumas-it|org.tumas.tumasaltocontrastochiaro.desktop|Tumas Alto Contrasto Chiaro|TumasAltoContrastoChiaro|TumasAltoContrasto"
     "tumas-it|org.tumas.tumasaltocontrastoscuro.desktop|Tumas Alto Contrasto Scuro|TumasAltoContrastoScuro|TumasAltoContrasto"
 )

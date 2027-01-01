@@ -26,12 +26,15 @@ CARTELLE_SFONDI = {
     "tumas-contrasto": "TumasAltoContrasto",
 }
 ID_PLYMOUTH = {
-    "tumas-it": ("tumas-it", "tumas-it"),
+    "tumas-it": ("tumas-it-chiaro", "tumas-it"),
     "solarized": ("solarized-chiaro", "solarized"),
-    "tumas-net": ("tumas-net", "tumas-net"),
-    "tumas-org": ("tumas-org", "tumas-org"),
+    "tumas-net": ("tumas-net-chiaro", "tumas-net"),
+    "tumas-org": ("tumas-org", "tumas-org-scuro"),
 }
-ELIMINAZIONI_PLYMOUTH = ("tumas-it", "solarized", "solarized-chiaro", "tumas-net", "tumas-org")
+ELIMINAZIONI_PLYMOUTH = (
+    "tumas-it", "tumas-it-chiaro", "solarized", "solarized-chiaro",
+    "tumas-net", "tumas-net-chiaro", "tumas-org", "tumas-org-scuro",
+)
 PALETTE_AVVIO = "tumas-it, solarized, tumas-net, tumas-org"
 SINTASSI = "tumas-palette [list | PALETTE {light,dark,auto} | boot PALETTE {light,dark}]"
 

@@ -9,7 +9,7 @@ class TestTemiGlobali(unittest.TestCase):
     def setUp(self):
         self.testo = (RADICE / "build_files/build.sh").read_text(encoding="utf-8")
 
-    def test_varianti_solarized_nella_tabella_dei_temi(self):
+    def test_varianti_nella_tabella_dei_temi(self):
         righe = self.testo.splitlines()
         inizio = righe.index("TEMI_GLOBALI=(") + 1
         fine = righe.index(")", inizio)
@@ -28,6 +28,19 @@ class TestTemiGlobali(unittest.TestCase):
         self.assertIn("solarized", temi)
         self.assertEqual(temi["solarized"][3], "SolarizedScuro")
         self.assertNotEqual(temi["solarized"][3], temi["solarized-chiaro"][3])
+
+        self.assertEqual(temi.get("tumas-it-chiaro"), [
+            "tumas-it-chiaro", "org.tumas.tumasitchiaro.desktop", "Tumas IT Chiaro",
+            "TumasITChiaro", "TumasIT",
+        ])
+        self.assertEqual(temi.get("tumas-net-chiaro"), [
+            "tumas-net-chiaro", "org.tumas.tumasdevelopmentchiaro.desktop", "Tumas Development Chiaro",
+            "TumasDevelopmentChiaro", "TumasDevelopment",
+        ])
+        self.assertEqual(temi.get("tumas-org-scuro"), [
+            "tumas-org-scuro", "org.tumas.tumasfoundationscuro.desktop", "Tumas Foundation Scuro",
+            "TumasFoundationScuro", "TumasFoundation",
+        ])
 
     def test_ciclo_plymouth_richiede_il_file_di_ogni_tema(self):
         sezione, _ = self.testo.split("\n### 7.", 1)[1].split("\n### 8.", 1)

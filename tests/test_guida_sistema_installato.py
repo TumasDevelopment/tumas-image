@@ -154,7 +154,10 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
 
     def test_temi_installati(self):
         sezione = self.corpo_sezione(self.guida, TITOLI[1])
-        for tema in ("tumas-it", "solarized", "solarized-chiaro", "tumas-net", "tumas-org"):
+        for tema in (
+            "tumas-it", "tumas-it-chiaro", "solarized", "solarized-chiaro",
+            "tumas-net", "tumas-net-chiaro", "tumas-org", "tumas-org-scuro",
+        ):
             with self.subTest(tema=tema):
                 self.assertIn(f"`{tema}`", sezione)
 

@@ -57,8 +57,10 @@ usa `sudo tumas-palette boot PALETTE light|dark`. Per esempio, esegui
 dal riavvio successivo, anche nella schermata della passphrase del disco
 cifrato.
 
-I temi di avvio `tumas-it`, `solarized`, `solarized-chiaro`, `tumas-net` e
-`tumas-org` sono già nell'initramfs. Il parametro del kernel
+I temi di avvio `tumas-it`, `tumas-it-chiaro`, `solarized`, `solarized-chiaro`,
+`tumas-net`, `tumas-net-chiaro`, `tumas-org` e `tumas-org-scuro` sono già
+nell'initramfs. Ogni palette disponibile per l'avvio ha un tema chiaro e uno
+scuro. Il parametro del kernel
 `plymouth.splash=ID` seleziona il tema senza rigenerare l'initramfs.
 Senza il parametro si usa `tumas-it`.
 
