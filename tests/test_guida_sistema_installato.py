@@ -502,6 +502,24 @@ class TestGuidaSistemaInstallato(unittest.TestCase):
         self.assertIn("polkit", sezione)
         self.assertIn("riavvio", sezione)
 
+    def test_guida_descrive_ritorno_appimage_condivisione_e_dominio(self):
+        guida = " ".join(self.guida.split())
+        self.assertNotIn("equivale a `sudo bootc rollback`", guida)
+
+        for titolo, voci in (
+            (
+                "## Aggiornare e tornare indietro",
+                ("sudo rpm-ostree rollback", "una volta sola"),
+            ),
+            ("## Librerie su richiesta", ("`fuse`", "installato in parte")),
+            ("### Condividere le proprie cartelle", (r"`\\nome-pc\cartella`",)),
+            ("### Active Directory", ("`.local`",)),
+        ):
+            sezione = " ".join(self.corpo_sezione(self.guida, titolo).split())
+            for voce in voci:
+                with self.subTest(titolo=titolo, voce=voce):
+                    self.assertIn(voce, sezione)
+
     def test_nessun_rimando_ai_repository(self):
         self.assertNotIn("tumas-strumenti", self.guida)
         self.assertNotIn("DA-PROVARE.md", self.guida)

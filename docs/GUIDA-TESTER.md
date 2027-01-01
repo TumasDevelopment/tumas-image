@@ -166,7 +166,9 @@ quello che non vuoi condividere. Non mandare mai password o passphrase.
 
 Dopo un aggiornamento nel menu di avvio restano due versioni di Tumas OS.
 Scegli la voce precedente e avvia il sistema. Quando il sistema è partito,
-esegui `sudo bootc rollback` per rendere stabile la versione precedente.
+esegui `sudo rpm-ostree rollback` una volta sola per tenere la versione
+precedente. Poi riavvia senza toccare il menu di avvio e controlla con
+`tumas status` la versione in uso.
 
 Se dopo l'accesso lo schermo resta bloccato o nero, passa a una console di
 testo con `Ctrl+Alt+F3`, accedi con nome utente e password, raccogli le

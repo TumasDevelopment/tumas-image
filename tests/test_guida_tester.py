@@ -46,7 +46,7 @@ COMANDI = (
     "systemctl --failed",
     "journalctl -b -p err --no-pager",
     "journalctl -b -1 -p err --no-pager",
-    "sudo bootc rollback",
+    "sudo rpm-ostree rollback",
     "Ctrl+Alt+F3",
     "Ctrl+Alt+F1",
 )
@@ -115,6 +115,14 @@ class TestGuidaTester(unittest.TestCase):
         for comando in COMANDI:
             with self.subTest(comando=comando):
                 self.assertIn(comando, self.guida)
+
+    def test_se_il_sistema_non_parte(self):
+        sezione = " ".join(
+            self.corpo_sezione(self.guida, "## Se il sistema non parte").split()
+        )
+        self.assertIn("sudo rpm-ostree rollback", sezione)
+        self.assertIn("una volta sola", sezione)
+        self.assertNotIn("bootc rollback", sezione)
 
     def test_avviso_sul_journal(self):
         sezione = self.corpo_sezione(

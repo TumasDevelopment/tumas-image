@@ -6,7 +6,8 @@
   `sudo bootc upgrade --check`.
 - Per installare l'aggiornamento, usa `sudo bootc upgrade`. Quando il comando
   finisce, riavvia il computer.
-- Per tornare all'immagine precedente, usa `sudo bootc rollback` e poi riavvia.
+- Per tornare all'immagine precedente, usa `tumas rollback` una volta sola
+  e poi riavvia.
 - Per vedere quale immagine stai usando, usa `bootc status`. La riga `Version`
   mostra la versione.
 
@@ -16,8 +17,8 @@ di quella nuova durante un aggiornamento.
 
 Provato il 07/12/2026 in QEMU.
 
-`tumas update` aggiorna il sistema e `tumas rollback` equivale a
-`sudo bootc rollback`. Entrambi passano da `tumasd`, chiedono la password di
+`tumas update` aggiorna il sistema e `tumas rollback` torna alla versione
+precedente. Entrambi passano da `tumasd`, chiedono la password di
 amministratore tramite polkit e hanno effetto dal riavvio successivo.
 `bootc` resta utilizzabile.
 
@@ -26,6 +27,14 @@ Senza pacchetti aggiunti, `tumas update` usa `bootc upgrade`, come
 `rpm-ostree upgrade` e li conserva. In questo caso `sudo bootc upgrade` non
 funziona: usa `tumas update`. Se i pacchetti di Fedora sono più avanti
 dell'immagine, l'aggiornamento può fallire e il sistema resta com'è.
+
+`tumas rollback` funziona anche quando la versione precedente ha librerie o
+pacchetti aggiunti. In quel caso `sudo bootc rollback` non funziona.
+`tumas rollback` scarta le modifiche in attesa del riavvio, per esempio un
+tema di avvio appena scelto. Eseguilo una volta sola e riavvia. Ripeterlo
+prima del riavvio può annullare il ritorno. Se hai scelto la versione
+precedente dal menu di avvio e vuoi tenerla, esegui `sudo rpm-ostree rollback`
+una volta sola.
 
 ## Cambiare il tema di avvio (schermata della passphrase del disco cifrato)
 
@@ -137,6 +146,11 @@ solo i gruppi elencati qui.
 | `gtk2` | Programmi GTK 2 | |
 | `qt5` | Programmi Qt 5 | circa 180 MB |
 | `windows` | Componenti aggiuntivi per programmi Windows | |
+
+Il gruppo `compat` contiene anche il pacchetto `fuse`, che serve alle
+AppImage del vecchio tipo. Se avevi già aggiunto `compat` prima di questa
+modifica, lo vedrai «installato in parte». Esegui di nuovo
+`tumas libs install compat` e riavvia.
 
 La parte di Java senza finestre è già nel sistema perché serve a LibreOffice.
 Il gruppo `java` aggiunge quella per i programmi con le finestre.
@@ -435,6 +449,10 @@ Le altre cartelle personali restano protette. I file copiati o creati nella
 cartella condivisa prendono l'etichetta giusta. Se sposti file da un'altra
 cartella, ripeti `chcon` per renderli accessibili.
 
+Da un PC Windows la cartella condivisa può non comparire aprendo `\\nome-pc`.
+Per aprirla scrivi il percorso completo `\\nome-pc\cartella`. Dipende dalle
+regole SELinux di Fedora per Samba. Tumas OS non le allenta.
+
 Per disattivare la condivisione e richiudere la porta esegui questi comandi.
 
 ```bash
@@ -476,6 +494,10 @@ nell'immagine. Sostituisci `DOMINIO` con il nome del dominio, cercalo con
 `realm discover DOMINIO` e unisciti con
 `sudo realm join -U amministratore DOMINIO`. Accedi con `utente@dominio`.
 Per uscire dal dominio esegui `sudo realm leave`.
+
+Dopo l'ingresso in un dominio, i nomi `.local` degli altri PC possono
+smettere di funzionare anche se poi esci dal dominio. Succede perché
+`realmd` cambia la configurazione dei nomi di Fedora.
 
 L'operazione è manuale. La versione guidata è prevista nella PRO.
 
