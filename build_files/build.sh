@@ -757,6 +757,13 @@ CATALOGHI_PORTAFOGLI=(
 )
 python3 -I /ctx/tumas-portafogli-mo.py "${CATALOGHI_PORTAFOGLI[@]}"
 
+# Richieste di autenticazione in italiano. Cambiano solo i testi.
+python3 -I /ctx/tumas-polkit-italiano.py \
+    /usr/share/polkit-1/actions/org.freedesktop.Flatpak.policy /usr/share/polkit-1/actions/org.projectatomic.rpmostree1.policy \
+    /usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.policy /usr/share/polkit-1/actions/org.fedoraproject.thirdparty.policy \
+    /usr/share/polkit-1/actions/org.freedesktop.bolt.policy /usr/share/polkit-1/actions/org.freedesktop.realmd.policy \
+    /usr/share/polkit-1/actions/org.freedesktop.fwupd.policy /usr/share/polkit-1/actions/org.kde.kio.admin.policy
+
 PAGINE=/usr/share/plasma/packages
 # Plasma Setup, pagina finale: la nostra immagine al posto di Konqi e Katie.
 install -m644 "$SISTEMA/plasma-setup/tumas-benvenuto.png" \
