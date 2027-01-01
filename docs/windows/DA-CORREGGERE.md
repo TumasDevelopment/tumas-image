@@ -1,11 +1,13 @@
 # Da correggere
 
-Ultimo aggiornamento: 10/12/2026
+Ultimo aggiornamento: 01/01/2027
 
 Cose rimaste aperte dopo il lavoro su Windows, da sistemare con correzioni
 successive. Il resto del lavoro è descritto in [RIASSUNTO.md](RIASSUNTO.md).
 
 Per ogni voce: cosa succede, perché e cosa fare.
+Le prove a mano dei giri da 0.2.1 a 0.5.7 già riuscite in macchina virtuale
+sono elencate nel giro 0.5.7, nelle due sezioni «Prove riuscite in QEMU».
 
 ## Corretto nel ramo `windows/correzioni-1`
 
@@ -1299,6 +1301,70 @@ Blocco schermo in automatico, `tumas-contrasto` in `tumas-palette` e le
 sezioni dual boot, macchina virtuale, installazione app e componenti di
 Microsoft della pagina Programmi Windows.
 
+### Prove riuscite in QEMU dal 31/12/2026 al 01/01/2027
+
+Sono prove in macchina virtuale e non sostituiscono quelle su PC reale.
+Le prove sono state fatte con l'immagine 0.5.7, senza scheda grafica vera.
+
+- **ISO 0.5.7**: installazione con disco cifrato e Secure Boot, Anaconda e
+  Plasma Setup in italiano, Benvenuto e tutte le otto pagine di Tumas
+  Center aperte. È stata richiesta la firma dell'immagine.
+- **0.2.1**: barra di un utente nuovo e pannello di un utente esistente
+  rimasto uguale dopo l'aggiornamento. Finestre ancorate in alto, ai lati
+  e ai quattro angoli. La trasparenza del pannello non è stata misurata.
+  Il logo del menu resta quello di Tumas IT con tutte le palette.
+- **0.2.2**: cambio automatico giorno e notte, 12 controlli su 12, con
+  `tumas-palette` e con `tumas theme set`. Provati i temi Alto Contrasto.
+  I colori delle app GTK non seguivano la palette: corretto e provato con
+  finestre GTK 3 e GTK 4. Una finestra GTK 4 già aperta cambia solo quando
+  si riapre. Non provati: libadwaita, app Flatpak e app GTK con XWayland.
+- **0.2.3**: tema di avvio Tumas IT senza `plymouth.splash`. Dal menu di
+  GRUB è stato scritto `plymouth.splash=solarized`. Avvio e accesso con
+  Solarized e poi di nuovo con Tumas IT. Blocco schermo Solarized chiaro
+  e scuro.
+- **0.3**: `tumas install` e `tumas remove` senza password per un
+  amministratore e con la password di un amministratore per gli altri
+  utenti. `tumas list` e `tumas search` anche senza rete. `tumas update` e
+  `tumas theme boot` con richiesta di password. `tumas rollback` con
+  riavvio anche quando la versione precedente ha pacchetti aggiunti
+  (prima falliva: corretto). Tumas Center senza rete.
+- **0.4.1 e 0.5.2**: doppio clic su un `.exe` e su un `.msi` in Dolphin,
+  con e senza Bottles. Notepad++ a 32 bit installato e usato, 7-Zip a
+  32 bit installato da `.msi` e usato, con SELinux attivo e senza la
+  finestra di Wine Mono. Componenti Visual C++ e .NET Desktop aggiunti
+  a Wine da terminale e da Tumas Center.
+- **0.4.2**: permessi di `/dev/ntsync` e modulo `ntsync`,
+  `tumas compat status`, `tumas compat list` e `gamemoded -s`.
+  Mancano il controller e i giochi.
+- **0.4.3**: lettura e scrittura su NTFS in Dolphin. Volumi BitLocker di
+  prova aperti in Dolphin con la password e con la chiave di ripristino.
+  Orologio dopo l'installazione accanto a un disco con le partizioni
+  di Windows simulate. Mancano un Windows vero nel menu di avvio e un
+  disco BitLocker vero.
+- **0.4.4**: cartella condivisa da Tumas OS letta e scritta da un altro
+  computer Linux, password sbagliata rifiutata e porta chiusa dopo la fine
+  della condivisione. Remmina salva la password nel portafoglio. Dominio
+  di prova su Samba: `realm discover`, `realm join`, accesso di un utente
+  del dominio e `realm leave`. Mancano un PC Windows vero, una stampante
+  condivisa e un dominio Active Directory vero.
+- **0.4.5**: Tumas Migra da un disco NTFS e da un volume BitLocker di
+  prova: ricerca, simulazione, copia, seconda copia senza doppioni,
+  `--folders` e `--onedrive`. Con un volume BitLocker già aperto il
+  consiglio era sbagliato: corretto. Manca un disco di Windows vero.
+- **0.4.6**: `tumas compat vm` indica che cosa manca alla macchina.
+  Manca l'installazione di Windows in WinBoat.
+- **0.5.3 e 0.5.5**: H.264, VP9 e AV1 in Haruna. MP3, AAC e Opus in VLC.
+  Otto file audio e video in Firefox da una pagina locale, non da un sito.
+  Controllo ortografico italiano in Firefox e Writer e inventario dei
+  codec. Mancano l'accelerazione video di una scheda vera e uno scanner.
+- **0.5.6 e 0.5.7**: `tumas report` senza nome utente e nome del PC.
+  Documenti aperti in Writer, Calc e Impress in italiano e conversioni
+  fra i formati di LibreOffice e di Office. In Base è stata aperta solo
+  la creazione guidata, senza creare un database. Immagini in Gwenview
+  e PDF in Okular. Gruppi di librerie `compat` e `java` aggiunti e tolti
+  con riavvio. Un'AppImage del vecchio tipo non partiva con il gruppo
+  `compat`: corretto.
+
 ## Ancora da correggere
 
 Le voci sono in ordine di importanza.
@@ -1325,8 +1391,10 @@ Le voci sono in ordine di importanza.
   avviata fino alla schermata di accesso. Il disco era convertito da QEMU ed
   era arrivato con un aggiornamento dalla 0.1.10. Secure Boot, la grafica
   SVGA3D e VMware Tools erano attivi.
-- **Resta da provare a mano**: l'installazione con Anaconda e il desktop, con
-  la ISO più recente, lanciando
+- **Riferito dall'utente**: il 31/12/2026 la ISO ha funzionato in VMware e
+  su un mini PC. Versione, scheda grafica e funzioni provate non sono note.
+- **Resta da provare a mano**: le singole funzioni del desktop in VMware
+  con la ISO più recente, lanciando
   `crea-vm-vmware.ps1 -Iso ISO -Sostituisci -Avvia`.
 
 ### Errori nel journal
@@ -1369,6 +1437,9 @@ Le voci sono in ordine di importanza.
 
 ### Traduzioni e interfaccia di Plasma Setup
 
+- **Aggiornamento**: con la ISO 0.5.7 Plasma Setup è in italiano: lingua,
+  tastiera, utente, nome del PC e fuso orario. Le righe qui sotto
+  descrivono le prove del 03/12/2026.
 - **Cosa succede**:
   - scelto l'italiano, sono tradotti solo i titoli delle pagine.
     Descrizioni, pulsanti ("Back", "Next", "Restart", "Shut Down") e testi

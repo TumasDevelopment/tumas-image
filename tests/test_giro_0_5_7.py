@@ -76,6 +76,39 @@ class TestGiro057(unittest.TestCase):
         )
         self.assertNotIn("Resta da provare", prove)
 
+    def test_prove_in_qemu_del_31_dicembre_e_1_gennaio(self):
+        titolo = "### Prove riuscite in QEMU dal 31/12/2026 al 01/01/2027"
+        self.assertEqual(self.documento.splitlines().count(titolo), 1)
+
+        sezione = self.sezione().splitlines()
+        self.assertIn(titolo, sezione)
+        indice = sezione.index(titolo)
+        self.assertLess(sezione.index(SOTTOTITOLO_PROVE), indice)
+        prove = re.split(
+            r"(?m)^### ", "\n".join(sezione[indice + 1:]), maxsplit=1
+        )[0]
+        self.assertEqual(
+            prove.strip().splitlines()[0],
+            "Sono prove in macchina virtuale e non sostituiscono quelle su PC reale.",
+        )
+
+        intestazioni = re.findall(r"(?m)^- \*\*(.+?)\*\*:", prove)
+        giri = {
+            giro
+            for intestazione in intestazioni
+            for giro in intestazione.split(" e ")
+        }
+        for giro in (
+            "0.2.1", "0.2.2", "0.2.3", "0.3", "0.4.1", "0.4.2", "0.4.3",
+            "0.4.4", "0.4.5", "0.4.6", "0.5.2", "0.5.3", "0.5.5", "0.5.6",
+        ):
+            with self.subTest(giro=giro):
+                self.assertIn(giro, giri)
+
+        introduzione = self.documento.split("\n## ", 1)[0]
+        date = re.findall(r"(?m)^Ultimo aggiornamento: (.+)$", introduzione)
+        self.assertEqual(date, ["01/01/2027"])
+
     def test_nessun_comando_vecchio(self):
         testo = " ".join(self.documento.split())
         for comando in (
