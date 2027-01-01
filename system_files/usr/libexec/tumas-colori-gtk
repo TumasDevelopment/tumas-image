@@ -1,0 +1,26 @@
+#!/bin/bash
+# Tumas OS: inizializza i colori della palette per GTK al primo accesso in Plasma.
+# Se mancano i CSS, ricarica gtkconfig perché li generi prima del prossimo
+# cambio di palette.
+set -euo pipefail
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+if [[ -f "$config/gtk-3.0/colors.css" && -f "$config/gtk-4.0/colors.css" ]]; then
+    exit 0
+fi
+
+kded=(busctl --user --timeout=10 call org.kde.kded6 /kded org.kde.kded6)
+if ! moduli=$("${kded[@]}" loadedModules); then
+    echo "ERRORE: impossibile leggere i moduli caricati di kded6" >&2
+    exit 1
+fi
+if [[ "$moduli " != *' "gtkconfig" '* ]]; then
+    exit 0
+fi
+
+# Prova a caricare il modulo anche se la chiamata per scaricarlo fallisce.
+"${kded[@]}" unloadModule s gtkconfig >/dev/null || true
+if ! esito=$("${kded[@]}" loadModule s gtkconfig) || [[ $esito != 'b true' ]]; then
+    echo "ERRORE: impossibile caricare gtkconfig in kded6" >&2
+    exit 1
+fi

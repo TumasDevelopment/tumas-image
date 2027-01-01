@@ -1,0 +1,13 @@
+# Colori della palette per GTK quando si avvia la sessione Plasma.
+# Cosa fa e perché: /usr/libexec/tumas-colori-gtk.
+[Unit]
+Description=Colori della palette di Plasma per GTK
+After=plasma-kded6.service plasma-plasmashell.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tumas-colori-gtk
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=plasma-workspace.target

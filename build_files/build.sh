@@ -872,6 +872,10 @@ systemctl enable tumas-avatar.service tumas-avatar.path
 # Konsole con lo schema colori del sistema, per ogni utente (vedi lo script).
 chmod 0755 /usr/libexec/tumas-konsole-colori
 systemctl --global enable tumas-konsole-colori.service tumas-konsole-colori.path
+# Breeze e colori della palette per le app GTK nella sessione Plasma.
+chmod 0755 /usr/libexec/tumas-colori-gtk
+systemctl --global enable tumas-colori-gtk.service
+glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 # Sfondo del desktop che segue il tema globale, per ogni utente (vedi lo script).
 chmod 0755 /usr/libexec/tumas-sfondo-tema
 systemctl --global enable tumas-sfondo-tema.service tumas-sfondo-tema.path
@@ -916,6 +920,11 @@ RESTI=$(find /usr \( -iname '*konqi*' -o -iname '*katie*' \) -print)
 if [ -n "$RESTI" ]; then
     echo "File con Konqi o Katie ancora presenti:" >&2
     echo "$RESTI" >&2
+    exit 1
+fi
+if ! tema_gtk=$(XDG_CURRENT_DESKTOP=KDE GSETTINGS_BACKEND=memory \
+    gsettings get org.gnome.desktop.interface gtk-theme) || [[ $tema_gtk != "'Breeze'" ]]; then
+    echo "ERRORE: il tema GTK predefinito in Plasma deve essere 'Breeze' (ottenuto: ${tema_gtk:-nessuna risposta})" >&2
     exit 1
 fi
 # kde-gtk-config applica i colori dello schema KDE scelto (e quindi della
