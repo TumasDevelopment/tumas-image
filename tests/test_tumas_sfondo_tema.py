@@ -145,7 +145,7 @@ class TestTumasSfondoTema(unittest.TestCase):
         percorso.mkdir(parents=True, exist_ok=True)
         return percorso
 
-    def crea_tema_tumas(self, tema, schema, *, nome="TumasAltoContrasto", immagini=("images", "images_dark")):
+    def crea_tema_tumas(self, tema, schema, *, nome="TumasAltoContrasto", immagini=("accesso", "accesso_dark")):
         predefiniti = self.crea_predefiniti(tema, nome, schema=schema)
         sfondo = self.crea_sfondo(nome)
         for variante in immagini:
@@ -453,7 +453,7 @@ class TestTumasSfondoTema(unittest.TestCase):
         self.verifica_stato(self.tema)
 
     def test_temi_tumas_chiaro_e_scuro_scrivono_il_blocco(self):
-        casi = ((TEMA_CHIARO, "Chiaro", "images"), (TEMA_SCURO, "Scuro", "images_dark"))
+        casi = ((TEMA_CHIARO, "Chiaro", "accesso"), (TEMA_SCURO, "Scuro", "accesso_dark"))
         for tema, suffisso, variante in casi:
             with self.subTest(tema=tema):
                 self.blocco.unlink(missing_ok=True)
@@ -468,8 +468,8 @@ class TestTumasSfondoTema(unittest.TestCase):
 
     def test_variante_dal_color_scheme_anche_se_il_nome_del_tema_non_la_indica(self):
         casi = (
-            ("org.tumas.tumasfoundation.desktop", "TumasFoundation", "Chiaro", "images"),
-            ("org.tumas.tumasit.desktop", "TumasIT", "Scuro", "images_dark"),
+            ("org.tumas.tumasfoundation.desktop", "TumasFoundation", "Chiaro", "accesso"),
+            ("org.tumas.tumasit.desktop", "TumasIT", "Scuro", "accesso_dark"),
         )
         for tema, nome, suffisso, variante in casi:
             with self.subTest(tema=tema):
@@ -492,6 +492,8 @@ class TestTumasSfondoTema(unittest.TestCase):
             "/usr/share/wallpapers/TumasDevelopment/contents/images/3840x2160.png",
             "file:///usr/share/wallpapers/TumasFoundation/contents/images_dark/3840x2160.png",
             f"file://{sfondo}/contents/images/3840x2160.png",
+            "file:///usr/share/wallpapers/TumasIT/contents/accesso/3840x2160.png",
+            "/usr/share/wallpapers/Solarized/contents/accesso_dark/3840x2160.png",
         )
         for immagine in casi:
             with self.subTest(immagine=immagine):
@@ -500,7 +502,7 @@ class TestTumasSfondoTema(unittest.TestCase):
 
                 self.avvia()
 
-                self.verifica_cambio_blocco(predefiniti, sfondo, "images_dark")
+                self.verifica_cambio_blocco(predefiniti, sfondo, "accesso_dark")
                 self.verifica_stato(TEMA_SCURO)
 
     def test_preserva_immagini_personali_anche_con_il_nome_di_una_cartella_tumas(self):
@@ -513,6 +515,7 @@ class TestTumasSfondoTema(unittest.TestCase):
             "/foto/wallpapers/TumasIT/contents/images/3840x2160.png.bak",
             "/foto/wallpapers/TumasIT-personale/contents/images/3840x2160.png",
             "https://example.test/wallpapers/TumasIT/contents/images/3840x2160.png",
+            "/foto/wallpapers/TumasIT/contents/accesso_mio/3840x2160.png",
         )
         for immagine in casi:
             with self.subTest(immagine=immagine):
@@ -540,14 +543,15 @@ class TestTumasSfondoTema(unittest.TestCase):
                                            blocco=self.letture_blocco(predefiniti)[:2])
                     self.assertEqual(self.blocco.read_bytes(), prima)
                 else:
-                    self.verifica_cambio_blocco(predefiniti, sfondo, "images")
+                    self.verifica_cambio_blocco(predefiniti, sfondo, "accesso")
                     self.assertEqual(leggi_ini(self.blocco)["Greeter"]["WallpaperPlugin"], plugin)
                 self.verifica_stato(TEMA_CHIARO)
 
     def test_salta_il_blocco_senza_file_o_senza_variante_nello_schema(self):
         self.scrivi_globali(TEMA_CHIARO)
         prima = self.scrivi_blocco()
-        for schema, immagini in (("TumasChiaro", ("images_dark",)), (None, ("images",)), ("Tumas", ("images",))):
+        casi = (("TumasChiaro", ("accesso_dark",)), (None, ("accesso",)), ("Tumas", ("accesso",)))
+        for schema, immagini in casi:
             with self.subTest(schema=schema, immagini=immagini):
                 self.scrivi_stato()
                 predefiniti, sfondo = self.crea_tema_tumas(TEMA_CHIARO, schema, immagini=immagini)
@@ -601,7 +605,7 @@ class TestTumasSfondoTema(unittest.TestCase):
         self.scrivi_globali(TEMA_SCURO)
         self.scrivi_blocco()
         predefiniti, sfondo = self.crea_tema_tumas(TEMA_SCURO, "TumasAltoContrastoScuro")
-        uri = f"file://{sfondo}/contents/images_dark/3840x2160.png"
+        uri = f"file://{sfondo}/contents/accesso_dark/3840x2160.png"
 
         self.avvia(errore_scrittura="Image")
 
@@ -621,7 +625,7 @@ class TestTumasSfondoTema(unittest.TestCase):
 
         self.avvia()
 
-        self.verifica_cambio_blocco(predefiniti, sfondo, "images_dark")
+        self.verifica_cambio_blocco(predefiniti, sfondo, "accesso_dark")
         self.verifica_stato(TEMA_SCURO)
 
     def test_giro_completo_chiaro_scuro_chiaro(self):
@@ -631,7 +635,7 @@ class TestTumasSfondoTema(unittest.TestCase):
         self.scrivi_blocco()
 
         for tema, predefiniti, variante in (
-            (TEMA_CHIARO, chiaro, "images"), (TEMA_SCURO, scuro, "images_dark"), (TEMA_CHIARO, chiaro, "images"),
+            (TEMA_CHIARO, chiaro, "accesso"), (TEMA_SCURO, scuro, "accesso_dark"), (TEMA_CHIARO, chiaro, "accesso"),
         ):
             with self.subTest(tema=tema):
                 self.scrivi_globali(tema)

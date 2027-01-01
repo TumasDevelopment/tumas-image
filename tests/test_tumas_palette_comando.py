@@ -70,7 +70,7 @@ def scrittura(chiave, valore):
 
 
 def uri_sfondo(nome, variante):
-    immagini = {"light": "images", "dark": "images_dark"}[variante]
+    immagini = {"light": "accesso", "dark": "accesso_dark"}[variante]
     return f"file:///usr/share/wallpapers/{CARTELLE_SFONDI[nome]}/contents/{immagini}/3840x2160.png"
 
 

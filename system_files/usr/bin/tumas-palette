@@ -107,9 +107,9 @@ case "$variante" in
 esac
 
 uri_sfondo() {
-    local immagini=images
+    local immagini=accesso
     if [[ $1 == dark ]]; then
-        immagini=images_dark
+        immagini=accesso_dark
     fi
     printf 'file:///usr/share/wallpapers/%s/contents/%s/3840x2160.png' "$cartella_sfondo" "$immagini"
 }

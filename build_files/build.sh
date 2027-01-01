@@ -605,12 +605,17 @@ cat > /usr/share/kde-settings/kde-profile/default/xdg/ksplashrc << 'EOF'
 Engine=KSplashQML
 Theme=org.tumas.tumasit.desktop
 EOF
+for sfondo in TumasIT Solarized TumasDevelopment TumasFoundation TumasAltoContrasto; do
+    test -f "/usr/share/wallpapers/$sfondo/contents/accesso/3840x2160.png"
+    test -f "/usr/share/wallpapers/$sfondo/contents/accesso_dark/3840x2160.png"
+done
 # Lo sfondo della schermata di accesso appare anche dietro Plasma Setup al
 # primo avvio. Il predefinito in /etc/plasmalogin.conf.d/10-tumas-it.conf
 # viene letto prima di 50-tumas-palette.conf, che può così sostituirlo.
 # Lasciare le immagini fuori da defaults.conf, che viene letto dopo entrambi.
-# Per il blocco schermo usare l'immagine scura di Tumas IT.
-SFONDO=/usr/share/wallpapers/TumasIT/contents/images_dark/3840x2160.png
+# Per il blocco schermo usare lo sfondo scuro senza logo.
+# La sfocatura dietro l'avatar renderebbe il logo una macchia.
+SFONDO=/usr/share/wallpapers/TumasIT/contents/accesso_dark/3840x2160.png
 test -f "$SFONDO"
 sed -i -E "s#^(Image|PreviewImage)=.*#\1=file://${SFONDO}#" \
     /usr/share/kde-settings/kde-profile/default/xdg/kscreenlockerrc

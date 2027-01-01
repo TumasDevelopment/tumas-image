@@ -67,8 +67,8 @@ aggiorna_blocco() {
 
     valore schema "$predefiniti" --group kdeglobals --group General --key ColorScheme
     case "$schema" in
-        *Chiaro) immagini=images ;;
-        *Scuro) immagini=images_dark ;;
+        *Chiaro) immagini=accesso ;;
+        *Scuro) immagini=accesso_dark ;;
         *) return 0 ;;
     esac
     destinazione=$sfondo/contents/$immagini/3840x2160.png
@@ -81,7 +81,7 @@ aggiorna_blocco() {
     if [[ -n $attuale ]]; then
         attuale=${attuale#file://}
         [[ $attuale != *://* &&
-            $attuale == */wallpapers/$cartelle/contents/@(images|images_dark)/3840x2160.png ]] || return 0
+            $attuale == */wallpapers/$cartelle/contents/@(images|images_dark|accesso|accesso_dark)/3840x2160.png ]] || return 0
     fi
 
     for chiave in Image PreviewImage; do
