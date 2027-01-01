@@ -1317,7 +1317,9 @@ Le prove sono state fatte con l'immagine 0.5.7, senza scheda grafica vera.
   `tumas-palette` e con `tumas theme set`. Provati i temi Alto Contrasto.
   I colori delle app GTK non seguivano la palette: corretto e provato con
   finestre GTK 3 e GTK 4. Una finestra GTK 4 già aperta cambia solo quando
-  si riapre. Non provati: libadwaita, app Flatpak e app GTK con XWayland.
+  si riapre. Una app Flatpak con libadwaita segue il tema scuro e il colore
+  di accento. Gli sfondi della palette non vengono applicati. Non provate:
+  app GTK con XWayland.
 - **0.2.3**: tema di avvio Tumas IT senza `plymouth.splash`. Dal menu di
   GRUB è stato scritto `plymouth.splash=solarized`. Avvio e accesso con
   Solarized e poi di nuovo con Tumas IT. Blocco schermo Solarized chiaro
@@ -1335,12 +1337,15 @@ Le prove sono state fatte con l'immagine 0.5.7, senza scheda grafica vera.
   a Wine da terminale e da Tumas Center.
 - **0.4.2**: permessi di `/dev/ntsync` e modulo `ntsync`,
   `tumas compat status`, `tumas compat list` e `gamemoded -s`.
-  Mancano il controller e i giochi.
+  Il controller e i giochi non fanno parte di queste prove. L'esito
+  riferito dall'utente è nel paragrafo dopo l'elenco.
 - **0.4.3**: lettura e scrittura su NTFS in Dolphin. Volumi BitLocker di
   prova aperti in Dolphin con la password e con la chiave di ripristino.
   Orologio dopo l'installazione accanto a un disco con le partizioni
-  di Windows simulate. Mancano un Windows vero nel menu di avvio e un
-  disco BitLocker vero.
+  di Windows simulate. Installazione con cifratura dalla ISO 0.5.7 accanto
+  al disco simulato, con le partizioni di Windows intatte. La voce «Windows»
+  nel menu di avvio ha aperto l'avviatore simulato. Mancano un Windows vero
+  nel menu di avvio e un disco BitLocker vero.
 - **0.4.4**: cartella condivisa da Tumas OS letta e scritta da un altro
   computer Linux, password sbagliata rifiutata e porta chiusa dopo la fine
   della condivisione. Remmina salva la password nel portafoglio. Dominio
@@ -1356,7 +1361,7 @@ Le prove sono state fatte con l'immagine 0.5.7, senza scheda grafica vera.
 - **0.5.3 e 0.5.5**: H.264, VP9 e AV1 in Haruna. MP3, AAC e Opus in VLC.
   Otto file audio e video in Firefox da una pagina locale, non da un sito.
   Controllo ortografico italiano in Firefox e Writer e inventario dei
-  codec. Mancano l'accelerazione video di una scheda vera e uno scanner.
+  codec. Manca l'accelerazione video di una scheda vera.
 - **0.5.6 e 0.5.7**: `tumas report` senza nome utente e nome del PC.
   Documenti aperti in Writer, Calc e Impress in italiano e conversioni
   fra i formati di LibreOffice e di Office. In Base è stata aperta solo
@@ -1364,6 +1369,10 @@ Le prove sono state fatte con l'immagine 0.5.7, senza scheda grafica vera.
   e PDF in Okular. Gruppi di librerie `compat` e `java` aggiunti e tolti
   con riavvio. Un'AppImage del vecchio tipo non partiva con il gruppo
   `compat`: corretto.
+
+**Riferito dall'utente** il 01/01/2027: DirectX, i giochi, il controller,
+le stampanti e gli scanner funzionano. PC, modelli, versione di DirectX e
+titoli dei giochi non sono noti.
 
 ## Ancora da correggere
 

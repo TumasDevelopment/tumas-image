@@ -38,6 +38,20 @@ class TestGuidaAccantoAWindows(unittest.TestCase):
             testo, r"\*\*Se l'installatore [^.!?]*propone di recuperare spazio, fermati"
         )
 
+    def test_cosa_e_stato_provato(self):
+        sezione = self.guida.split("\n## Cosa è stato provato\n", 1)[1]
+        testo = " ".join(sezione.split("\n## ", 1)[0].split())
+        prove, titolo, resto = testo.partition("**NON sono stati provati**")
+        self.assertTrue(titolo)
+        for voce in ("11/12/2026", "01/01/2027", "ISO 0.1.11", "ISO 0.5.7", "con cifratura"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, prove)
+        frase = resto.split(".", 1)[0]
+        for voce in ("Windows vero", "PC reale", "BitLocker", "RST", "VMD"):
+            with self.subTest(voce=voce):
+                self.assertIn(voce, frase)
+        self.assertNotIn("cifratura", frase)
+
     def test_comandi_del_pacchetto_e_del_repository(self):
         sezione = self.guida.split("\n## Controllare il PC\n", 1)[1]
         sezione = sezione.split("\n## ", 1)[0]

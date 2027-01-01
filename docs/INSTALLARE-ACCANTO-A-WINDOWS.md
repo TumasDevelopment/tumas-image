@@ -99,9 +99,15 @@ L'installatore non deve mostrare partizioni di Windows da eliminare.
 - Per avviare Windows, riavvia e scegli la voce «Windows» nel menu di avvio
   di Tumas OS, se è presente. Se Windows chiede la chiave di ripristino
   BitLocker, inseriscila.
+- L'installazione sostituisce `EFI/Boot/bootx64.efi`, la copia di riserva
+  dell'avvio nella partizione EFI, con quella di Fedora. Il file di avvio
+  di Windows, `EFI/Microsoft/Boot/bootmgfw.efi`, non cambia.
 - Controlla l'ora in entrambi i sistemi. Se Tumas OS rileva Windows al primo
   avvio, imposta l'orologio hardware in ora locale. Verificalo con
   `timedatectl` seguendo la [guida al dual boot](GUIDA-SISTEMA-INSTALLATO.md#dual-boot-con-windows).
+  Con la ISO 0.5.7, al primo riavvio dopo il primo aggiornamento l'ora può
+  essere sbagliata di un'ora per meno di un minuto, finché non si sincronizza
+  da Internet.
 - Apri la partizione di Windows in Dolphin per accedere ai file. Se è cifrata
   con BitLocker, sbloccala con la password o la chiave di ripristino.
   Per copiare i file personali, segui la
@@ -131,5 +137,19 @@ della partizione dati, i primi 200 MB della partizione di ripristino e i file
 di prova hanno mantenuto le rispettive impronte SHA256. La partizione EFI è
 stata riusata e il file di avvio di Windows è rimasto identico.
 
-**NON sono stati provati** un Windows vero, un PC reale, BitLocker, i
-controller RST e la cifratura di Tumas OS insieme a Windows.
+Il 01/01/2027, in QEMU con UEFI e Secure Boot, la ISO 0.5.7 è stata
+installata in modalità Automatica con cifratura. La prova ha usato 64 GB
+di spazio libero su un disco che imitava quello di Windows, con partizioni
+EFI, MSR, dati e ripristino. L'installatore non ha proposto di cancellare
+partizioni.
+
+Sulle partizioni MSR, dati e ripristino non è stato scritto nulla, né durante
+l'installazione né durante l'aggiornamento successivo. La partizione EFI è
+stata riusata e la cartella `EFI/Microsoft` è rimasta identica.
+
+La voce «Windows» nel menu di avvio ha aperto l'avviatore simulato, prima e
+dopo l'aggiornamento. Dopo l'aggiornamento l'ora era giusta, con l'orologio
+hardware in ora locale.
+
+**NON sono stati provati** un Windows vero, un PC reale, BitLocker e i
+controller RST o VMD.

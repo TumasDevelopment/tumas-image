@@ -42,12 +42,14 @@ ISO 0.5.6 non contiene queste app.
 - **WinBoat con Podman.** Il passaggio USB non è disponibile.
 - **Schede NVIDIA.** Si usa il driver libero: il driver proprietario non c'è.
 - **Solo x86_64.** La versione ARM64 arriva dopo la 1.0.
+- **App GNOME da Flatpak.** Le app che usano libadwaita seguono il tema chiaro
+  o scuro e il colore di accento. Mantengono gli sfondi grigi di GNOME al posto
+  di quelli della palette Tumas. Non blocca nulla.
 
 ## Non ancora provato
 
 - L'installazione accanto a un Windows vero.
 - BitLocker.
 - I controller RST o VMD.
-- Uno scanner vero.
 - L'accelerazione video su PC reali.
 - Haruna, VLC, Gwenview e Okular su PC reali.

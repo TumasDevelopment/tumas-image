@@ -555,7 +555,8 @@ Gli scanner di rete moderni, che usano eSCL o WSD, e gli scanner USB con
 IPP over USB di solito non hanno bisogno di un driver. Gli scanner più
 vecchi possono richiedere un driver e potrebbero non funzionare.
 
-Non è stato provato con uno scanner vero.
+**Riferito dall'utente** il 01/01/2027: lo scanner funziona. Modello, PC e
+tipo di collegamento non sono noti.
 
 ## Controllo ortografico
 

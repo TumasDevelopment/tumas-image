@@ -64,7 +64,7 @@ VOCI_PROBLEMI = (
     "Haruna", "VLC", "Benvenuto in Plasma Desktop", "senza la ISO",
 )
 VOCI_NON_PROVATE = (
-    "BitLocker", "RST", "VMD", "scanner", "accelerazione video", "Okular",
+    "BitLocker", "RST", "VMD", "accelerazione video", "Okular",
 )
 
 
@@ -277,6 +277,13 @@ class TestGuidaTester(unittest.TestCase):
         for voce in VOCI_NON_PROVATE:
             with self.subTest(voce=voce):
                 self.assertIn(voce, sezione)
+
+    def test_libadwaita_e_scanner_nei_problemi_noti(self):
+        titolo = "## Non ancora provato"
+        prima = self.problemi.split(f"\n{titolo}\n", 1)[0]
+        sezione = self.corpo_sezione(self.problemi, titolo)
+        self.assertIn("libadwaita", prima)
+        self.assertNotIn("scanner", sezione.lower())
 
     def test_nessun_indirizzo(self):
         consentiti = set()
